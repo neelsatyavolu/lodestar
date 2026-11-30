@@ -3,24 +3,34 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { SharedTripView } from "@/components/share/shared-trip";
-import { getDb } from "@/lib/db/client";
-import { sharedJourney } from "@/lib/db/journeys";
-import { publicTrip } from "@/lib/journeys/share";
+import { sharedTrip, tripSummary } from "./trip";
 
 // A trip's read-only share link. Looked up on every request, never cached, so
 // turning sharing off closes the link at once. No referrer leaves the page, so
 // the link's secret never reaches the sites it links to.
 
-export const metadata: Metadata = { title: "Shared trip — Lodestar", robots: { index: false, follow: false }, referrer: "no-referrer" };
+const BASE: Metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" };
 
-const TOKEN = /^[\w-]{32}$/;
+// The link preview (iMessage, Slack) names the trip, not Lodestar in general.
+export async function generateMetadata({ params }: PageProps<"/t/[token]">): Promise<Metadata> {
+  const trip = await sharedTrip((await params).token);
+  if (!trip) return { ...BASE, title: "Shared trip — Lodestar" };
+  const title = `${trip.title} — Lodestar`;
+  const description = tripSummary(trip) || "A trip planned on Lodestar";
+  return {
+    ...BASE,
+    title,
+    description,
+    openGraph: { title: trip.title, description, siteName: "Lodestar", type: "website" },
+    twitter: { card: "summary_large_image", title: trip.title, description },
+  };
+}
 
 async function Shared({ params }: { params: Promise<{ token: string }> }) {
   await connection();
-  const { token } = await params;
-  const trip = TOKEN.test(token) ? await sharedJourney(await getDb(), token) : null;
+  const trip = await sharedTrip((await params).token);
   if (!trip) notFound();
-  return <SharedTripView trip={publicTrip(trip)} today={new Date().toISOString().slice(0, 10)} />;
+  return <SharedTripView trip={trip} today={new Date().toISOString().slice(0, 10)} />;
 }
 
 export default function SharedTripPage({ params }: PageProps<"/t/[token]">) {
