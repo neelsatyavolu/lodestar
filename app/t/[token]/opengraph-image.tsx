@@ -40,7 +40,7 @@ export default async function Image({ params }: { params: Promise<{ token: strin
         </div>
         <div style={{ display: "flex", flexDirection: "column", marginTop: 64, fontFamily: "Newsreader", fontSize: titleSize, lineHeight: 1.04, letterSpacing: "-0.015em" }}>
           <span style={{ color: INK, display: "block", lineClamp: 2 }}>{title}</span>
-          {where && where !== title ? <span style={{ color: MUTE }}>{where}</span> : null}
+          {where && !title.toLowerCase().includes(where.toLowerCase()) ?<span style={{ color: MUTE }}>{where}</span> : null}
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 20, marginTop: "auto", fontSize: 30, color: MUTE }}>
           <span style={{ width: 48, height: 2, background: ACCENT }} />
