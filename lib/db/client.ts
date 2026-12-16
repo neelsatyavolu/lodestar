@@ -30,7 +30,9 @@ export function explicitSslMode(url: string): string {
 /** A real Postgres server (Neon in production). */
 export async function createPostgresDb(url: string): Promise<Db> {
   const { Pool } = await import("pg");
-  const pool = new Pool({ connectionString: explicitSslMode(url), max: 5, connectionTimeoutMillis: 10_000, idleTimeoutMillis: 30_000 });
+  // attachDatabasePool keeps the function alive (and billed) for idleTimeoutMillis after
+  // every request that used the pool, so keep it short: 30s here cost ~30s per request.
+  const pool = new Pool({ connectionString: explicitSslMode(url), max: 5, connectionTimeoutMillis: 10_000, idleTimeoutMillis: 5_000 });
   // A hosted database drops idle connections; without a listener that crashes the instance.
   pool.on("error", (error) => console.error("[lodestar] idle database connection lost:", error.message));
   const { attachDatabasePool } = await import("@vercel/functions");
