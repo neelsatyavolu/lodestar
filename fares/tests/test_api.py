@@ -1,5 +1,7 @@
 """API validation tests. These never reach Google: they fail before searching."""
 
+from datetime import date, timedelta
+
 from fastapi.testclient import TestClient
 
 from lodestar_fares.app import app
@@ -54,7 +56,8 @@ def test_token_enforced_when_set(monkeypatch) -> None:
 
 
 def test_preferences_validated() -> None:
-    base = {"origins": ["SFO"], "destinations": ["JFK"], "depart": "2026-12-10"}
+    # Must be in the future: the airline check comes after the past-date check.
+    base = {"origins": ["SFO"], "destinations": ["JFK"], "depart": (date.today() + timedelta(days=30)).isoformat()}
     assert client.post("/flights", json={**base, "alliances": ["PANAM"]}).status_code == 422
     assert client.post("/flights", json={**base, "exclude_airlines": ["TOOLONG"]}).status_code == 422
     res = client.post("/flights", json={**base, "exclude_airlines": ["9Z"]})
