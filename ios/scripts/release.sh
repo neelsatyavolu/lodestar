@@ -71,9 +71,12 @@ use_keychain() {
 cleanup() {
   # Never let a search-list error skip deleting the keychain and the work folder.
   set +e
-  read_others
-  [ "${#OTHERS[@]}" -gt 0 ] && security list-keychains -d user -s "${OTHERS[@]}"
-  security delete-keychain "$KEYCHAIN" 2>/dev/null
+  # Cloud signing never adds a keychain, so leave the list alone: rewriting it could drop another build's.
+  if [ "$LOCAL_CERT" = 1 ]; then
+    read_others
+    [ "${#OTHERS[@]}" -gt 0 ] && security list-keychains -d user -s "${OTHERS[@]}"
+    security delete-keychain "$KEYCHAIN" 2>/dev/null
+  fi
   rm -rf "$WORK"
 }
 trap cleanup EXIT
