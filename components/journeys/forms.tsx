@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { api, post } from "@/lib/client";
 import type { Journey, Kind, TripType } from "@/lib/journeys/types";
-import { Dialog, Field, inputClass } from "../dialog";
-import { Button, Toggle } from "../ui";
+import { Dialog, Field, Group, inputClass } from "../dialog";
+import { Button, Chip, Toggle } from "../ui";
 import { DateField, DateRangeField } from "./date-field";
 import { TravellersField, TripTypeField } from "./quick-start";
 import { errorText } from "./shared";
@@ -54,7 +54,7 @@ export function JourneyDialog({ open, onClose, journey, onSaved }: { open: boole
       }
     >
       <form
-        className="space-y-4 p-5"
+        className="space-y-5 px-6 py-2"
         onSubmit={(e) => {
           e.preventDefault();
           if (destination.trim()) save();
@@ -63,10 +63,8 @@ export function JourneyDialog({ open, onClose, journey, onSaved }: { open: boole
         <Field label="Where to">
           <input autoFocus value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="Lisbon" className={inputClass} maxLength={80} />
         </Field>
-        <div>
-          <span className="mb-2 block text-[12px] text-charcoal">Dates</span>
+        <Group label="Dates">
           <DateRangeField
-            inline
             label="Trip dates"
             start={start || null}
             end={end || null}
@@ -75,18 +73,16 @@ export function JourneyDialog({ open, onClose, journey, onSaved }: { open: boole
               setEnd(b ?? "");
             }}
           />
-        </div>
+        </Group>
         <Field label="Name">
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={destination ? `${destination} trip` : "Name"} className={inputClass} maxLength={160} />
         </Field>
-        <div>
-          <span className="mb-2 block text-[12px] text-charcoal">Who&apos;s going</span>
+        <Group label="Who's going">
           <TravellersField value={travelers} onChange={setTravelers} />
-        </div>
-        <div>
-          <span className="mb-2 block text-[12px] text-charcoal">What kind of trip</span>
+        </Group>
+        <Group label="What kind of trip">
           <TripTypeField value={type} onChange={setType} />
-        </div>
+        </Group>
         <button type="submit" hidden />
       </form>
     </Dialog>
@@ -147,19 +143,12 @@ export function AddItemDialog({ open, onClose, journey, onAdded, preset }: { ope
         </div>
       }
     >
-      <div className="space-y-4 p-5">
+      <div className="space-y-5 px-6 py-2">
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="What is it">
           {(Object.keys(KIND_LABEL) as (keyof typeof KIND_LABEL)[]).map((k) => (
-            <button
-              key={k}
-              type="button"
-              role="radio"
-              aria-checked={kind === k}
-              onClick={() => setKind(k)}
-              className={`h-9 pointer-coarse:h-11 cursor-pointer rounded-full border px-4 text-[13px] ${kind === k ? "border-hairline-hover bg-elevated text-ink" : "border-hairline-strong text-mute hover:text-charcoal"}`}
-            >
+            <Chip key={k} on={kind === k} role="radio" aria-checked={kind === k} onClick={() => setKind(k)}>
               {KIND_LABEL[k]}
-            </button>
+            </Chip>
           ))}
         </div>
         <Field label={kind === "flight" ? "Flight" : "Name"}>
@@ -168,9 +157,8 @@ export function AddItemDialog({ open, onClose, journey, onAdded, preset }: { ope
         <div className="grid gap-4 sm:grid-cols-2">
           {kind === "stay" ? (
             <div className="sm:col-span-2">
-              <span className="mb-2 block text-[12px] text-charcoal">Check-in and check-out</span>
+<Group label="Check-in and check-out">
               <DateRangeField
-                inline
                 label="Check-in and check-out"
                 start={date || null}
                 end={endDate || null}
@@ -179,12 +167,14 @@ export function AddItemDialog({ open, onClose, journey, onAdded, preset }: { ope
                   setEndDate(b ?? "");
                 }}
               />
-            </div>
+            </Group>
+</div>
           ) : (
             <div className="sm:col-span-2">
-              <span className="mb-2 block text-[12px] text-charcoal">Date</span>
-              <DateField inline label="Date" value={date || null} onChange={setDate} />
-            </div>
+<Group label="Date">
+              <DateField label="Date" value={date || null} onChange={setDate} />
+            </Group>
+</div>
           )}
           {kind !== "stay" && (
             <Field label="Time (optional)">

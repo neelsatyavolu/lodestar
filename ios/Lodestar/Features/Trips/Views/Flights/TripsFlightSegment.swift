@@ -8,7 +8,7 @@ struct TripsFlightSegment: View {
     let group: TripsFlightGroup
     let view: TripsFlightView
     let pins: [String: Int]
-    let dayColor: Color
+    let colorIndex: Int
     let present: (TripsTripSheet) -> Void
 
     @State private var confirmRemove = false
@@ -19,28 +19,25 @@ struct TripsFlightSegment: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-            Hairline()
             VStack(alignment: .leading, spacing: 0) {
                 endRow(view.from, stop: group.departure, departing: true)
                 airRow
                 endRow(view.to, stop: group.arrival, departing: false)
             }
-            .padding(.horizontal, Spacing.md)
-            .padding(.top, Spacing.lg)
-            .padding(.bottom, Spacing.md)
+            .padding(.horizontal, Sizes.cardPadding)
+            .padding(.top, Spacing.xs)
+            .padding(.bottom, Sizes.cardPadding)
             if let code = flight.confirmation {
-                Hairline()
-                HStack(spacing: Spacing.xs) {
-                    Text("Conf.").foregroundStyle(Color.mute)
-                    TripsCopyCode(code: code).font(.geist(.monoMedium, size: 12, relativeTo: .caption)).foregroundStyle(Color.ink)
+                Hairline().padding(.horizontal, Sizes.cardPadding)
+                HStack(spacing: Spacing.md) {
+                    Text("Confirmation").textStyle(.caption).foregroundStyle(Color.mute)
+                    TripsCopyCode(code: code)
                 }
-                .textStyle(.caption)
-                .padding(.horizontal, Spacing.md)
-                .padding(.vertical, Spacing.xs)
+                .padding(.horizontal, Sizes.cardPadding)
+                .padding(.vertical, Spacing.md)
             }
         }
-        .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.lg))
-        .overlay(RoundedRectangle(cornerRadius: Radius.lg).strokeBorder(Color.hairlineStrong, lineWidth: Sizes.hairline))
+        .card(padding: 0)
         .confirmationDialog("Remove \(flight.title)?", isPresented: $confirmRemove, titleVisibility: .visible) {
             Button("Remove", role: .destructive) { Task { await model.removeItem(flight.id) } }
         } message: {
@@ -50,17 +47,12 @@ struct TripsFlightSegment: View {
 
     private var header: some View {
         HStack(spacing: Spacing.md) {
-            if let code = view.airline {
-                LogoView(path: API.Logos.airlinePath(code: code), name: view.airlineName, size: 28)
-            } else {
-                node(nil)
-            }
+            TripsAirlineTile(view: view, size: 32)
             VStack(alignment: .leading, spacing: 2) {
                 title
                 let sub = TripsFlightText.segmentSubtitle(view, guests: flight.details.guests)
                 if !sub.isEmpty {
-                    Text(sub).font(.geist(.mono, size: 12, relativeTo: .caption)).monospacedDigit().foregroundStyle(Color.mute)
-                        .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+                    Text(sub).textStyle(.caption).monospacedDigit().foregroundStyle(Color.mute)
                 }
                 // At accessibility sizes the badge drops under the title so the name keeps its width.
                 if typeSize.isAccessibilitySize { TripsFlightStatusBadge(view: view).padding(.top, Spacing.xs) }
@@ -70,8 +62,8 @@ struct TripsFlightSegment: View {
             if !typeSize.isAccessibilitySize { TripsFlightStatusBadge(view: view) }
             if model.journey.canEdit { menu }
         }
-        .padding(.leading, Spacing.md)
-        .padding(.trailing, Spacing.xs)
+        .padding(.leading, Sizes.cardPadding)
+        .padding(.trailing, model.journey.canEdit ? Spacing.xs : Sizes.cardPadding)
         .padding(.vertical, Spacing.md)
         .contentShape(Rectangle())
         .onTapGesture { present(.place(flight.id)) }
@@ -83,9 +75,9 @@ struct TripsFlightSegment: View {
     private var title: some View {
         let cancelled = flight.status == .cancelled
         let route = view.from.code.flatMap { f in view.to.code.map { " · \(f) → \($0)" } } ?? ""
-        return (Text("\(view.airlineName) \(view.label)").font(.geist(.sansSemibold, size: 15, relativeTo: .callout))
-            + Text(route).font(.geist(.sans, size: 15, relativeTo: .callout)).foregroundStyle(Color.bodyText))
-            .foregroundStyle(cancelled ? Color.ash : Color.ink)
+        return Text("\(view.airlineName) \(view.label)\(Text(route).fontWeight(.regular).foregroundStyle(Color.bodyText))")
+            .textStyle(.row)
+            .foregroundStyle(cancelled ? Color.mute : Color.ink)
             .strikethrough(cancelled)
             .lineLimit(typeSize.isAccessibilitySize ? 4 : 2)
     }
@@ -99,31 +91,20 @@ struct TripsFlightSegment: View {
             }
             Button("Remove", role: .destructive) { confirmRemove = true }
         } label: {
-            Image(systemName: "ellipsis").font(.system(size: 14, weight: .medium)).foregroundStyle(Color.charcoal)
-                .frame(width: Sizes.button, height: Sizes.button).contentShape(Rectangle())
+            IconGlyph(systemName: "ellipsis")
         }
         .accessibilityLabel("Actions for \(flight.title)")
     }
 
     /// The stop's map number in its day colour, or a plane when the airport isn't pinned.
     private func node(_ stop: TripItem?) -> some View {
-        let pin = stop.flatMap { pins[$0.id] }
-        return ZStack {
-            Circle().fill(pin == nil ? Color.accent : dayColor)
-            if let pin {
-                Text("\(pin)").font(.geist(.monoMedium, size: 12, relativeTo: .caption)).foregroundStyle(Color.accentOn)
-            } else {
-                Image(systemName: "airplane").font(.system(size: 11, weight: .semibold)).foregroundStyle(Color.accentOn)
-            }
-        }
-        .frame(width: 28, height: 28)
-        .accessibilityHidden(true)
+        TripsPin(number: stop.flatMap { pins[$0.id] }, symbol: "airplane", colorIndex: colorIndex)
     }
 
     private func dashes(minHeight: CGFloat = 8) -> some View {
         Rectangle().fill(.clear).frame(width: 2).frame(minHeight: minHeight, maxHeight: .infinity)
             .overlay(Path { p in p.move(to: CGPoint(x: 1, y: 0)); p.addLine(to: CGPoint(x: 1, y: 2000)) }
-                .stroke(Color.hairlineHover, style: StrokeStyle(lineWidth: 2, dash: [4, 4])))
+                .stroke(Color.hairlineHover, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [0.1, 6])))
             .clipped()
             .accessibilityHidden(true)
     }
@@ -134,7 +115,7 @@ struct TripsFlightSegment: View {
                 node(stop)
                 if departing { dashes() }
             }
-            .frame(width: 28)
+            .frame(width: 26)
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 clock(e)
                 airport(e, stop: stop, departing: departing)
@@ -147,9 +128,9 @@ struct TripsFlightSegment: View {
 
     private var airRow: some View {
         HStack(alignment: .center, spacing: Spacing.md) {
-            dashes(minHeight: 36).frame(width: 28)
-            Label(TripsFlightText.airLine(view), systemImage: "airplane")
-                .font(.geist(.mono, size: 12, relativeTo: .caption)).monospacedDigit().foregroundStyle(Color.mute)
+            dashes(minHeight: 36).frame(width: 26)
+            Text(TripsFlightText.airLine(view))
+                .textStyle(.caption).monospacedDigit().foregroundStyle(Color.mute)
                 .padding(.vertical, Spacing.md)
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -158,13 +139,13 @@ struct TripsFlightSegment: View {
     private func clock(_ e: TripsFlightView.End) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.xs + 2) {
             if let t = e.time {
-                Text(ClockText.time12(t)).font(.geist(.monoMedium, size: 20, relativeTo: .title3)).monospacedDigit().foregroundStyle(Color.ink)
-                if let zone = e.zone { Text(zone).font(.geist(.mono, size: 12, relativeTo: .caption)).foregroundStyle(Color.mute) }
+                Text(ClockText.time12(t)).textStyle(.section).monospacedDigit().foregroundStyle(Color.ink)
+                if let zone = e.zone { Text(zone).textStyle(.caption).foregroundStyle(Color.mute) }
                 if let was = e.was {
-                    Text(ClockText.time12(was)).font(.geist(.mono, size: 12, relativeTo: .caption)).strikethrough().foregroundStyle(Color.mute)
+                    Text(ClockText.time12(was)).textStyle(.caption).strikethrough().foregroundStyle(Color.mute)
                 }
             } else {
-                Text("Time not saved").textStyle(.bodySM).foregroundStyle(Color.mute)
+                Text("Time not saved").textStyle(.body).foregroundStyle(Color.mute)
             }
         }
         .frame(minHeight: 28)
@@ -172,17 +153,13 @@ struct TripsFlightSegment: View {
 
     @ViewBuilder private func airport(_ e: TripsFlightView.End, stop: TripItem?, departing: Bool) -> some View {
         let sub = [TripsFlightText.gateLine(e) ?? (departing ? "Gate posted on travel day" : nil), departing ? nil : e.note]
-            .compactMap { $0 }.joined(separator: " · ")
+            .compactMap { $0 }.joined(separator: "\u{00A0}· ")
         let body = VStack(alignment: .leading, spacing: Spacing.xs) {
-            HStack(spacing: Spacing.sm) {
-                Text(e.code ?? "—").font(.geist(.monoMedium, size: 13, relativeTo: .footnote)).foregroundStyle(Color.ink)
-                    .padding(.horizontal, 6).padding(.vertical, 3)
-                    .background(Color.elevated, in: RoundedRectangle(cornerRadius: Radius.xs))
-                if let name = e.name { Text(name).textStyle(.bodySM).fontWeight(.medium).foregroundStyle(Color.ink).lineLimit(1) }
-            }
+            Text([e.code, e.name].compactMap { $0 }.joined(separator: "\u{00A0}· ")).textStyle(.row).foregroundStyle(Color.ink)
+                .multilineTextAlignment(.leading)
             if !sub.isEmpty { Text(sub).textStyle(.caption).foregroundStyle(Color.mute).multilineTextAlignment(.leading) }
             if departing, let at = e.beThere {
-                Label("Be there by \(ClockText.time12(at))", systemImage: "clock")
+                Text("Be there by \(ClockText.time12(at))")
                     .textStyle(.caption).foregroundStyle(Color.warn)
             }
         }

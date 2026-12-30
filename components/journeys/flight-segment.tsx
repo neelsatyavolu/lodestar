@@ -28,25 +28,25 @@ type Props = {
 /** The stop's map number in its day colour, or a plane when the airport isn't pinned. */
 function Node({ pin }: { pin: Pin | undefined }) {
   return (
-    <span className="grid size-7 shrink-0 place-items-center rounded-full font-mono text-[12px] font-medium" style={{ background: pin?.color.fill ?? "var(--accent)", color: pin?.color.ink ?? "var(--accent-on)" }} aria-hidden>
+    <span className="grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-semibold tnum" style={{ background: pin?.color.fill ?? "var(--accent)", color: pin?.color.ink ?? "var(--accent-on)" }} aria-hidden>
       {pin ? pin.n : <Plane size={13} className="rotate-45" />}
     </span>
   );
 }
 
-const Link = ({ className = "" }: { className?: string }) => <span className={`min-h-2 w-0.5 flex-1 bg-[repeating-linear-gradient(to_bottom,var(--line-3)_0_4px,transparent_4px_8px)] ${className}`} aria-hidden />;
+const Link = ({ className = "" }: { className?: string }) => <span className={`min-h-2 w-0 flex-1 border-l-2 border-dotted border-hairline-hover ${className}`} aria-hidden />;
 
 function Leg({ e, stop, kind, onOpen }: { e: FlightEnd; stop: Item | null; kind: "from" | "to"; onOpen: (id: string) => void }) {
   const sub = [gateLine(e) ?? (kind === "from" ? "Gate posted on travel day" : null), kind === "to" ? e.note : null].filter(Boolean).join(" · ");
   const body = (
     <>
       <span className="flex min-h-7 items-center gap-2.5">
-        <span className="rounded-sm bg-elevated px-1.5 py-1 font-mono text-[13px] font-medium leading-none text-ink">{e.code ?? "—"}</span>
-        {e.name && <span className="truncate font-medium text-ink">{e.name}</span>}
+        <span className="text-[17px] font-semibold tracking-[-0.01em] text-ink">{e.code ?? "—"}</span>
+        {e.name && <span className="truncate text-[14px] text-body">{e.name}</span>}
       </span>
       {sub && <span className="mt-1 block text-[13px] text-mute">{sub}</span>}
       {kind === "from" && e.beThere && (
-        <span className="mt-1.5 flex items-center gap-2 text-[12px] text-warn">
+        <span className="mt-1 flex items-center gap-2 text-[13px] text-warn">
           <Plane size={12} aria-hidden /> Be there by {clock(e.beThere)}
         </span>
       )}
@@ -63,10 +63,10 @@ function Leg({ e, stop, kind, onOpen }: { e: FlightEnd; stop: Item | null; kind:
 
 function Clock({ e }: { e: FlightEnd }) {
   return (
-    <div className="tnum whitespace-nowrap font-mono text-[20px] font-medium leading-7 text-ink">
+    <div className="tnum whitespace-nowrap text-[17px] font-semibold leading-7 tracking-[-0.01em] text-ink">
       {e.time ? clock(e.time) : <span className="text-[13px] font-normal leading-7 text-mute">Time not saved</span>}
-      {e.time && e.zone && <small className="block text-[11px] font-normal leading-[14px] tracking-[0.04em] text-mute max-sm:ml-1 max-sm:inline">{e.zone}</small>}
-      {e.was && <small className="block text-[11px] font-normal leading-[14px] text-mute line-through">{clock(e.was)}</small>}
+      {e.time && e.zone && <small className="block text-[13px] font-normal leading-4 tracking-normal text-mute max-sm:ml-1 max-sm:inline">{e.zone}</small>}
+      {e.was && <small className="block text-[13px] font-normal leading-4 text-mute line-through">{clock(e.was)}</small>}
     </div>
   );
 }
@@ -103,11 +103,11 @@ export function FlightSegment({ group, v, pins, selectedId, onOpen, onChanged, o
   const sub = [v.minutes ? duration(v.minutes) : null, flight.details.guests ? `${flight.details.guests} travelers` : null, v.aircraft].filter(Boolean).join(" · ");
 
   return (
-    <li id={`item-${group.flight.id}`} className={`scroll-mt-32 overflow-hidden rounded-xl border bg-card transition-colors duration-150 ${selected ? "border-hairline-hover" : "border-hairline-strong"}`}>
-      <div onClick={() => onOpen(flight.id)} className="flex cursor-pointer items-center gap-3 border-b border-hairline px-3 py-3 hover:bg-hover sm:px-4">
-        {v.airline ? <AirlineLogo code={v.airline} name={v.airlineName} size={28} /> : <Node pin={undefined} />}
+    <li id={`item-${group.flight.id}`} className={`mb-2 scroll-mt-36 overflow-hidden rounded-xl bg-card outline-2 -outline-offset-2 ${selected ? "outline-accent" : "outline-transparent"}`}>
+      <div onClick={() => onOpen(flight.id)} className="flex cursor-pointer items-center gap-3.5 px-4 pb-2 pt-4 hover:bg-hover">
+        {v.airline ? <AirlineLogo code={v.airline} name={v.airlineName} size={32} /> : <Node pin={undefined} />}
         <div className="min-w-0 flex-1">
-          <p className={`truncate text-[15px] font-semibold leading-snug ${cancelled ? "text-ash line-through" : "text-ink"}`}>
+          <p className={`truncate text-[16px] font-semibold leading-snug tracking-[-0.01em] ${cancelled ? "text-mute line-through" : "text-ink"}`}>
             {v.airlineName} {v.label}
             {v.from.code && v.to.code && (
               <span className="font-normal text-body">
@@ -116,16 +116,16 @@ export function FlightSegment({ group, v, pins, selectedId, onOpen, onChanged, o
               </span>
             )}
           </p>
-          {sub && <p className="tnum truncate font-mono text-[12px] text-mute">{sub}</p>}
+          {sub && <p className="tnum truncate text-[13px] text-mute">{sub}</p>}
         </div>
         <StatusBadge v={v} />
-        <div onClick={(e) => e.stopPropagation()} className="-mr-1.5 shrink-0">
+        <div onClick={(e) => e.stopPropagation()} className="-mr-2 shrink-0">
           <MoreMenu items={menu} label={`Actions for ${flight.title}`} />
         </div>
       </div>
 
       {/* One grid for both ends: node | time | airport. Each end starts on the same 28px line. */}
-      <div className="grid grid-cols-[28px_minmax(0,1fr)] gap-x-4 px-3 pb-3.5 pt-4 sm:grid-cols-[28px_112px_minmax(0,1fr)] sm:px-4">
+      <div className="grid grid-cols-[28px_minmax(0,1fr)] gap-x-4 px-4 pb-4 pt-3 sm:grid-cols-[28px_104px_minmax(0,1fr)]">
         <div className="flex flex-col items-center max-sm:row-span-2">
           <Node pin={departure ? pins.get(departure.id) : undefined} />
           <Link className="mt-1.5" />
@@ -136,7 +136,7 @@ export function FlightSegment({ group, v, pins, selectedId, onOpen, onChanged, o
         <div className="flex flex-col items-center">
           <Link className="mb-1.5" />
         </div>
-        <p className="tnum col-start-2 flex items-center gap-2 py-3.5 font-mono text-[12px] text-mute sm:col-span-2">
+        <p className="tnum col-start-2 flex items-center gap-2 py-3 text-[13px] text-mute sm:col-span-2">
           <Plane size={12} className="rotate-45" aria-hidden />
           {[v.minutes ? `${duration(v.minutes)} in the air` : "In the air", v.shift ? `clocks ${v.shift > 0 ? "jump" : "go back"} ${Math.abs(v.shift / 60)} hr` : null].filter(Boolean).join(" · ")}
         </p>
@@ -149,7 +149,7 @@ export function FlightSegment({ group, v, pins, selectedId, onOpen, onChanged, o
       </div>
 
       {(flight.confirmation || error) && (
-        <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-hairline px-3 py-2.5 text-[12px] text-mute sm:px-4">
+        <div className="flex flex-wrap gap-x-5 gap-y-1 px-4 pb-4 text-[13px] text-mute">
           {flight.confirmation && (
             <span>
               Conf. <span className="font-mono font-medium text-ink">{flight.confirmation}</span>

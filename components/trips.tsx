@@ -1,4 +1,4 @@
-import { Trash2 } from "lucide-react";
+import { ChevronDown, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { TripSummary } from "@/lib/db/trips";
 import { ApiError, api } from "@/lib/client";
@@ -11,7 +11,8 @@ import { BoardView, type Board } from "./ai-canvas";
 import { Dialog } from "./dialog";
 import type { SellerCheck } from "./itinerary-card";
 import type { Fare } from "./sellers-panel";
-import { Button, Toggle } from "./ui";
+import { Reveal } from "./motion";
+import { Button, IconButton, Toggle } from "./ui";
 import { askConfirm } from "./confirm";
 
 // Saved Plan shortlists, each with its email alerts: price drops, a target
@@ -20,7 +21,7 @@ import { askConfirm } from "./confirm";
 
 type Shared = { checks: Record<string, SellerCheck>; onCheck: (it: Itinerary) => void; trustedOnly: boolean };
 
-const inputClass = "h-9 pointer-coarse:h-11 rounded-md border border-hairline-hover bg-card px-3 text-[14px] text-ink outline-none focus:border-accent";
+const inputClass = "h-9 rounded-md border border-hairline-strong bg-deep px-3 text-[14px] text-ink tnum outline-none hover:border-hairline-hover focus:border-accent pointer-coarse:h-11";
 const errorText = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback);
 /** Google's policy words, kept only when they're ones the booking API accepts. */
 const oneOf = <T extends string>(v: string | null, allowed: readonly T[]): T | null => (allowed.includes(v as T) ? (v as T) : null);
@@ -42,23 +43,14 @@ export function Trips({ focus, onPlan, embedded = false, ...shared }: Shared & {
   if (embedded && !error && !trips?.length) return null;
 
   return (
-    <section className={embedded ? "" : "pt-12 sm:pt-16"}>
-      {embedded ? (
-        <>
-          <h2 className="text-[13px] font-medium text-ink">Watching fares</h2>
-          <p className="mt-1 text-[13px] text-mute">Shortlists saved from Plan. Lodestar checks their fares daily and emails you when an alert fires.</p>
-        </>
-      ) : (
-        <>
-          <h1 className="font-display text-[clamp(32px,5vw,48px)]">Trips</h1>
-          <p className="mt-3 max-w-xl text-[16px] leading-relaxed text-body">Shortlists you saved from Plan. Lodestar checks their fares every day and emails you when an alert fires.</p>
-        </>
-      )}
-      <div className={embedded ? "mt-3 space-y-4" : "mt-8 space-y-4"}>
+    <section>
+      <h2 className="text-[20px] font-semibold tracking-[-0.015em] text-ink">Watching fares</h2>
+      <p className="mt-1 text-[14px] text-mute">Shortlists saved from Plan. Lodestar checks their fares daily and emails you when an alert fires.</p>
+      <div className="mt-4 space-y-3">
         {error && <p className="text-[13px] text-danger">{error}</p>}
-        {!trips && !error && <p className="text-[13px] text-mute">Loading…</p>}
+        {!trips && !error && <div className="skeleton h-40 rounded-xl" />}
         {trips?.length === 0 && (
-          <div className="rounded-lg border border-hairline-strong bg-card p-6 text-[14px] text-mute">
+          <div className="rounded-xl bg-card p-6 text-[14px] text-body">
             No saved trips yet. Ask Plan for a trip, then press <span className="text-ink">Save trip and get alerts</span> on the shortlist.{" "}
             <button type="button" onClick={onPlan} className="cursor-pointer text-accent hover:underline">
               Open Plan
@@ -152,59 +144,64 @@ function TripCard({ trip, focused, onChange, onDelete, ...shared }: Shared & { t
   const change = trip.lastPrice !== null ? trip.lastPrice - basePrice : null;
 
   return (
-    <article id={`trip-${trip.id}`} className={`scroll-mt-24 rounded-lg border bg-card p-5 ${focused ? "border-accent" : "border-hairline-strong"}`}>
+    <article id={`trip-${trip.id}`} className={`scroll-mt-24 rounded-xl bg-card p-5 outline-2 -outline-offset-2 ${focused ? "outline-accent" : "outline-transparent"}`}>
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h2 className="font-mono text-[15px] text-ink">{trip.title}</h2>
-          <p className="mt-1 truncate text-[13px] text-mute">{trip.prompt}</p>
+          <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">{trip.title}</h3>
+          <p className="mt-0.5 truncate text-[14px] text-mute">{trip.prompt}</p>
         </div>
         <div className="text-right text-[13px] tnum">
-          <p className="text-ink">
+          <p className="text-[17px] font-semibold tracking-[-0.01em] text-ink">
             {trip.lastPrice !== null ? `Now ${money(trip.lastPrice)}` : booking ? `Paid ${money(booking.paid)}` : `Saved at ${money(trip.savedPrice)}`}
             {change !== null && change !== 0 && <span className={change < 0 ? "text-ok" : "text-mute"}> {change < 0 ? `−${money(-change)}` : `+${money(change)}`}</span>}
           </p>
-          <p className="text-xs text-ash">{trip.checkedAt ? `Checked ${day(new Date(trip.checkedAt).toISOString().slice(0, 10))}` : "First check within a day"}</p>
+          <p className="text-mute">{trip.checkedAt ? `Checked ${day(new Date(trip.checkedAt).toISOString().slice(0, 10))}` : "First check within a day"}</p>
         </div>
       </div>
 
       {booking && <BookedSummary booking={booking} departed={departed} onUndo={async () => setError(await setBooked(null))} />}
       {departed ? (
-        <p className="mt-4 text-[13px] text-ash">This trip has departed, so its alerts are off.</p>
+        <p className="mt-4 text-[14px] text-mute">This trip has departed, so its alerts are off.</p>
       ) : booking ? (
-        <div className="mt-4 border-t border-hairline pt-4 text-[13px] text-body">
+        <div className="mt-4 text-[13px] text-body">
           <Toggle checked={trip.alertDrop} onChange={(v) => update({ alertDrop: v })} label="Email me if this fare drops below what I paid" />
         </div>
       ) : (
-        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-hairline pt-4 text-[13px] text-body">
+        <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 text-[13px] text-body">
           <Toggle checked={trip.alertDrop} onChange={(v) => update({ alertDrop: v })} label="Email me when it drops" />
           <label className="inline-flex items-center gap-2">
             Under $
             <input inputMode="numeric" value={target} onChange={(e) => setTarget(e.target.value)} onBlur={saveTarget} onKeyDown={(e) => e.key === "Enter" && saveTarget()} placeholder="target" className={`${inputClass} w-24`} aria-label="Target price in dollars" />
-            {trip.targetHit && <span className="text-xs text-ash">sent</span>}
+            {trip.targetHit && <span className="text-mute">sent</span>}
           </label>
           <label className="inline-flex items-center gap-2">
             Remind me on
             <input type="date" value={trip.remindOn ?? ""} min={new Date().toISOString().slice(0, 10)} max={trip.firstDepart} onChange={(e) => update({ remindOn: e.target.value || null })} className={inputClass} aria-label="Reminder date" />
-            {trip.reminded && <span className="text-xs text-ash">sent</span>}
+            {trip.reminded && <span className="text-mute">sent</span>}
           </label>
         </div>
       )}
       {error && <p className="mt-3 text-[13px] text-danger">{error}</p>}
 
       <div className="mt-4 flex items-center gap-2">
-        <Button size="sm" variant="ghost" onClick={() => setOpen(!open)}>
+        <Button size="sm" onClick={() => setOpen(!open)} aria-expanded={open}>
           {open ? "Hide shortlist" : "Show shortlist"}
+          <ChevronDown size={14} className={`transition-transform duration-(--spring-ms) ease-spring ${open ? "rotate-180" : ""}`} aria-hidden />
         </Button>
-        <button type="button" onClick={del} aria-label={`Delete ${trip.title}`} className="ml-auto inline-flex cursor-pointer items-center gap-2 text-[13px] text-mute hover:text-danger pointer-coarse:min-h-11">
-          <Trash2 size={14} /> Delete
-        </button>
+        <IconButton label={`Delete ${trip.title}`} onClick={del} className="-mr-2 ml-auto hover:text-danger">
+          <Trash2 size={16} />
+        </IconButton>
       </div>
-      {open && board && (
-        <div className="mt-6 border-t border-hairline pt-6">
-          <p className="mb-4 text-xs text-ash">Prices as of when you saved it. Check a fare before booking.</p>
-          <BoardView board={board} latest={false} onFollowup={() => {}} onBook={booking || departed ? undefined : startBooking} {...shared} />
-        </div>
-      )}
+      <Reveal open={open && board !== null}>
+        {board && (
+          <div className="mt-5 border-t border-hairline pt-6">
+            <p className="mb-5 text-[13px] text-mute">Prices as of when you saved it. Check a fare before booking.</p>
+            <div className="[&_article]:bg-deep">
+              <BoardView board={board} latest={false} onFollowup={() => {}} onBook={booking || departed ? undefined : startBooking} {...shared} />
+            </div>
+          </div>
+        )}
+      </Reveal>
       {marking && <MarkBookedDialog booking={marking} onCancel={() => setMarking(null)} onSave={setBooked} />}
     </article>
   );
@@ -212,7 +209,7 @@ function TripCard({ trip, focused, onChange, onDelete, ...shared }: Shared & { t
 
 function BookedSummary({ booking, departed, onUndo }: { booking: Booking; departed: boolean; onUndo: () => void }) {
   return (
-    <div className="mt-4 border-t border-hairline pt-4 text-[13px] leading-relaxed">
+    <div className="mt-4 rounded-lg bg-deep p-3.5 text-[14px] leading-relaxed">
       <p className="text-ink">
         Booked {booking.fare ? `${booking.fare} ` : ""}with {booking.seller} for {money(booking.paid)}.{" "}
         <button type="button" onClick={onUndo} className="cursor-pointer text-mute hover:text-ink hover:underline">
@@ -243,16 +240,16 @@ function MarkBookedDialog({ booking, onCancel, onSave }: { booking: Booking; onC
       width={440}
       footer={
         <div className="flex justify-end gap-2">
-          <Button size="sm" variant="quiet" onClick={onCancel}>
+          <Button variant="quiet" onClick={onCancel}>
             Cancel
           </Button>
-          <Button size="sm" variant="primary" disabled={busy} onClick={save}>
+          <Button variant="primary" disabled={busy} onClick={save}>
             {busy ? "Saving…" : "Watch this fare"}
           </Button>
         </div>
       }
     >
-      <div className="space-y-4 p-5 text-[14px] leading-relaxed text-body">
+      <div className="space-y-4 px-6 py-2 text-[14px] leading-relaxed text-body">
         <p>
           <span className="text-ink">{booking.fare ?? "This fare"}</span> with <span className="text-ink">{booking.seller}</span>. Lodestar will check this exact fare every day and email you if it drops below what you paid.
         </p>

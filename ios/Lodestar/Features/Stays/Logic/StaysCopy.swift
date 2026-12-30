@@ -2,9 +2,8 @@ import Foundation
 
 /// Every Stays sentence, built from values so tests can check them against the web's copy.
 enum StaysCopy {
-    static let heroLine1 = "Hotels too."
-    static let heroLine2 = "Same sellers you can trust."
-    static let heroBody = "Live prices from Google Hotels, checked seller by seller with taxes included. Every search also tries arriving a night earlier or later, and shows what a refundable rate costs."
+    static let hero = "Hotels too.\nSame trusted sellers."
+    static let heroBody = "Live prices from Google Hotels, checked seller by seller with taxes included."
     static let priceNote = "Prices are Google's lowest per night before taxes. Open a stay for every seller's price with taxes and fees."
     static let sellersTitle = "Who sells this stay, with taxes and fees"
     static let pricesLoading = "Reading every seller's price for these dates…"
@@ -18,6 +17,11 @@ enum StaysCopy {
     static let emptyMessage = "Try another place or move the dates."
 
     // MARK: Results header
+
+    /// "Nov 20 – 27, 2026 · 2 adults", for the form in use.
+    static func dates(_ query: StaySearchQuery) -> String {
+        "\(DateText.tripRange(query.checkin, query.checkout)) · \(plural(query.adults, "adult"))"
+    }
 
     /// "12 stays in Lisbon"
     static func title(count: Int, city: String) -> String {

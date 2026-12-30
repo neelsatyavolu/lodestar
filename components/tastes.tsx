@@ -1,14 +1,12 @@
 import { useState } from "react";
 import { CUISINE_CHOICES, DIETARY_CHOICES, HOTEL_PRIORITY_CHOICES, INTEREST_CHOICES, PACES, PRICE_LEVELS, type Preferences } from "@/lib/preferences";
 import { Field, inputClass } from "./dialog";
+import { Chip } from "./ui";
 
 // On-the-ground preferences (food, things to do, hotels). Trips uses them for
 // dining plans and hotel picks. Shared by onboarding and Travel preferences.
 
 type Set = <K extends keyof Preferences>(k: K, v: Preferences[K]) => void;
-
-const chip = (on: boolean) =>
-  `h-9 cursor-pointer rounded-full border px-4 text-[13px] pointer-coarse:h-11 ${on ? "border-hairline-hover bg-elevated text-ink" : "border-hairline-strong text-mute hover:text-charcoal"}`;
 
 /** Toggle chips for a list preference, plus a box for anything not offered. */
 export function Chips({ label, choices, value, onChange, max }: { label: string; choices: string[]; value: string[]; onChange: (v: string[]) => void; max: number }) {
@@ -22,12 +20,12 @@ export function Chips({ label, choices, value, onChange, max }: { label: string;
   };
   return (
     <fieldset>
-      <legend className="mb-2 text-[12px] text-charcoal">{label}</legend>
+      <legend className="mb-2 text-[13px] font-medium text-charcoal">{label}</legend>
       <div className="flex flex-wrap gap-2">
         {[...choices, ...extra].map((c) => (
-          <button key={c} type="button" aria-pressed={value.includes(c)} onClick={() => toggle(c)} className={chip(value.includes(c))}>
+          <Chip key={c} on={value.includes(c)} aria-pressed={value.includes(c)} onClick={() => toggle(c)}>
             {c}
-          </button>
+          </Chip>
         ))}
         <input
           value={other}
@@ -41,7 +39,7 @@ export function Chips({ label, choices, value, onChange, max }: { label: string;
           onBlur={add}
           placeholder="Other…"
           aria-label={`Add to ${label.toLowerCase()}`}
-          className="h-9 w-28 rounded-full border border-dashed border-hairline-strong bg-transparent px-4 text-[13px] text-ink outline-none placeholder:text-mute focus:border-accent pointer-coarse:h-11"
+          className="h-9 w-28 rounded-full border border-hairline-strong bg-transparent px-3.5 text-[13px] text-ink outline-none placeholder:text-mute focus:border-accent pointer-coarse:h-11"
         />
       </div>
     </fieldset>
@@ -50,16 +48,16 @@ export function Chips({ label, choices, value, onChange, max }: { label: string;
 
 export function DiningFields({ p, set }: { p: Preferences; set: Set }) {
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <Chips label="Food you love" choices={CUISINE_CHOICES} value={p.cuisines} onChange={(v) => set("cuisines", v)} max={12} />
       <Chips label="Dietary needs" choices={DIETARY_CHOICES} value={p.dietary} onChange={(v) => set("dietary", v)} max={8} />
       <fieldset>
-        <legend className="mb-2 text-[12px] text-charcoal">Usual dinner budget</legend>
+        <legend className="mb-2 text-[13px] font-medium text-charcoal">Usual dinner budget</legend>
         <div className="flex flex-wrap gap-2">
           {PRICE_LEVELS.map((level) => (
-            <button key={level} type="button" aria-pressed={p.diningBudget === level} onClick={() => set("diningBudget", p.diningBudget === level ? null : level)} className={`${chip(p.diningBudget === level)} font-mono`}>
+            <Chip key={level} on={p.diningBudget === level} aria-pressed={p.diningBudget === level} onClick={() => set("diningBudget", p.diningBudget === level ? null : level)}>
               {level}
-            </button>
+            </Chip>
           ))}
         </div>
       </fieldset>
@@ -72,20 +70,20 @@ const PACE_LABEL: Record<(typeof PACES)[number], string> = { relaxed: "Relaxed",
 export function DoingFields({ p, set }: { p: Preferences; set: Set }) {
   const [budget, setBudget] = useState(p.hotelBudget?.toString() ?? "");
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <Chips label="What you like doing" choices={INTEREST_CHOICES} value={p.interests} onChange={(v) => set("interests", v)} max={12} />
       <fieldset>
-        <legend className="mb-2 text-[12px] text-charcoal">Pace</legend>
+        <legend className="mb-2 text-[13px] font-medium text-charcoal">Pace</legend>
         <div className="flex flex-wrap gap-2">
           {PACES.map((pace) => (
-            <button key={pace} type="button" aria-pressed={p.pace === pace} onClick={() => set("pace", pace)} className={chip(p.pace === pace)}>
+            <Chip key={pace} on={p.pace === pace} aria-pressed={p.pace === pace} onClick={() => set("pace", pace)}>
               {PACE_LABEL[pace]}
-            </button>
+            </Chip>
           ))}
         </div>
       </fieldset>
       <Chips label="In a hotel you care about" choices={HOTEL_PRIORITY_CHOICES} value={p.hotelPriorities} onChange={(v) => set("hotelPriorities", v)} max={8} />
-      <Field label="Hotel budget per night (USD, optional)">
+      <Field label="Hotel budget a night in US dollars, if you have one">
         <input
           inputMode="numeric"
           value={budget}

@@ -28,7 +28,7 @@ launch argument `-apiBaseURL http://localhost:3000` (ATS allows local networking
 ios/
   project.yml                  XcodeGen spec (targets Lodestar, LodestarTests)
   Lodestar/
-    App/                       Entry point, AppState, RootView (tabs + app-wide sheets)
+    App/                       Entry point, AppState, RootView (tabs + app-wide sheets), AppTabBar
     Core/
       Networking/              APIClient, Endpoint, Envelope/ResponseDecoder, APIError, APIConfig
       Endpoints/               API.<Area>.<call>() factories for every endpoint
@@ -44,7 +44,7 @@ ios/
       Trips/    TripsRootView.swift           (Trips agent)
       Account/  AccountRootView.swift, SignInSheet.swift,
                 PreferencesSheet.swift, OnboardingView.swift         (Account agent)
-    Resources/                 Assets.xcassets, Fonts/ (Geist, Geist Mono, Newsreader TTFs, OFL licences)
+    Resources/                 Assets.xcassets, Fonts/ (Figtree, Geist Mono TTFs, OFL licences)
   scripts/                     release.sh (TestFlight upload), asc-builds.mjs (build status)
   LodestarTests/               Swift Testing suites
   docs/                        This file and the API contracts
@@ -150,37 +150,42 @@ screen, created with `@State`, holding `LoadState<Value>` values and calling `ap
 Cancel in-flight work when a newer request replaces it (keep the `Task` and cancel it), and drop
 answers that belong to an older request.
 
-The Trips tab exists only while signed in. Signing out resets preferences to defaults and leaves
-the Trips tab.
+The Trips tab is always there; signed out it asks to sign in. Signing out resets preferences to
+defaults and leaves the Trips tab.
 
-## Design system (Ink & Instrument, v3)
+## Design system (Bearing)
 
-The web's `app/globals.css` tokens: warm off-black canvas (#0E0E0D) in dark mode, paper (#F7F5EF) in
-light, by system setting (or `ThemePreference` stored under `@AppStorage(ThemePreference.storageKey)`;
-`LodestarApp` applies it). Blue is the only color (the flight card's airline livery is the one
-exception, as on the web). No shadows, gradients, blur or glass; depth is luminance steps plus 1 pt
-hairlines. Newsreader for what people read (heroes, trip and hotel names, empty states), Geist for
-UI, Geist Mono for numbers, codes, times and fact labels. Radii 4 pt (controls) and 6 pt (cards).
+The web's `DESIGN.md` and `app/globals.css`, in light and dark by system setting (or `ThemePreference`
+stored under `@AppStorage(ThemePreference.storageKey)`; `LodestarApp` applies it). Cool slate planes,
+near-black primary, one rare blue accent, Figtree everywhere. Cards are borderless planes: no nested
+cards (use `.inset()`), no gradients, no glass. That is why the tab bar and page bars are our own:
+iOS 26 draws the system ones as glass.
 
-- **Colors** (`Color.<token>`): `canvas card elevated deep ink bodyText charcoal mute ash stone
+- **Colors** (`Color.<token>`): `canvas card elevated deep raised ink bodyText charcoal mute stone
   hairline hairlineStrong hairlineHover pressedFill primaryFill primaryOn primaryPressed accent
-  accentPressed accentOn accentTint ring ok warn danger scrim`, plus `Color.dayColor(i)` for trip
-  days. Write `.foregroundStyle(Color.ink)` (the tokens are on `Color`, not `ShapeStyle`).
-  `ok/warn/danger` only as status dots (and `danger` for error text).
-- **Type**: `.textStyle(.displayXL | .display | .headingMD | .headingSM | .bodyLG | .bodyMD |
-  .bodySM | .button | .chip | .label | .caption | .hint | .code ...)` sets font, tracking and line
-  spacing with Dynamic Type. Serif styles (`displayXXL/XL/display`, `headline`) are Newsreader: heroes and names only. Codes,
-  IATA, PNRs and `$` levels use `.code`. Add `.monospacedDigit()` to numbers that line up.
-- **Metrics**: `Spacing.xs…band`, `Spacing.gutter` (16), `Spacing.screenTop` (24, above every tab's hero), `Radius.md` (4,
-  controls) / `.lg` (6, cards) / `.xl` (6), `Sizes.button` (44), `.buttonSmall` (36 drawn, 44 tap),
-  `.minTap` (44), `.input` (48), `.chip` (40 drawn, 44 tap), `.hairline`. Motion: `Motion.fast`, `Motion.enter`, `.rise(delay:)` (honours Reduce Motion).
+  accentPressed accentOn accentTint ok warn danger`, plus `Color.dayColor(i)` / `dayTextColor(i)`
+  for trip days. Write `.foregroundStyle(Color.ink)`: the tokens are on `Color`, not `ShapeStyle`.
+- **Type**: `.textStyle(.hero | .title | .section | .headline | .row | .bodyLG | .body | .button |
+  .buttonSmall | .chip | .label | .caption | .hint | .code)`, with Dynamic Type. `.code` (Geist Mono)
+  only for confirmation codes, tokens and links. Add `.monospacedDigit()` to numbers that line up.
+- **Metrics**: `Spacing.xxs…xxxl`, `Spacing.gutter` (20), `Radius.control` (10) / `.well` (12) /
+  `.card` (16) / `.sheet` (20), `Sizes.button` (48), `.minTap` (44).
+- **Motion**: `withMotion {}`, `.motion(_:value:)`, `.rise(delay:)`, `.rolls(_:)`, and the transitions
+  `.unfold` (disclosures) and `.arrive(isForward:)` (one page replacing another). All stop under
+  Reduce Motion.
+- **Tabs**: `RootView` keeps opened tabs alive in a `ZStack` of `TabPage`s, so `.onAppear`/`.task` run
+  once per tab, not per visit. Work that should refresh or pause with visibility keys on
+  `@Environment(\.isTabShowing)`. Tapping the current tab bumps `AppState.tabReselections`; each stack
+  pops to its first page.
 - **Components** (`Design/Components/`):
-  - `Button(...).buttonStyle(.lodestar(.primary | .accent | .ghost | .outline | .quiet | .link | .destructive, small:, fullWidth:, isLoading:))`; `IconButton`. One primary per screen.
-  - `Card { }`, `.card(padding:featured:)`, `Hairline`, `SectionHeader`, `HeroTitle(line1:line2:paragraph:)`.
-  - `LodestarField` (label, hint, error, mono, secure, content type, submit).
-  - `StatusDot(tone:)` / `StatusLabel`, `StatusDot.Tone(tier:)`, `Pill(text:style:dot:)`, `Chip`, `ToggleChip`, `Spinner`, `Skeleton`, `SkeletonList`, `SegmentedProgress`.
-  - `LoadState<Value>`, `EmptyStateView`, `ErrorStateView` (with "Try again"), `LoadingStateView`, `InlineError`, `InlineNotice`.
-  - `LogoView(airline:size:)` / `LogoView(path:name:size:)`: white tile, falls back to a drawn `Monogram` when the server sends its SVG monogram or the image fails. `RemoteImage(source:)` for thumbnails and `API.Places.photoPath(name:width:)`.
+  - `Button(...).buttonStyle(.lodestar(.primary | .ghost | .quiet | .link | .destructive, small:, fullWidth:, isLoading:))`; `IconButton`. One primary per screen.
+  - `.card(padding:)`, `.inset(padding:)`, `Hairline`, `SectionHeader`, `HeroTitle(title:paragraph:)`, `NavRow`.
+  - `.pageBar(_:trailing:)` for pushed pages (it keeps the edge swipe through `SwipeBack`), `.statusBarPlane()` for tab roots, `SheetScaffold` for every sheet.
+  - `LodestarField`, `NoteField`, `MenuField`, `DateField`, `FieldLabel`, `.well(isFocused:)`.
+  - `Segmented`, `Chip`, `ToggleChip`, `Tick`, `MenuPill`; `StatusDot` / `StatusLabel`, `Pill`, `Spinner`, `Skeleton`, `SegmentedProgress`.
+  - `BearingLine`, `BearingProgress`, `RouteLine` and `TripChart`: the star on its arc, and the trip as a chart.
+  - `LoadState<Value>`, `EmptyStateView`, `ErrorStateView`, `LoadingStateView`, `InlineError`, `InlineNotice`.
+  - `LogoView(airline:size:)` / `LogoView(path:name:size:)`: white tile, falls back to a drawn `Monogram`. `RemoteImage(source:)` for photos.
 - **Formatting** (`Design/Format/Formatters.swift`): `Money.usd` ("$1,234", nil "—"),
   `Money.saving` ("−$120"), `Money.amount(_:currency:)` ("€30.50"), `DurationText.minutes`
   ("5h 20m"), `DurationText.leg` ("36 min · 23.7 mi"), `DateText.short` ("Thu, Nov 26"),

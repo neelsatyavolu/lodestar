@@ -1,6 +1,8 @@
 import { X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { api } from "@/lib/client";
+import { Floating } from "./floating";
+import { AirlineLogo } from "./logo";
 
 type Suggestion = { code: string; label: string; detail: string };
 type Kind = "airport" | "airline";
@@ -30,7 +32,7 @@ export function AirportField({
   placeholder: string;
   kind?: Kind;
   max?: number;
-  /** Without the form-cell padding, for use inside other layouts. */
+  /** As an ordinary form field, for dialogs. */
   bare?: boolean;
 }) {
   const MAX_CODES = max;
@@ -40,6 +42,7 @@ export function AirportField({
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const listId = useId();
 
   useEffect(() => {
@@ -60,12 +63,15 @@ export function AirportField({
     };
   }, [text, source]);
 
-  // Only show suggestions for what is typed now; stale ones vanish as soon as the text changes.
-  const items = text.trim() && fetched.q === text.trim() ? fetched.items : [];
+  // The last answer stays up while the next one loads, so the list doesn't flicker between letters.
+  const items = text.trim() ? fetched.items : [];
+  // Enter only takes a row that answers what is typed now.
+  const isFresh = fetched.q === text.trim();
 
   const add = (code: string) => {
     if (!value.includes(code) && value.length < MAX_CODES) onChange([...value, code]);
     setText("");
+    setFetched({ q: "", items: [] });
     input.current?.focus();
   };
 
@@ -76,7 +82,7 @@ export function AirportField({
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setActive((a) => Math.max(a - 1, 0));
-    } else if (e.key === "Enter" && open && items[active]) {
+    } else if (e.key === "Enter" && open && isFresh && items[active]) {
       e.preventDefault();
       add(items[active].code);
     } else if (e.key === "Enter" && text.trim().length === source.codeLength && /^[a-z0-9]+$/i.test(text.trim())) {
@@ -88,16 +94,15 @@ export function AirportField({
   };
 
   return (
-    <div className="relative min-w-0 flex-1">
-      <label className={`block text-[12px] text-ash ${bare ? "pb-2" : "px-3 pt-3"}`}>{label}</label>
+    <div ref={root} className={bare ? "min-w-0" : "min-w-0 cursor-text rounded-lg bg-deep px-4 py-3 hover:bg-elevated has-[input:focus]:bg-elevated"} onClick={() => input.current?.focus()}>
+      <span className={`block text-[13px] ${bare ? "pb-1.5 font-medium text-charcoal" : "text-mute"}`}>{label}</span>
       <div
-        className={`flex min-h-10 flex-wrap items-center gap-2 pointer-coarse:min-h-11 ${bare ? "rounded-md border border-hairline-hover bg-card py-1 pl-3 pr-2 has-[input:focus]:border-accent" : "px-3 pb-2"}`}
-        onClick={() => input.current?.focus()}
+        className={`flex flex-wrap items-center gap-1.5 ${bare ? "min-h-10 rounded-md border border-hairline-strong bg-deep py-1 pl-3 pr-2 hover:border-hairline-hover has-[input:focus]:border-accent has-[input:focus]:bg-card pointer-coarse:min-h-12" : "mt-1 min-h-7"}`}
       >
         {value.map((code) => (
-          <span key={code} className="inline-flex items-center gap-1 rounded-sm bg-elevated py-1 pl-2 pr-1 font-mono text-[13px] text-ink">
+          <span key={code} className="pop-chip inline-flex items-center gap-0.5 rounded-sm bg-primary py-0.5 pl-2 pr-0.5 text-[14px] font-semibold text-primary-on">
             {code}
-            <button type="button" aria-label={`Remove ${code}`} className="rounded-sm p-1 text-ash hover:text-ink cursor-pointer pointer-coarse:p-2" onClick={() => onChange(value.filter((c) => c !== code))}>
+            <button type="button" aria-label={`Remove ${code}`} className="cursor-pointer rounded-sm p-1 opacity-60 hover:opacity-100 pointer-coarse:p-2" onClick={() => onChange(value.filter((c) => c !== code))}>
               <X size={12} />
             </button>
           </span>
@@ -112,24 +117,19 @@ export function AirportField({
           onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 120)}
           onKeyDown={onKey}
-          placeholder={value.length ? (value.length < MAX_CODES ? "Add airport" : "") : placeholder}
+          placeholder={value.length ? (value.length < MAX_CODES ? "Add another" : "") : placeholder}
           disabled={value.length >= MAX_CODES}
-          className={`min-w-20 flex-1 bg-transparent py-1 text-ink placeholder:text-mute outline-none ${bare ? "text-[14px] focus-visible:outline-none!" : "text-[15px]"}`}
+          className={`min-w-20 flex-1 bg-transparent text-ink outline-none placeholder:text-mute focus-visible:outline-none! max-sm:text-[16px] ${bare ? "text-[14px]" : "text-[16px]"}`}
           role="combobox"
           aria-expanded={open && items.length > 0}
           aria-controls={listId}
           aria-autocomplete="list"
           aria-label={label}
+          autoComplete="off"
         />
       </div>
-      {open && items.length > 0 && (
-        <ul
-          id={listId}
-          role="listbox"
-          // Inside a dialog the list sits in the flow, so the dialog's scroll area can't clip it.
-          ref={bare ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined}
-          className={`overflow-auto rounded-lg border border-hairline-strong bg-elevated p-1 ${bare ? "mt-1 max-h-56" : "absolute left-0 right-0 top-full z-30 mt-1 max-h-80 sm:min-w-80"}`}
-        >
+      <Floating open={open && items.length > 0} anchor={root} className="max-w-[min(420px,calc(100vw-24px))]">
+        <ul id={listId} role="listbox" aria-label={label} className="p-1.5">
           {items.map((s, i) => (
             <li
               key={s.code}
@@ -140,17 +140,17 @@ export function AirportField({
                 add(s.code);
               }}
               onMouseEnter={() => setActive(i)}
-              className={`flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 ${i === active ? "bg-hover" : ""}`}
+              className={`flex cursor-pointer items-center gap-3 rounded-sm px-2.5 py-2 ${i === active ? "bg-elevated" : ""}`}
             >
-              <span className="w-10 shrink-0 font-mono text-[13px] text-ink">{s.code}</span>
+              {kind === "airline" ? <AirlineLogo code={s.code} name={s.label} size={28} /> : <span className="w-11 shrink-0 text-[15px] font-semibold text-ink">{s.code}</span>}
               <span className="min-w-0">
-                <span className="block truncate text-sm text-ink">{s.label}</span>
-                <span className="block truncate text-xs text-ash">{s.detail}</span>
+                <span className="block truncate text-[14px] font-medium text-ink">{s.label}</span>
+                <span className="block truncate text-[12px] text-mute">{s.detail}</span>
               </span>
             </li>
           ))}
         </ul>
-      )}
+      </Floating>
     </div>
   );
 }

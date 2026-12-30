@@ -4,7 +4,9 @@ import { airlineName } from "@/lib/airlines";
 import { clock, day, dayShift, duration, money, plural } from "@/lib/format";
 import type { Itinerary, Leg, Slice } from "@/lib/types";
 import type { Verified } from "@/lib/verify";
+import { RouteLine } from "./bearing";
 import { AirlineLogo } from "./logo";
+import { Reveal, Tick } from "./motion";
 import { SellersPanel, type OnBook } from "./sellers-panel";
 import { Button, Pill, Spinner, StatusDot } from "./ui";
 
@@ -28,36 +30,40 @@ function SliceRow({ slice, label, alt }: { slice: Slice; label?: string; alt: Se
   const shift = dayShift(first.depart, last.arrive);
   const airlines = airlinesOf(slice);
   const via = slice.layovers.map((l) => l.airport).filter(Boolean).join(", ");
+  const end = (time: string, code: string, right = false, late = 0) => (
+    <span className={`shrink-0 ${right ? "sm:text-left" : ""}`}>
+      <span className="block whitespace-nowrap text-[16px] font-medium leading-6 text-ink tnum">
+        {time}
+        {late > 0 && <sup className="ml-0.5 text-[12px] text-mute">+{late}</sup>}
+      </span>
+      <span className={`block text-[13px] font-semibold ${alt.has(code) ? "text-accent" : "text-mute"}`} title={alt.has(code) ? "Nearby airport" : undefined}>
+        {code}
+      </span>
+    </span>
+  );
   return (
-    <div className="grid grid-cols-[32px_1fr] items-center gap-x-3 gap-y-1 sm:grid-cols-[32px_minmax(150px,1.2fr)_1fr_1fr]">
-      <div className="row-span-2 flex -space-x-2 sm:row-span-1">
+    <div className="flex items-center gap-4">
+      <span className="flex w-9 shrink-0 -space-x-3 max-sm:hidden">
         {airlines.slice(0, 2).map((a) => (
-          <AirlineLogo key={a.code} code={a.code} name={a.name} size={airlines.length > 1 ? 22 : 28} />
+          <AirlineLogo key={a.code} code={a.code} name={a.name} size={airlines.length > 1 ? 24 : 32} />
         ))}
-      </div>
-      <div className="min-w-0">
-        <div className="text-[15px] text-ink tnum">
-          {clock(first.depart)} – {clock(last.arrive)}
-          {shift > 0 && <sup className="ml-0.5 text-[10px] text-mute">+{shift}</sup>}
-        </div>
-        <div className="truncate text-xs text-ash">
-          {label && <span className="text-mute">{label} · </span>}
-          {day(first.depart)} · {airlines.map((a) => a.name).join(", ")}
-        </div>
-      </div>
-      <div className="max-sm:hidden">
-        <div className="text-sm text-body tnum">{duration(slice.minutes)}</div>
-        <div className="font-mono text-xs text-ash">
-          <span className={alt.has(first.from) ? "text-accent" : ""}>{first.from}</span>–<span className={alt.has(last.to) ? "text-accent" : ""}>{last.to}</span>
-        </div>
-      </div>
-      <div className="max-sm:col-start-2">
-        <div className="text-sm text-body">
-          {slice.stops ? plural(slice.stops, "stop") : "Nonstop"}
-          <span className="text-ash sm:hidden"> · {duration(slice.minutes)} · {first.from}–{last.to}</span>
-        </div>
-        {via && <div className="truncate font-mono text-xs text-ash">{via}</div>}
-      </div>
+      </span>
+      <span className="w-40 min-w-0 shrink-0 max-md:hidden">
+        <span className="block truncate text-[14px] text-ink">{airlines.map((a) => a.name).join(", ")}</span>
+        <span className="block truncate text-[13px] text-mute">
+          {label && `${label} · `}
+          {day(first.depart)}
+        </span>
+      </span>
+      <span className="grid min-w-0 flex-1 grid-cols-[72px_minmax(48px,1fr)_84px] items-center gap-3">
+        {end(clock(first.depart), first.from)}
+        <span className="min-w-0 text-center text-[12px] leading-4 text-mute">
+          <span className="block truncate tnum">{duration(slice.minutes)}</span>
+          <RouteLine stops={slice.stops} className="my-0.5" />
+          <span className="block truncate">{slice.stops ? `${plural(slice.stops, "stop")}${via ? ` ${via}` : ""}` : "Nonstop"}</span>
+        </span>
+        {end(clock(last.arrive), last.to, true, shift)}
+      </span>
     </div>
   );
 }
@@ -70,20 +76,20 @@ function LegDetail({ leg }: { leg: Leg }) {
   return (
     <div className="flex gap-3">
       <AirlineLogo code={leg.airline.code} name={leg.airline.name} size={20} />
-      <div className="min-w-0 flex-1 text-[13px]">
+      <div className="min-w-0 flex-1 text-[14px]">
         <div className="text-ink tnum">
-          {clock(leg.depart)} {leg.from_name ?? leg.from} <span className="font-mono text-ash">({leg.from})</span>
+          {clock(leg.depart)} {leg.from_name ?? leg.from} <span className="text-mute">{leg.from}</span>
         </div>
-        <div className="my-1 text-xs text-ash">
-          {duration(leg.minutes)} · {airlineName(leg.airline.code, leg.airline.name)} <span className="font-mono">{leg.airline.code} {leg.flight_number}</span>
+        <div className="my-1.5 text-[13px] leading-relaxed text-mute">
+          {duration(leg.minutes)} · {airlineName(leg.airline.code, leg.airline.name)} <span className="tnum">{leg.airline.code} {leg.flight_number}</span>
           {leg.operating && leg.operating.code !== leg.airline.code && <> · operated by {leg.operating.name}</>}
           {leg.aircraft && <> · {leg.aircraft}</>}
           {leg.legroom && <> · {leg.legroom} legroom</>}
         </div>
         <div className="text-ink tnum">
-          {clock(leg.arrive)} {leg.to_name ?? leg.to} <span className="font-mono text-ash">({leg.to})</span>
+          {clock(leg.arrive)} {leg.to_name ?? leg.to} <span className="text-mute">{leg.to}</span>
         </div>
-        <div className="mt-1 flex gap-3 text-xs text-ash">
+        <div className="mt-1.5 flex gap-3 text-[13px] text-mute">
           {amenity(leg, "wifi") && (
             <span className="inline-flex items-center gap-1">
               <Wifi size={12} /> Wi-Fi
@@ -103,10 +109,10 @@ function LegDetail({ leg }: { leg: Leg }) {
 function SliceDetail({ slice, label }: { slice: Slice; label: string }) {
   return (
     <div>
-      <div className="mb-3 text-xs text-ash">
+      <div className="mb-3 text-[14px] font-medium text-ink">
         {label} · {day(slice.legs[0].depart)} · {duration(slice.minutes)}
         {slice.co2_kg && (
-          <span className="ml-2 inline-flex items-center gap-1">
+          <span className="ml-3 inline-flex items-center gap-1 text-[13px] font-normal text-mute">
             <Leaf size={11} /> {slice.co2_kg} kg CO₂{slice.co2_delta_pct !== null && ` (${slice.co2_delta_pct > 0 ? "+" : ""}${slice.co2_delta_pct}% vs typical)`}
           </span>
         )}
@@ -116,7 +122,7 @@ function SliceDetail({ slice, label }: { slice: Slice; label: string }) {
           <div key={`${leg.flight_number}-${i}`}>
             <LegDetail leg={leg} />
             {slice.layovers[i] && (
-              <div className={`my-3 ml-8 flex items-center gap-2 rounded-md border px-3 py-2 text-xs ${hardLayover(slice.layovers[i]) ? "border-warn/40 text-body" : "border-hairline text-mute"}`}>
+              <div className="my-3 ml-8 flex items-center gap-2 rounded-md bg-deep px-3 py-2 text-[13px] text-body">
                 {hardLayover(slice.layovers[i]) && <StatusDot state="warn" />}
                 {duration(slice.layovers[i].minutes)} layover in {slice.layovers[i].city ?? slice.layovers[i].airport}
                 {slice.layovers[i].overnight && " · overnight"}
@@ -128,7 +134,7 @@ function SliceDetail({ slice, label }: { slice: Slice; label: string }) {
         ))}
       </div>
       {slice.self_transfer && (
-        <p className="mt-3 flex items-start gap-2 text-xs text-body">
+        <p className="mt-3 flex items-start gap-2 text-[13px] leading-relaxed text-body">
           <StatusDot state="warn" className="mt-1" />
           Self-transfer: separate tickets. You collect and re-check bags, and a missed connection is on you.
         </p>
@@ -142,18 +148,18 @@ function hardLayover(l: Slice["layovers"][number]): boolean {
 }
 
 function SellerLine({ check, googlePrice, trustedOnly }: { check?: SellerCheck; googlePrice: number; trustedOnly: boolean }) {
-  if (!check) return <div className="text-[12px] text-ash">Sellers not checked</div>;
+  if (!check) return <div className="text-[13px] text-mute">Sellers not checked</div>;
   if (check.state === "loading")
     return (
-      <div className="inline-flex items-center gap-2 text-[12px] text-ash">
+      <div className="inline-flex items-center gap-2 text-[13px] text-mute">
         <Spinner className="!size-2.5" /> Checking sellers
       </div>
     );
-  if (check.state === "error") return <div className="text-[12px] text-ash">Couldn&apos;t check sellers</div>;
+  if (check.state === "error") return <div className="text-[13px] text-mute">Couldn&apos;t check sellers</div>;
   const v = check.data;
   if (v.lowestTrusted === null)
     return (
-      <div className="inline-flex items-center gap-2 text-[12px] text-charcoal">
+      <div className="inline-flex items-center gap-1.5 text-[13px] text-charcoal">
         <StatusDot state="warn" className="!size-1.5" /> Only unvetted agencies
       </div>
     );
@@ -161,10 +167,10 @@ function SellerLine({ check, googlePrice, trustedOnly }: { check?: SellerCheck; 
   const label = airline ? "Airline direct" : v.trustedSeller;
   const differs = trustedOnly && Math.round(v.lowestTrusted) !== Math.round(googlePrice);
   return (
-    <div className="inline-flex items-center justify-end gap-2 text-[12px] text-charcoal">
+    <div className="inline-flex items-center justify-end gap-1.5 text-[13px] text-charcoal">
       <StatusDot state={differs ? "warn" : "ok"} className="!size-1.5" />
       {label}
-      {differs && v.lowestTrusted > googlePrice && <span className="text-ash"> · {money(googlePrice)} elsewhere</span>}
+      {differs && v.lowestTrusted > googlePrice && <span className="text-mute"> · {money(googlePrice)} elsewhere</span>}
     </div>
   );
 }
@@ -201,11 +207,11 @@ export function ItineraryCard({
     setOpen(!open);
   };
   return (
-    <article id={`it-${it.id}`} className={`rounded-lg border bg-card transition-colors ${highlight ? "border-hairline-hover" : "border-hairline-strong hover:border-hairline-hover"}`}>
-      <button type="button" onClick={toggle} aria-expanded={open} className="flex w-full cursor-pointer items-center gap-4 p-4 text-left">
-        <div className="min-w-0 flex-1 space-y-3">
+    <article id={`it-${it.id}`} className={`scroll-mt-24 rounded-xl bg-card outline-2 -outline-offset-2 transition-[outline-color] duration-500 ${highlight ? "outline-accent" : "outline-transparent"}`}>
+      <button type="button" onClick={toggle} aria-expanded={open} className="group flex w-full cursor-pointer items-center gap-x-6 gap-y-4 rounded-xl p-4 text-left hover:bg-hover max-sm:flex-wrap sm:px-5">
+        <div className="min-w-0 flex-1 space-y-4 max-sm:basis-full">
           {badges.length > 0 && (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {badges.map((b) => (
                 <Pill key={b} tone={b === "Best" ? "accent" : "neutral"} dot={b === "Self-transfer" ? "warn" : undefined}>
                   {b}
@@ -217,39 +223,45 @@ export function ItineraryCard({
             <SliceRow key={i} slice={s} label={it.slices.length > 1 ? (i === 0 ? "Out" : "Back") : undefined} alt={alt} />
           ))}
         </div>
-        <div className="w-28 shrink-0 text-right">
-          <div className="text-xl text-ink tnum">{money(price)}</div>
-          <div className="text-[12px] text-ash">{it.slices.length > 1 ? "round trip" : "one way"}</div>
-          <div className="mt-1">
+        <div className="shrink-0 max-sm:flex max-sm:w-full max-sm:items-center max-sm:justify-between sm:w-36 sm:text-right">
+          <div className="max-sm:order-2 max-sm:text-right">
+            <Tick value={price} className="text-[22px] font-semibold tracking-[-0.02em] text-ink">
+              {money(price)}
+            </Tick>
+            <div className="text-[13px] leading-4 text-mute">{it.slices.length > 1 ? "round trip" : "one way"}</div>
+          </div>
+          <div className="min-h-5 sm:mt-1.5">
             <SellerLine check={check} googlePrice={it.price} trustedOnly={trustedOnly} />
           </div>
         </div>
-        <ChevronDown size={16} className={`shrink-0 text-ash transition-transform max-sm:hidden ${open ? "rotate-180" : ""}`} />
+        <ChevronDown size={18} className={`shrink-0 text-mute transition-transform duration-(--spring-ms) ease-spring group-hover:text-ink max-sm:hidden ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>
-      {open && (
-        <div className="grid gap-6 border-t border-hairline p-4 lg:grid-cols-2">
-          <div className="space-y-6">
+      <Reveal open={open}>
+        <div className="mx-4 grid gap-x-10 gap-y-8 border-t border-hairline py-5 sm:mx-5 lg:grid-cols-2">
+          <div className="space-y-7">
             {it.slices.map((s, i) => (
               <SliceDetail key={i} slice={s} label={it.slices.length > 1 ? (i === 0 ? "Outbound" : "Return") : "Flight"} />
             ))}
           </div>
           <div>
-            <div className="mb-2 text-xs text-ash">Who sells this</div>
+            <div className="mb-3 text-[14px] font-medium text-ink">Who sells this</div>
             {!check && <Button onClick={onCheck}>Check sellers</Button>}
             {check?.state === "loading" && (
               <div className="space-y-2">
                 {[0, 1, 2].map((i) => (
-                  <div key={i} className="skeleton h-12 rounded-md" />
+                  <div key={i} className="skeleton h-14 rounded-lg" />
                 ))}
-                <p className="text-xs text-ash">Reading the live booking page for this exact itinerary…</p>
+                <p className="pt-1 text-[13px] text-mute">Reading the live booking page for this exact itinerary…</p>
               </div>
             )}
             {check?.state === "error" && (
-              <div className="space-y-2 text-sm text-mute">
+              <div className="space-y-3 text-[14px] text-body">
                 <p>{check.error}</p>
                 <div className="flex gap-2">
-                  <Button size="sm" onClick={onCheck}>Try again</Button>
-                  <a href={it.booking_url} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 pointer-coarse:h-11 items-center px-3 text-[13px] text-accent hover:underline">
+                  <Button size="sm" onClick={onCheck}>
+                    Try again
+                  </Button>
+                  <a href={it.booking_url} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center px-2 text-[13px] text-accent hover:underline pointer-coarse:h-11">
                     Open on Google Flights
                   </a>
                 </div>
@@ -258,7 +270,7 @@ export function ItineraryCard({
             {check?.state === "done" && <SellersPanel verified={check.data} trustedOnly={trustedOnly} onBook={it.tfs ? onBook : undefined} />}
           </div>
         </div>
-      )}
+      </Reveal>
     </article>
   );
 }

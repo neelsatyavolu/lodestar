@@ -9,23 +9,25 @@ struct DeleteAccountSheet: View {
     @State private var confirming = false
 
     var body: some View {
-        AccountSheetScaffold(title: "Delete account", onClose: { dismiss() }) {
+        SheetScaffold(title: "Delete account") {
             VStack(alignment: .leading, spacing: Spacing.lg) {
                 Text("This deletes your account and everything saved to it: preferences, trips, saved fares, connections and your AI sign-in. It can't be undone.")
-                    .textStyle(.bodySM).foregroundStyle(Color.bodyText)
+                    .textStyle(.body).foregroundStyle(Color.bodyText)
                 if let email = app.account?.email {
-                    Text("Signed in as \(email)").textStyle(.caption).foregroundStyle(Color.ash)
+                    Text("Signed in as \(email)").textStyle(.caption).foregroundStyle(Color.mute)
                 }
                 if needsPassword {
                     LodestarField(label: "Password", text: $model.password, secure: true, contentType: .password,
                                   autocapitalization: .never, submitLabel: .done, onSubmit: askToConfirm)
                 }
-                if let error = model.error { InlineError(message: error) }
-                Button(model.isBusy ? "Deleting…" : "Delete account", action: askToConfirm)
-                    .buttonStyle(.lodestar(.destructive, fullWidth: true, isLoading: model.isBusy))
-                    .disabled(model.isBusy)
             }
+        } footer: {
+            if let error = model.error { InlineError(message: error) }
+            Button(model.isBusy ? "Deleting…" : "Delete account", action: askToConfirm)
+                .buttonStyle(.lodestar(.destructive, fullWidth: true, isLoading: model.isBusy))
+                .disabled(model.isBusy)
         }
+        .presentationDetents([.medium, .large])
         .confirmationDialog("Delete your account?", isPresented: $confirming, titleVisibility: .visible) {
             Button("Delete account", role: .destructive) { Task { await delete() } }
             Button("Cancel", role: .cancel) {}

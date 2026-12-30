@@ -10,16 +10,15 @@ struct StayDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.xl) {
-                RemoteImage(source: hotel.image, cornerRadius: Radius.lg)
+                RemoteImage(source: hotel.image, cornerRadius: Radius.card)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 200)
-                HStack(alignment: .top, spacing: Spacing.md) {
+                    .frame(height: 232)
+                VStack(alignment: .leading, spacing: Spacing.md) {
                     StayFacts(hotel: hotel, amenityLines: nil)
-                    Spacer(minLength: 0)
                     StayFromPrice(price: hotel.price)
                 }
                 if let query = model.results?.query {
-                    Text(StaysCopy.subtitle(query)).textStyle(.bodySM).foregroundStyle(Color.mute)
+                    Text(StaysCopy.subtitle(query)).textStyle(.body).foregroundStyle(Color.mute)
                 }
                 sellers
             }
@@ -28,20 +27,23 @@ struct StayDetailView: View {
             .padding(.bottom, Spacing.xxxl)
         }
         .canvasBackground()
-        .navigationTitle(hotel.name)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .navigationBar)
-        .toolbarBackground(Color.canvas, for: .navigationBar)
+        .pageBar(hotel.name)
         .onAppear { model.loadPrices(for: hotel) }
     }
 
     private var sellers: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            Text(StaysCopy.sellersTitle).textStyle(.caption).foregroundStyle(Color.ash)
+            Text(StaysCopy.sellersTitle).textStyle(.section).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+            offers.card()
+        }
+    }
+
+    private var offers: some View {
+        VStack(alignment: .leading, spacing: Spacing.md) {
             switch model.priceState(for: hotel) {
             case .idle, .loading:
                 VStack(alignment: .leading, spacing: Spacing.sm) {
-                    ForEach(0..<3, id: \.self) { _ in Skeleton(height: 48, radius: Radius.md) }
+                    ForEach(0..<3, id: \.self) { _ in Skeleton(height: 48, radius: Radius.well, fill: .deep) }
                     LoadingStateView(message: StaysCopy.pricesLoading)
                 }
             case .failed(let message):
@@ -50,6 +52,5 @@ struct StayDetailView: View {
                 StayOffersPanel(prices: prices, nights: model.results?.query.nights ?? 1, trustedOnly: trustedOnly)
             }
         }
-        .card()
     }
 }

@@ -15,15 +15,16 @@ struct AccountRootView: View {
                 }
                 .padding(.horizontal, Spacing.gutter)
                 .padding(.top, Spacing.screenTop)
-                .padding(.bottom, Spacing.xl)
+                .padding(.bottom, Spacing.xxxl)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .canvasBackground()
+            .statusBarPlane()
             .toolbar(.hidden, for: .navigationBar)
             .refreshable { await app.bootstrap() }
         }
         .sheet(item: $localSheet) { sheet in
-            sheetContent(sheet).presentationBackground(Color.card)
+            sheetContent(sheet)
         }
     }
 
@@ -61,21 +62,23 @@ private struct AccountSignedOutView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xxl) {
-            HeroTitle(line1: "Your account.", line2: "Your preferences, everywhere.",
+            HeroTitle(title: "Your account",
                       paragraph: "An account saves your travel preferences (home airports, alliances, airlines to prefer or avoid) and applies them to every search, on any device.")
                 .rise()
             VStack(spacing: Spacing.sm) {
                 ContinueWithXanomButton()
-                Button("Create account") { app.present(.register) }.buttonStyle(.lodestar(.ghost, fullWidth: true))
-                Button("Sign in") { app.present(.signIn) }.buttonStyle(.lodestar(.ghost, fullWidth: true))
+                HStack(spacing: Spacing.sm) {
+                    Button("Create account") { app.present(.register) }.buttonStyle(.lodestar(.ghost, fullWidth: true))
+                    Button("Sign in") { app.present(.signIn) }.buttonStyle(.lodestar(.ghost, fullWidth: true))
+                }
             }
             VStack(alignment: .leading, spacing: 0) {
-                AccountRow(title: "Travel preferences",
-                           detail: "Set alliances and preferences · create an account to keep them") {
+                NavRow(title: "Travel preferences",
+                           detail: "Set alliances and defaults for now. An account keeps them.", symbol: "slider.horizontal.3") {
                     app.present(.preferences)
                 }
-                Hairline()
-                AccountRow(title: "Have a reset link?", detail: "Paste the link from the email to choose a new password.") {
+                Hairline().padding(.leading, 54)
+                NavRow(title: "Have a reset link?", detail: "Paste the link from the email to choose a new password.", symbol: "key") {
                     open(.reset)
                 }
             }
@@ -90,24 +93,29 @@ private struct AccountSignedInView: View {
     let open: (AccountLocalSheet) -> Void
     @Environment(AppState.self) private var app
 
+    private var name: String { Preferences.displayName(app.preferences.displayName, email: profile.email) }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xxl) {
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text(Preferences.displayName(app.preferences.displayName, email: profile.email)).textStyle(.display).foregroundStyle(Color.ink)
-                    .lineLimit(1).minimumScaleFactor(0.5)
-                    .accessibilityAddTraits(.isHeader)
-                Text(profile.email).textStyle(.bodySM).foregroundStyle(Color.bodyText)
-                if let since = AccountFormatting.memberSince(profile.createdAt) {
-                    Text(since).textStyle(.caption).foregroundStyle(Color.ash)
+            HStack(spacing: Spacing.lg) {
+                Monogram(name: name, size: 60)
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text(name).textStyle(.title).foregroundStyle(Color.ink)
+                        .lineLimit(2).minimumScaleFactor(0.7)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(profile.email).textStyle(.body).foregroundStyle(Color.mute).lineLimit(1).truncationMode(.middle)
+                    if let since = AccountFormatting.memberSince(profile.createdAt) {
+                        Text(since).textStyle(.body).foregroundStyle(Color.mute)
+                    }
                 }
             }
             .rise()
             VStack(alignment: .leading, spacing: 0) {
-                AccountRow(title: "Travel preferences", detail: AccountFormatting.preferencesSummary(app.preferences)) {
+                NavRow(title: "Travel preferences", detail: AccountFormatting.preferencesSummary(app.preferences), symbol: "slider.horizontal.3") {
                     app.present(.preferences)
                 }
-                Hairline()
-                AccountRow(title: "Agents", detail: "Connect Claude, ChatGPT or Codex to your trips") {
+                Hairline().padding(.leading, 54)
+                NavRow(title: "Agents", detail: "Connect Claude, ChatGPT or Codex to your trips", symbol: "point.3.connected.trianglepath.dotted") {
                     open(.agents)
                 }
             }
@@ -116,39 +124,5 @@ private struct AccountSignedInView: View {
             AccountAISection()
             AccountSessionSection(open: open)
         }
-    }
-}
-
-/// A tappable card row: title, muted detail, chevron.
-struct AccountRow: View {
-    let title: String
-    var detail: String?
-    var destructive = false
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: Spacing.md) {
-                VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    Text(title).textStyle(.bodyMD).foregroundStyle(destructive ? Color.danger : Color.ink)
-                    if let detail {
-                        Text(detail).textStyle(.caption).foregroundStyle(Color.mute).multilineTextAlignment(.leading)
-                    }
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.system(size: 12, weight: .medium)).foregroundStyle(Color.ash)
-                    .accessibilityHidden(true)
-            }
-            .padding(Sizes.cardPadding)
-            .frame(minHeight: Sizes.button)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(AccountRowStyle())
-    }
-}
-
-private struct AccountRowStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.background(configuration.isPressed ? Color.pressedFill : Color.clear)
     }
 }

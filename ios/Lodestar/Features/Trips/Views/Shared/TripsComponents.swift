@@ -17,7 +17,9 @@ struct TripsCopyButton: View {
             }
         } label: {
             Label(copied ? "Copied" : label, systemImage: copied ? "checkmark" : "doc.on.doc")
+                .contentTransition(.symbolEffect(.replace))
         }
+        .motion(Motion.fast, value: copied)
         .buttonStyle(.lodestar(.ghost, small: true))
         .sensoryFeedback(.success, trigger: copied) { _, new in new }
     }
@@ -36,13 +38,14 @@ struct TripsCodeBox: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             TripsCopyButton(text: text)
         }
-        .padding(Spacing.md)
-        .background(Color.deep, in: RoundedRectangle(cornerRadius: Radius.md))
-        .overlay(RoundedRectangle(cornerRadius: Radius.md).strokeBorder(Color.hairlineStrong, lineWidth: Sizes.hairline))
+        .padding(.leading, 14)
+        .padding(.trailing, Spacing.sm)
+        .padding(.vertical, Spacing.xs)
+        .background(Color.deep, in: RoundedRectangle(cornerRadius: Radius.well))
     }
 }
 
-/// A square checkbox in the accent color.
+/// A row's tick with its tap area.
 struct TripsCheckbox: View {
     let isOn: Bool
     let label: String
@@ -50,15 +53,37 @@ struct TripsCheckbox: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: isOn ? "checkmark.square.fill" : "square")
-                .font(.system(size: 18))
-                .foregroundStyle(isOn ? Color.accent : Color.ash)
-                .frame(width: 32, height: 32)
+            Tick(isOn: isOn).frame(width: Sizes.minTap, height: Sizes.minTap).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: isOn)
         .accessibilityLabel(label)
         .accessibilityValue(isOn ? "Done" : "Not done")
         .accessibilityAddTraits(.isToggle)
+    }
+}
+
+/// A section's title that folds what's under it.
+struct TripsDisclosureHeader: View {
+    let title: String
+    var detail: String?
+    @Binding var isOpen: Bool
+
+    var body: some View {
+        Button { withMotion { isOpen.toggle() } } label: {
+            HStack(spacing: Spacing.sm) {
+                Text(title).textStyle(.section).foregroundStyle(Color.ink)
+                if let detail { Text(detail).textStyle(.body).monospacedDigit().foregroundStyle(Color.mute) }
+                Spacer(minLength: Spacing.sm)
+                Image(systemName: "chevron.down").font(.system(size: 13, weight: .medium)).foregroundStyle(Color.mute)
+                    .rotationEffect(.degrees(isOpen ? 180 : 0))
+            }
+            .frame(minHeight: Sizes.minTap)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityValue(isOpen ? "Shown" : "Hidden")
     }
 }
 
@@ -96,7 +121,7 @@ struct TripsSectionHead<Trailing: View>: View {
     @ViewBuilder var trailing: () -> Trailing
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
+        HStack(spacing: Spacing.md) {
             SectionHeader(title: title, detail: detail)
             trailing()
         }
@@ -120,44 +145,48 @@ struct TripsMessages: View {
     }
 }
 
-// MARK: - DatePicker
-
-extension Binding where Value == LocalDate {
-    var asDate: Binding<Date> {
-        Binding<Date>(get: { wrappedValue.pickerDate }, set: { wrappedValue = LocalDate(localDayOf: $0) })
-    }
-}
-
-/// An optional day with a "Set"/"Clear" control around a compact DatePicker.
+/// An optional day on one line: its name, then the day (or a way to set one) and "Clear".
 struct TripsOptionalDateField: View {
     let label: String
     @Binding var date: LocalDate?
-    var placeholder = "Not set"
-    var range: ClosedRange<Date>?
+    var placeholder = "Set a date"
+    var minimum: LocalDate?
+    var maximum: LocalDate?
     var fallback: LocalDate = .today()
+
+    @State private var isPicking = false
 
     var body: some View {
         HStack(spacing: Spacing.sm) {
-            Text(label).textStyle(.bodySM).foregroundStyle(Color.bodyText)
+            Text(label).textStyle(.body).foregroundStyle(Color.bodyText)
             Spacer(minLength: Spacing.sm)
-            if let current = date {
-                picker(for: current)
+            if date != nil {
                 Button("Clear") { date = nil }
                     .buttonStyle(.lodestar(.quiet, small: true))
                     .accessibilityLabel("Clear \(label)")
-            } else {
-                Button(placeholder) { date = fallback }.buttonStyle(.lodestar(.ghost, small: true))
+            }
+            Button(date.map(DateText.short) ?? placeholder) { isPicking = true }
+                .buttonStyle(.lodestar(.ghost, small: true))
+                .monospacedDigit()
+                .accessibilityLabel("\(label): \(date.map(DateText.long) ?? "not set")")
+        }
+        .sheet(isPresented: $isPicking) {
+            CalendarSheet(title: label, start: date ?? fallback, minimum: minimum, maximum: maximum) { day in
+                date = day
+                isPicking = false
             }
         }
     }
+}
 
-    @ViewBuilder private func picker(for current: LocalDate) -> some View {
-        let binding = Binding<Date>(get: { current.pickerDate }, set: { date = LocalDate(localDayOf: $0) })
-        if let range {
-            DatePicker(label, selection: binding, in: range, displayedComponents: .date).labelsHidden()
-        } else {
-            DatePicker(label, selection: binding, displayedComponents: .date).labelsHidden()
-        }
+/// A switch on a form row.
+struct TripsToggleRow: View {
+    let title: String
+    @Binding var isOn: Bool
+
+    var body: some View {
+        Toggle(title, isOn: $isOn).textStyle(.bodyLG).foregroundStyle(Color.ink).tint(Color.accent)
+            .frame(minHeight: Sizes.minTap)
     }
 }
 

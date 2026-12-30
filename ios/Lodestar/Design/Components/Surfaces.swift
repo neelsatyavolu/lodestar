@@ -1,53 +1,29 @@
 import SwiftUI
 
-/// Card surface: card fill, 1 pt strong hairline, 12 pt radius. `featured` uses the elevated
-/// fill with an accent border (one per screen at most).
-struct CardSurface: ViewModifier {
-    var padding: CGFloat = Sizes.cardPadding
-    var featured = false
-
-    func body(content: Content) -> some View {
-        content
+extension View {
+    /// A card: a plane on the page, with no border. Never put one inside another; use `inset()` there.
+    func card(padding: CGFloat = Sizes.cardPadding) -> some View {
+        self
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(featured ? Color.elevated : Color.card, in: RoundedRectangle(cornerRadius: Radius.lg))
-            .overlay(
-                RoundedRectangle(cornerRadius: Radius.lg)
-                    .strokeBorder(featured ? Color.accent : Color.hairlineStrong, lineWidth: Sizes.hairline)
-            )
+            .background(Color.card)
+            .clipShape(RoundedRectangle(cornerRadius: Radius.card))
+    }
+
+    /// A panel inside a card.
+    func inset(padding: CGFloat = Spacing.md) -> some View {
+        self
+            .padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.deep, in: RoundedRectangle(cornerRadius: Radius.well))
     }
 }
 
-extension View {
-    func card(padding: CGFloat = Sizes.cardPadding, featured: Bool = false) -> some View {
-        modifier(CardSurface(padding: padding, featured: featured))
-    }
-}
-
-/// A container card with an optional title row.
-struct Card<Content: View>: View {
-    var title: String?
-    var featured = false
-    @ViewBuilder var content: () -> Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.md) {
-            if let title {
-                Text(title).textStyle(.bodyMD).foregroundStyle(Color.ink)
-            }
-            content()
-        }
-        .card(featured: featured)
-    }
-}
-
-/// A 1 pt divider in the hairline color.
+/// A 1 pt divider.
 struct Hairline: View {
-    var strong = false
-
     var body: some View {
         Rectangle()
-            .fill(strong ? Color.hairlineStrong : Color.hairline)
+            .fill(Color.hairline)
             .frame(height: Sizes.hairline)
             .accessibilityHidden(true)
     }
@@ -60,9 +36,9 @@ struct SectionHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text(title).textStyle(.headingSM).foregroundStyle(Color.ink)
+            Text(title).textStyle(.section).foregroundStyle(Color.ink)
             if let detail {
-                Text(detail).textStyle(.bodySM).foregroundStyle(Color.mute)
+                Text(detail).textStyle(.body).foregroundStyle(Color.mute)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -71,26 +47,53 @@ struct SectionHeader: View {
     }
 }
 
-/// The serif hero that opens a screen: two lines, the second dimmer
-/// ("Hotels too." / "Same sellers you can trust."), then an optional paragraph.
+/// The line that opens a tab, and a sentence about it.
 struct HeroTitle: View {
-    let line1: String
-    var line2: String?
+    let title: String
     var paragraph: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.lg) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(line1).foregroundStyle(Color.ink)
-                if let line2 { Text(line2).foregroundStyle(Color.mute) }
-            }
-            .textStyle(.display)
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: Spacing.md) {
+            Text(title).textStyle(.hero).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
             if let paragraph {
-                Text(paragraph).textStyle(.bodyLG).foregroundStyle(Color.bodyText)
+                Text(paragraph).textStyle(.bodyLG).foregroundStyle(Color.mute)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// A tappable row on a card: title, detail, chevron.
+struct NavRow: View {
+    let title: String
+    var detail: String?
+    var symbol: String?
+    var isDestructive = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                if let symbol {
+                    Image(systemName: symbol).font(.system(size: 17)).foregroundStyle(isDestructive ? Color.danger : Color.charcoal)
+                        .frame(width: 24).accessibilityHidden(true)
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).textStyle(.row).foregroundStyle(isDestructive ? Color.danger : Color.ink)
+                    if let detail {
+                        Text(detail).textStyle(.caption).foregroundStyle(Color.mute)
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .medium)).foregroundStyle(Color.stone)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, Sizes.cardPadding)
+            .padding(.vertical, 14)
+            .frame(minHeight: 52)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(RowPressStyle())
     }
 }

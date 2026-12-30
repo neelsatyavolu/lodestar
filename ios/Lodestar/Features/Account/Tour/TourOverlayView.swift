@@ -1,10 +1,9 @@
 import SwiftUI
 
-/// The tour (web `components/tour.tsx`): dims the screen to 60% black, outlines one tab bar item
+/// The tour (web `components/tour.tsx`): dims the screen to 50% black, outlines one tab bar item
 /// with a 2 pt accent border and explains it in a card. Tapping the dim area ends the tour.
 struct TourOverlayView: View {
     let model: TourModel
-    let locator: TabBarLocator
     let onDone: () -> Void
     @Environment(AppState.self) private var app
     @State private var target: CGRect?
@@ -17,7 +16,7 @@ struct TourOverlayView: View {
             ZStack(alignment: .topLeading) {
                 dim(container: container)
                 if let target, measured {
-                    RoundedRectangle(cornerRadius: Radius.md)
+                    RoundedRectangle(cornerRadius: Radius.well)
                         .strokeBorder(Color.accent, lineWidth: 2)
                         .frame(width: TourLayout.highlight(for: target).width, height: TourLayout.highlight(for: target).height)
                         .offset(x: TourLayout.highlight(for: target).minX, y: TourLayout.highlight(for: target).minY)
@@ -33,7 +32,8 @@ struct TourOverlayView: View {
             }
         }
         .ignoresSafeArea()
-        .animation(Motion.ease(0.2), value: model.index)
+        .motion(value: target)
+        .motion(value: model.index)
         .task(id: model.index) { await openStep() }
         .accessibilityAddTraits(.isModal)
         .accessibilityLabel("Quick tour")
@@ -43,10 +43,10 @@ struct TourOverlayView: View {
         Path { path in
             path.addRect(CGRect(origin: .zero, size: container))
             if let target, measured {
-                path.addRoundedRect(in: TourLayout.highlight(for: target), cornerSize: CGSize(width: Radius.md, height: Radius.md))
+                path.addRoundedRect(in: TourLayout.highlight(for: target), cornerSize: CGSize(width: Radius.well, height: Radius.well))
             }
         }
-        .fill(Color.black.opacity(0.6), style: FillStyle(eoFill: true))
+        .fill(Color.black.opacity(0.5), style: FillStyle(eoFill: true))
         .contentShape(Rectangle())
         .onTapGesture(perform: finish)
         .accessibilityAddTraits(.isButton)
@@ -60,12 +60,12 @@ struct TourOverlayView: View {
 
     private func card(_ step: TourStep) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(model.counter).textStyle(.caption).monospacedDigit().foregroundStyle(Color.ash)
+            Text(model.counter).textStyle(.caption).monospacedDigit().foregroundStyle(Color.mute)
             Text(step.title)
-                .font(Font.geist(.sansMedium, size: 15, relativeTo: .headline))
+                .textStyle(.headline)
                 .foregroundStyle(Color.ink)
                 .padding(.top, Spacing.xs)
-            Text(step.body).textStyle(.chip).foregroundStyle(Color.bodyText).padding(.top, Spacing.xs + 2)
+            Text(step.body).textStyle(.body).foregroundStyle(Color.bodyText).padding(.top, Spacing.xs + 2)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: Spacing.sm) {
                 Button("Skip tour", action: finish).buttonStyle(.lodestar(.quiet, small: true))
@@ -78,8 +78,9 @@ struct TourOverlayView: View {
             .padding(.top, Spacing.lg)
         }
         .padding(Sizes.cardPadding)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.lg))
-        .overlay(RoundedRectangle(cornerRadius: Radius.lg).strokeBorder(Color.hairlineStrong, lineWidth: Sizes.hairline))
+        .background {
+            RoundedRectangle(cornerRadius: Radius.card).fill(Color.card).shadow(color: .black.opacity(0.18), radius: 24, y: 10)
+        }
         .accessibilityElement(children: .contain)
     }
 
@@ -91,7 +92,7 @@ struct TourOverlayView: View {
             app.selectedTab = tab
             try? await Task.sleep(for: .milliseconds(250))
         }
-        target = step.tab.flatMap { locator.frame(of: $0, signedIn: app.isSignedIn) }
+        target = step.tab.flatMap { AppTabBar.frames[$0] }
         measured = true
     }
 

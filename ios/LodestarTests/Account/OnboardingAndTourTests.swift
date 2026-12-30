@@ -57,7 +57,7 @@ struct OnboardingAndTourTests {
 
     @Test func tourStepsStartOnPlanAndDropTripsWhenSignedOut() {
         let signedIn = TourStep.steps(signedIn: true)
-        #expect(signedIn.map(\.title) == ["Plan", "Say the trip", "Search", "Trips", "Your account"])
+        #expect(signedIn.map(\.title) == ["Plan", "Say the trip", "Flights", "Trips", "Your account"])
         #expect(signedIn.first?.opens == .plan)
         #expect(signedIn[1].tab == nil)
         #expect(!TourStep.steps(signedIn: false).contains { $0.tab == .trips })
@@ -95,13 +95,6 @@ struct OnboardingAndTourTests {
         #expect(origin == CGPoint(x: 16, y: 130))
     }
 
-    @Test func evenFramesSplitTheBar() {
-        let frames = TourLayout.evenItemFrames(in: CGRect(x: 0, y: 800, width: 400, height: 50), count: 4)
-        #expect(frames.count == 4)
-        #expect(frames[2] == CGRect(x: 200, y: 800, width: 100, height: 50))
-        #expect(TourLayout.visibleTabs(signedIn: false) == [.search, .stays, .plan, .account])
-    }
-
     @Test func signOutEverywhereAndDeleteModels() async {
         let everywhere = SignOutEverywhereModel()
         await everywhere.run(using: {}, report: { $0.userMessage })
@@ -118,17 +111,5 @@ struct OnboardingAndTourTests {
         #expect(delete.error == "That password isn't right.")
         #expect(await delete.delete(using: { _ in }, report: { $0.userMessage }))
         #expect(delete.password.isEmpty)
-    }
-}
-
-@Suite("Tour tab bar frames")
-struct TourFrameTests {
-    @Test func duplicateLayersCollapseToOneFramePerTab() {
-        let a = CGRect(x: 25, y: 795, width: 98, height: 54)
-        let b = CGRect(x: 109.67, y: 795, width: 98, height: 54)
-        let frames = TourLayout.uniqueFrames([b, a, a, CGRect(x: 109.66, y: 795, width: 98, height: 54)])
-        #expect(frames.count == 2)
-        #expect(frames.first == a)
-        #expect(abs((frames.last?.minX ?? 0) - 109.66) < 0.02)
     }
 }

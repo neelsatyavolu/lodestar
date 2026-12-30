@@ -18,17 +18,15 @@ struct TripsSharePeople: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            Text("Invite by email").textStyle(.label).foregroundStyle(Color.ink)
-            LodestarField(label: "", text: $email, placeholder: "name@example.com", contentType: .emailAddress,
+            LodestarField(label: "Invite by email", text: $email, placeholder: "name@example.com", contentType: .emailAddress,
                           keyboard: .emailAddress, autocapitalization: .never, submitLabel: .send, onSubmit: invite)
                 .onChange(of: email) { sent = nil }
-            Toggle(isOn: $canEdit) { Text("Can edit").textStyle(.bodySM) }
-                .tint(Color.accent)
+            TripsToggleRow(title: "Can edit", isOn: $canEdit)
             Text(canEdit ? "They see and change everything, confirmation numbers and prices included."
                          : "They see the plan. Confirmation numbers, prices and the budget stay private.")
                 .textStyle(.caption).foregroundStyle(Color.mute)
             Button(action: invite) { Label("Invite", systemImage: "person.badge.plus") }
-                .buttonStyle(.lodestar(.primary, small: true, isLoading: busy))
+                .buttonStyle(.lodestar(.primary, fullWidth: true, isLoading: busy))
                 .disabled(busy || trimmedEmail.isEmpty)
             if let sent {
                 Text("Invite sent to \(sent). The link works once and lasts 14 days.")
@@ -38,7 +36,7 @@ struct TripsSharePeople: View {
                 VStack(spacing: 0) {
                     ForEach(members) { member in
                         row(member)
-                        if member.id != members.last?.id { Divider() }
+                        if member.id != members.last?.id { Hairline() }
                     }
                 }
             }
@@ -50,10 +48,10 @@ struct TripsSharePeople: View {
     private func row(_ m: TripMember) -> some View {
         HStack(spacing: Spacing.sm) {
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(m.name ?? m.email).textStyle(.bodySM).foregroundStyle(Color.ink).lineLimit(1)
+                Text(m.name ?? m.email).textStyle(.row).foregroundStyle(Color.ink).lineLimit(1)
                 let detail = [m.name == nil ? nil : m.email, m.joined ? nil : "Invited, hasn't joined yet"].compactMap { $0 }
                 if !detail.isEmpty {
-                    Text(detail.joined(separator: " · ")).textStyle(.caption).foregroundStyle(Color.mute).lineLimit(1)
+                    Text(detail.joined(separator: "\u{00A0}· ")).textStyle(.caption).foregroundStyle(Color.mute).lineLimit(1)
                 }
             }
             Spacer(minLength: Spacing.sm)

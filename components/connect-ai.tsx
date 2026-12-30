@@ -1,7 +1,8 @@
-import { ExternalLink, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ExternalLink } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { post } from "@/lib/client";
-import { Button } from "./ui";
+import { Dialog, inputClass } from "./dialog";
+import { Button, Segmented } from "./ui";
 
 export type Provider = "codex" | "grok";
 export const PROVIDER_NAME: Record<Provider, string> = { codex: "ChatGPT", grok: "Grok" };
@@ -17,14 +18,6 @@ export function ConnectAI({ open, onClose, onConnected, signedIn, initial = "cod
   const [pasted, setPasted] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const d = dialog.current;
-    if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
-  }, [open]);
 
   const reset = (p: Provider) => {
     setProvider(p);
@@ -64,63 +57,13 @@ export function ConnectAI({ open, onClose, onConnected, signedIn, initial = "cod
   };
 
   return (
-    <dialog ref={dialog} onClose={onClose} className="m-auto w-[min(520px,calc(100vw-32px))] rounded-xl border border-hairline-strong bg-card p-0 text-ink backdrop:bg-scrim">
-      <div className="flex items-center justify-between border-b border-hairline px-5 py-4">
-        <h2 className="text-base font-medium">Connect an AI account</h2>
-        <button type="button" onClick={onClose} aria-label="Close" className="cursor-pointer text-ash hover:text-ink">
-          <X size={16} />
-        </button>
-      </div>
-      <div className="space-y-5 p-5">
-        <p className="text-[13px] leading-relaxed text-mute">
-          Lodestar&apos;s AI runs on your own ChatGPT or Grok subscription.{" "}
-          {signedIn
-            ? "The sign-in token is encrypted and saved to your Lodestar account, so it works wherever you sign in. Disconnect to remove it."
-            : "The sign-in token is encrypted and kept only in this browser’s cookies. Sign in to Lodestar first to save it to your account."}
-        </p>
-        <div className="grid grid-cols-2 gap-2">
-          {(["codex", "grok"] as Provider[]).map((p) => (
-            <button
-              key={p}
-              type="button"
-              onClick={() => reset(p)}
-              className={`h-11 cursor-pointer rounded-md border text-sm ${provider === p ? "border-hairline-hover bg-elevated text-ink" : "border-hairline-strong text-mute hover:text-charcoal"}`}
-            >
-              {PROVIDER_NAME[p]}
-            </button>
-          ))}
-        </div>
-        <ol className="space-y-4 text-[13px]">
-          <li className="flex gap-3">
-            <span className="flex size-5 shrink-0 items-center justify-center rounded-full border border-hairline-strong text-[12px] text-charcoal">1</span>
-            <div className="space-y-2">
-              <p className="text-body">{HOW[provider]}</p>
-              <Button size="sm" onClick={start}>
-                Open {PROVIDER_NAME[provider]} sign-in <ExternalLink size={12} />
-              </Button>
-            </div>
-          </li>
-          <li className={`flex gap-3 ${started ? "" : "opacity-50"}`}>
-            <span className="flex size-5 shrink-0 items-center justify-center rounded-full border border-hairline-strong text-[12px] text-charcoal">2</span>
-            <div className="flex-1 space-y-2">
-              <label htmlFor="ai-callback" className="block text-body">
-                Paste the {provider === "codex" ? "address" : "code"} here
-              </label>
-              <input
-                id="ai-callback"
-                value={pasted}
-                onChange={(e) => setPasted(e.target.value)}
-                disabled={!started}
-                placeholder={provider === "codex" ? "http://localhost:1455/auth/callback?code=…" : "Code from Grok"}
-                className="h-10 w-full rounded-md border border-hairline-hover bg-card px-3 font-mono text-[13px] text-ink outline-none placeholder:text-mute focus:border-ink"
-                autoComplete="off"
-                spellCheck={false}
-              />
-            </div>
-          </li>
-        </ol>
-        {error && <p className="text-[13px] text-danger">{error}</p>}
-        <div className="flex justify-end gap-2">
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title="Connect an AI account"
+      footer={
+        <div className="flex items-center justify-end gap-2">
+          {error && <p className="mr-auto text-[13px] text-danger">{error}</p>}
           <Button variant="quiet" onClick={onClose}>
             Cancel
           </Button>
@@ -128,7 +71,50 @@ export function ConnectAI({ open, onClose, onConnected, signedIn, initial = "cod
             {busy ? "Connecting…" : "Connect"}
           </Button>
         </div>
+      }
+    >
+      <div className="space-y-6 px-6 pb-2 pt-2">
+        <p className="text-[14px] leading-relaxed text-body">
+          Lodestar&apos;s AI runs on your own ChatGPT or Grok subscription.{" "}
+          {signedIn
+            ? "The sign-in token is encrypted and saved to your Lodestar account, so it works wherever you sign in. Disconnect to remove it."
+            : "The sign-in token is encrypted and kept only in this browser’s cookies. Sign in to Lodestar first to save it to your account."}
+        </p>
+        <Segmented label="AI account" className="w-full" value={provider} onChange={reset} options={(["codex", "grok"] as Provider[]).map((p) => [p, PROVIDER_NAME[p]])} />
+        <ol className="space-y-6 text-[14px]">
+          <Step n={1}>
+            <p className="leading-relaxed text-body">{HOW[provider]}</p>
+            <Button onClick={start}>
+              Open {PROVIDER_NAME[provider]} sign-in <ExternalLink size={14} />
+            </Button>
+          </Step>
+          <Step n={2} dim={!started}>
+            <label htmlFor="ai-callback" className="block text-body">
+              Paste the {provider === "codex" ? "address" : "code"} here
+            </label>
+            <input
+              id="ai-callback"
+              value={pasted}
+              onChange={(e) => setPasted(e.target.value)}
+              disabled={!started}
+              placeholder={provider === "codex" ? "http://localhost:1455/auth/callback?code=…" : "Code from Grok"}
+              className={`${inputClass} font-mono !text-[13px]`}
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </Step>
+        </ol>
       </div>
-    </dialog>
+    </Dialog>
+  );
+}
+
+/** One numbered step of a hand-off to another app. */
+export function Step({ n, dim = false, children }: { n: number; dim?: boolean; children: ReactNode }) {
+  return (
+    <li className={`flex gap-3.5 transition-opacity duration-300 ${dim ? "opacity-50" : ""}`}>
+      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-elevated text-[13px] font-semibold text-ink tnum">{n}</span>
+      <div className="min-w-0 flex-1 space-y-3 pt-0.5">{children}</div>
+    </li>
   );
 }

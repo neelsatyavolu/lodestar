@@ -11,20 +11,9 @@ struct AIConnectSheet: View {
     @State private var browser = AISignInBrowser()
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                if let model {
-                    AIConnectContent(model: model, browser: browser, isSignedIn: app.isSignedIn, onConnected: connected)
-                        .padding(Sizes.sheetPadding)
-                }
-            }
-            .background(Color.card)
-            .navigationTitle("Connect an AI account")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }.buttonStyle(.lodestar(.quiet))
-                }
+        SheetScaffold(title: "Connect an AI account") {
+            if let model {
+                AIConnectContent(model: model, browser: browser, isSignedIn: app.isSignedIn, onConnected: connected)
             }
         }
         .onAppear {
@@ -56,7 +45,7 @@ private struct AIConnectContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xl) {
-            Text(AIConnectLogic.intro(signedIn: isSignedIn)).textStyle(.chip).foregroundStyle(Color.mute)
+            Text(AIConnectLogic.intro(signedIn: isSignedIn)).textStyle(.body).foregroundStyle(Color.mute)
             providerSwitch
             step(1, enabled: true) { stepOne }
             step(2, enabled: model.hasStarted) { stepTwo }
@@ -68,31 +57,17 @@ private struct AIConnectContent: View {
     }
 
     private var providerSwitch: some View {
-        HStack(spacing: Spacing.sm) {
-            ForEach([AIProvider.codex, .grok], id: \.self) { provider in
-                let isOn = model.provider == provider
-                Button {
-                    browser.close()
-                    model.select(provider)
-                } label: {
-                    Text(provider.displayName)
-                        .textStyle(.bodySM)
-                        .foregroundStyle(isOn ? Color.ink : Color.mute)
-                        .frame(maxWidth: .infinity, minHeight: Sizes.button)
-                        .background(isOn ? Color.elevated : Color.clear, in: RoundedRectangle(cornerRadius: Radius.md))
-                        .overlay(RoundedRectangle(cornerRadius: Radius.md)
-                            .strokeBorder(isOn ? Color.hairlineHover : Color.hairlineStrong, lineWidth: Sizes.hairline))
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(isOn ? .isSelected : [])
-            }
-        }
+        Segmented(options: [AIProvider.codex, .grok].map { ($0, $0.displayName) }, selection: Binding(
+            get: { model.provider },
+            set: { provider in
+                browser.close()
+                model.select(provider)
+            }), fullWidth: true)
     }
 
     private var stepOne: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            Text(AIConnectLogic.howTo(model.provider)).textStyle(.chip).foregroundStyle(Color.bodyText)
+            Text(AIConnectLogic.howTo(model.provider)).textStyle(.body).foregroundStyle(Color.bodyText)
             // Beside each other when they fit (about 300 pt next to the step number); stacked otherwise.
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: Spacing.sm) { signInButtons }
@@ -108,14 +83,13 @@ private struct AIConnectContent: View {
         .buttonStyle(.lodestar(.ghost, small: true, isLoading: model.isStarting))
         .disabled(model.isStarting)
         Button("Open in Safari") { Task { await openSafari() } }
-            .buttonStyle(.lodestar(.link))
-            .textStyle(.chip)
+            .buttonStyle(.lodestar(.link, small: true))
             .disabled(model.isStarting)
     }
 
     private var stepTwo: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            Text(AIConnectLogic.pasteLabel(model.provider)).textStyle(.chip).foregroundStyle(Color.bodyText)
+            Text(AIConnectLogic.pasteLabel(model.provider)).textStyle(.body).foregroundStyle(Color.bodyText)
             LodestarField(label: "", text: $model.pasted, placeholder: AIConnectLogic.pastePlaceholder(model.provider),
                           mono: true, keyboard: .URL, autocapitalization: .never, submitLabel: .go) { connect(nil) }
                 .disabled(!model.hasStarted)
@@ -123,7 +97,7 @@ private struct AIConnectContent: View {
                 PasteButton(payloadType: String.self) { strings in
                     if let first = strings.first { Task { @MainActor in model.pasted = first } }
                 }
-                .buttonBorderShape(.roundedRectangle(radius: Radius.md))
+                .buttonBorderShape(.roundedRectangle(radius: Radius.control))
                 .tint(Color.elevated)
                 .disabled(!model.hasStarted)
             }
@@ -133,13 +107,14 @@ private struct AIConnectContent: View {
     private func step<Content: View>(_ number: Int, enabled: Bool, @ViewBuilder content: () -> Content) -> some View {
         HStack(alignment: .top, spacing: Spacing.md) {
             Text("\(number)")
-                .textStyle(.hint).foregroundStyle(Color.charcoal)
-                .frame(width: 20, height: 20)
-                .overlay(Circle().strokeBorder(Color.hairlineStrong, lineWidth: Sizes.hairline))
+                .textStyle(.label).foregroundStyle(Color.ink)
+                .frame(width: 26, height: 26)
+                .background(Color.elevated, in: Circle())
                 .accessibilityHidden(true)
             content()
         }
         .opacity(enabled ? 1 : 0.5)
+        .motion(Motion.fast, value: enabled)
     }
 
     private func openSheet() async {

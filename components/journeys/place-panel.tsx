@@ -3,7 +3,7 @@ import { useState } from "react";
 import { api } from "@/lib/client";
 import type { Item } from "@/lib/journeys/types";
 import { mapsSearchUrl, type LatLng, type PlaceDetails, type Suggestion } from "@/lib/places/types";
-import { Button, Pill, Spinner } from "../ui";
+import { Button, IconButton, Pill, Segmented, Spinner } from "../ui";
 import { DateField } from "./date-field";
 import { photoUrl, usePlace } from "./place-cache";
 import { PlaceSearch } from "./place-search";
@@ -20,31 +20,31 @@ function GooglePart({ place }: { place: PlaceDetails }) {
   const [allHours, setAllHours] = useState(false);
   const today = place.hours.find((h) => h.startsWith(WEEKDAY));
   return (
-    <div className="space-y-3 text-[13px] text-body">
+    <div className="space-y-3 text-[14px] leading-relaxed text-body">
       {place.photos[0] && (
         // eslint-disable-next-line @next/next/no-img-element -- a redirect to Google's image host; next/image can't proxy it.
-        <img src={photoUrl(place.photos[0])} alt="" className="h-44 w-full rounded-lg bg-elevated object-cover outline outline-1 -outline-offset-1 outline-hairline-strong" loading="lazy" />
+        <img src={photoUrl(place.photos[0])} alt="" className="h-44 w-full rounded-lg bg-elevated object-cover" loading="lazy" />
       )}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {place.rating !== null && (
           <span className="inline-flex items-center gap-1 text-ink">
-            <Star size={13} className="fill-warn text-warn" aria-hidden /> {place.rating.toFixed(1)}
+            <Star size={13} className="fill-current" aria-hidden /> {place.rating.toFixed(1)}
             {place.ratingCount !== null && <span className="text-mute">({place.ratingCount.toLocaleString()})</span>}
-            <span className="text-[12px] text-ash">Google</span>
+            <span className="text-[13px] text-mute">Google</span>
           </span>
         )}
-        {place.priceLevel && <span className="font-mono text-mute">{place.priceLevel}</span>}
+        {place.priceLevel && <span className="text-mute">{place.priceLevel}</span>}
         {place.category && <Pill>{place.category}</Pill>}
       </div>
       {place.summary && <p className="text-body">{place.summary}</p>}
       {place.address && (
         <a href={place.mapsUrl} target="_blank" rel="noopener noreferrer" className="flex gap-2 hover:text-ink">
-          <MapPin size={14} className="mt-0.5 shrink-0 text-ash" /> {place.address}
+          <MapPin size={14} className="mt-0.5 shrink-0 text-mute" /> {place.address}
         </a>
       )}
       {place.hours.length > 0 && (
         <div className="flex gap-2">
-          <Clock size={14} className="mt-0.5 shrink-0 text-ash" />
+          <Clock size={14} className="mt-0.5 shrink-0 text-mute" />
           <div>
             <button type="button" onClick={() => setAllHours(!allHours)} className="cursor-pointer text-left hover:text-ink">
               {place.openNow !== null && <span className={place.openNow ? "text-ok" : "text-danger"}>{place.openNow ? "Open now" : "Closed now"} · </span>}
@@ -64,7 +64,7 @@ function GooglePart({ place }: { place: PlaceDetails }) {
       )}
       {place.phone && (
         <a href={`tel:${place.phone.replace(/[^\d+]/g, "")}`} className="flex gap-2 hover:text-ink">
-          <Phone size={14} className="mt-0.5 shrink-0 text-ash" /> {place.phone}
+          <Phone size={14} className="mt-0.5 shrink-0 text-mute" /> {place.phone}
         </a>
       )}
       {place.website && (
@@ -90,11 +90,11 @@ function OpenIn({ item, place }: { item: Item; place: PlaceDetails | null }) {
   ];
   return (
     <div>
-      <p className="mb-2 text-[12px] text-mute">Open in</p>
+      <p className="mb-2 text-[13px] text-mute">Open in</p>
       <div className="flex flex-wrap gap-2">
         {links.map((l) => (
-          <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 pointer-coarse:h-11 items-center gap-1 rounded-md border border-hairline-strong bg-elevated px-3 text-[12px] text-ink hover:border-hairline-hover">
-            {l.label} <ExternalLink size={11} className="text-ash" aria-hidden />
+          <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className="press inline-flex h-8 items-center gap-1.5 rounded-md bg-elevated px-3 text-[13px] font-medium text-ink hover:bg-hover pointer-coarse:h-11">
+            {l.label} <ExternalLink size={11} className="text-mute" aria-hidden />
           </a>
         ))}
       </div>
@@ -108,7 +108,7 @@ function Photos({ place }: { place: PlaceDetails }) {
     <div className="grid grid-cols-2 gap-2">
       {place.photos.slice(0, 8).map((p) => (
         // eslint-disable-next-line @next/next/no-img-element -- a redirect to Google's image host; next/image can't proxy it.
-        <img key={p} src={photoUrl(p, 480)} alt="" loading="lazy" className="aspect-[4/3] w-full rounded-lg bg-elevated object-cover outline outline-1 -outline-offset-1 outline-hairline-strong" />
+        <img key={p} src={photoUrl(p, 480)} alt="" loading="lazy" className="aspect-[4/3] w-full rounded-lg bg-elevated object-cover" />
       ))}
     </div>
   );
@@ -118,10 +118,10 @@ function Reviews({ item, place }: { item: Item; place: PlaceDetails | null }) {
   const name = place?.name ?? item.title;
   const where = place?.address ?? item.place ?? "";
   return (
-    <div className="space-y-3 text-[13px] text-body">
+    <div className="space-y-3 text-[14px] leading-relaxed text-body">
       {place?.rating != null && (
         <p className="flex items-center gap-2 text-ink">
-          <Star size={15} className="fill-warn text-warn" aria-hidden /> <span className="text-[18px] font-medium">{place.rating.toFixed(1)}</span>
+          <Star size={15} className="fill-current" aria-hidden /> <span className="text-[18px] font-medium">{place.rating.toFixed(1)}</span>
           {place.ratingCount !== null && <span className="text-mute">from {place.ratingCount.toLocaleString()} Google reviews</span>}
         </p>
       )}
@@ -156,7 +156,7 @@ function PinPicker({ item, near, onPinned, onCancel }: { item: Item; near: LatLn
     <div className="space-y-2">
       <PlaceSearch near={near} label={`Find ${item.title} on the map`} placeholder="Search for the place" initial={item.title} autoFocus={Boolean(onCancel)} onPick={pin} />
       {onCancel && (
-        <button type="button" onClick={onCancel} className="cursor-pointer text-[12px] text-mute hover:text-ink">
+        <button type="button" onClick={onCancel} className="cursor-pointer text-[13px] text-mute hover:text-ink">
           Keep the current pin
         </button>
       )}
@@ -211,57 +211,52 @@ export function PlacePanel({ item, near, onClose, onChanged, onRemoved, bare = f
   return (
     <div className="flex max-h-full flex-col">
       {!bare && (
-        <div className="flex items-start justify-between gap-3 border-b border-hairline px-4 py-3">
+        <div className="flex items-start justify-between gap-3 px-5 pb-2 pt-4">
           <div className="min-w-0">
-            <h2 className="text-[16px] font-medium text-ink">{place?.name ?? item.title}</h2>
-            <p className="mt-1 text-[12px] text-mute">{status}</p>
+            <h2 className="text-[19px] font-semibold leading-snug tracking-[-0.02em] text-ink">{place?.name ?? item.title}</h2>
+            <p className="mt-0.5 text-[14px] text-mute">{status}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1">
             {pager && <PagerButtons pager={pager} />}
-            <button type="button" onClick={onClose} aria-label="Close details" className="inline-flex size-8 pointer-coarse:size-11 cursor-pointer items-center justify-center rounded-md text-ash hover:text-ink">
-              <X size={16} />
-            </button>
+            <IconButton label="Close details" onClick={onClose} className="-mr-2">
+              <X size={18} />
+            </IconButton>
           </div>
         </div>
       )}
       {place && (
-        <div className="flex shrink-0 gap-1 border-b border-hairline px-3" role="tablist" aria-label="Place details">
-          {(["about", "reviews", "photos"] as const).map((v) => (
-            <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)} className={`relative h-10 cursor-pointer px-3 text-[13px] capitalize ${view === v ? "text-ink" : "text-mute hover:text-charcoal"}`}>
-              {v}
-              <span className={`absolute inset-x-2 -bottom-px h-0.5 rounded-full ${view === v ? "bg-accent" : "bg-transparent"}`} aria-hidden />
-            </button>
-          ))}
+        <div className="px-5 pt-2">
+          <Segmented label="Place details" value={view} onChange={setView} options={[["about", "About"], ["reviews", "Reviews"], ["photos", "Photos"]]} />
         </div>
       )}
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4">
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 pb-5 pt-3">
         {bare && (
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[12px] text-mute">{status}</p>
+            <p className="text-[13px] text-mute">{status}</p>
             {pager && <PagerButtons pager={pager} />}
           </div>
         )}
         {place && view === "photos" && <Photos place={place} />}
         {view === "reviews" && <Reviews item={item} place={place} />}
         {canPin && !pinned && (
-          <div className="space-y-2 rounded-lg border border-dashed border-hairline-strong p-3">
-            <p className="flex items-center gap-2 text-[13px] text-body">
-              <MapPinOff size={14} className="shrink-0 text-ash" aria-hidden /> Not on the map yet. Pick the place to pin it.
+          <div className="space-y-3 rounded-lg bg-deep p-4">
+            <p className="flex items-center gap-2 text-[14px] leading-relaxed text-body">
+              <MapPinOff size={14} className="shrink-0 text-mute" aria-hidden /> Not on the map yet. Pick the place to pin it.
             </p>
             <PinPicker item={item} near={near} onPinned={onChanged} />
           </div>
         )}
         {canPin && pinned && repin && <PinPicker item={item} near={near} onPinned={(i) => (setRepin(false), onChanged(i))} onCancel={() => setRepin(false)} />}
         {loading && <Spinner />}
-        {error && <p className="text-[12px] text-mute">{error}</p>}
+        {error && <p className="text-[13px] text-mute">{error}</p>}
         {view !== "about" ? null : place ? (
           <GooglePart place={place} />
         ) : (
           !loading && (
-            <div className="space-y-2 text-[13px] text-body">
+            <div className="space-y-2 text-[14px] leading-relaxed text-body">
               {(item.details.address ?? item.place) && (
                 <p className="flex gap-2">
-                  <MapPin size={14} className="mt-0.5 shrink-0 text-ash" /> {item.details.address ?? item.place}
+                  <MapPin size={14} className="mt-0.5 shrink-0 text-mute" /> {item.details.address ?? item.place}
                 </p>
               )}
               {item.details.why && <p>{item.details.why}</p>}
@@ -271,7 +266,7 @@ export function PlacePanel({ item, near, onClose, onChanged, onRemoved, bare = f
 
         {view === "about" && <OpenIn item={item} place={place} />}
 
-        <div className="space-y-3 border-t border-hairline pt-4">
+        <div className="space-y-3 pt-1">
           <div className="grid grid-cols-[1fr_auto] gap-2">
             <DateField label="Day" value={item.startDate} onChange={(d) => patch({ startDate: d })} />
             <input
@@ -279,7 +274,7 @@ export function PlacePanel({ item, near, onClose, onChanged, onRemoved, bare = f
               aria-label="Time"
               defaultValue={item.startTime ?? ""}
               onBlur={(e) => e.target.value !== (item.startTime ?? "") && patch({ startTime: e.target.value || null })}
-              className="h-10 rounded-md border border-hairline-hover bg-card px-2 text-[14px] text-ink outline-none focus:border-accent max-sm:h-12"
+              className="h-10 rounded-md border border-hairline-strong bg-deep px-3 text-[14px] text-ink outline-none focus:border-accent max-sm:h-12"
             />
           </div>
           <textarea
@@ -289,14 +284,14 @@ export function PlacePanel({ item, near, onClose, onChanged, onRemoved, bare = f
             placeholder="Notes: what to order, who's coming, how to get there"
             rows={3}
             maxLength={2000}
-            className="w-full resize-y rounded-md border border-hairline-hover bg-card px-3 py-2 text-[13px] text-ink outline-none placeholder:text-mute focus:border-accent"
+            className="w-full resize-y rounded-md border border-hairline-strong bg-deep px-3 py-2 text-[14px] text-ink outline-none placeholder:text-mute focus:border-accent"
           />
           {canPin && pinned && !repin && (
-            <button type="button" onClick={() => setRepin(true)} className="cursor-pointer text-[12px] text-mute hover:text-ink">
+            <button type="button" onClick={() => setRepin(true)} className="cursor-pointer text-[13px] text-mute hover:text-ink">
               Wrong place on the map? Change it
             </button>
           )}
-          {saveError && <p className="text-[12px] text-danger">{saveError}</p>}
+          {saveError && <p className="text-[13px] text-danger">{saveError}</p>}
           <div className="flex flex-wrap items-center gap-2">
             {suggested && (
               <Button size="sm" variant="primary" disabled={busy} onClick={() => patch({ status: "planned" })}>
@@ -330,16 +325,16 @@ export function PlacePanel({ item, near, onClose, onChanged, onRemoved, bare = f
 
 function PagerButtons({ pager }: { pager: Pager }) {
   return (
-    <span className="inline-flex items-center text-[12px] text-mute">
-      <button type="button" onClick={() => pager.go(pager.index - 1)} aria-label="Previous stop" className="inline-flex size-8 pointer-coarse:size-11 cursor-pointer items-center justify-center rounded-md text-ash hover:text-ink">
-        <ChevronLeft size={15} />
-      </button>
+    <span className="inline-flex items-center text-[13px] text-mute">
+      <IconButton size="sm" label="Previous stop" onClick={() => pager.go(pager.index - 1)}>
+        <ChevronLeft size={18} />
+      </IconButton>
       <span className="tnum px-1">
         {pager.index + 1} of {pager.total}
       </span>
-      <button type="button" onClick={() => pager.go(pager.index + 1)} aria-label="Next stop" className="inline-flex size-8 pointer-coarse:size-11 cursor-pointer items-center justify-center rounded-md text-ash hover:text-ink">
-        <ChevronRight size={15} />
-      </button>
+      <IconButton size="sm" label="Next stop" onClick={() => pager.go(pager.index + 1)}>
+        <ChevronRight size={18} />
+      </IconButton>
     </span>
   );
 }

@@ -76,7 +76,7 @@ struct SearchModelFlowTests {
     }
 
     private func readyModel(_ service: SearchService) -> SearchModel {
-        let model = SearchModel(service: service, today: today)
+        let model = SearchModel(service: service, today: { today })
         model.form.from = ["SFO"]
         model.form.to = ["JFK"]
         model.form.depart = date("2026-11-26")
@@ -115,7 +115,7 @@ struct SearchModelFlowTests {
     }
 
     @Test func notReadyFormDoesNotSearch() {
-        let model = SearchModel(service: service(result: SearchBuild.result([])), today: today)
+        let model = SearchModel(service: service(result: SearchBuild.result([])), today: { today })
         model.search(preferences: .default)
         #expect(!model.isSearching)
     }

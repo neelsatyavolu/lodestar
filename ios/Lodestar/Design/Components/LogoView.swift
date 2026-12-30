@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// An airline or seller logo from `/api/logo/*`: white tile, 2 pt padding, 8 pt radius,
+/// An airline or seller logo from `/api/logo/*`: white tile, 2 pt padding, rounded in proportion,
 /// never broken (falls back to a drawn `Monogram`). Sizes the web uses: 28 for one airline,
 /// 22 for two (overlapping), 20 per leg, 24 in airline chips.
 struct LogoView: View {
@@ -40,12 +40,12 @@ struct LogoView: View {
                 .scaledToFit()
                 .padding(2)
                 .frame(width: size, height: size)
-                .background(Color.white, in: RoundedRectangle(cornerRadius: Radius.md * size / 28))
-                .clipShape(RoundedRectangle(cornerRadius: Radius.md * size / 28))
+                .background(Color.white, in: RoundedRectangle(cornerRadius: size * 0.24))
+                .clipShape(RoundedRectangle(cornerRadius: size * 0.24))
         case .monogram, .failed:
             Monogram(name: name, size: size)
         case nil:
-            RoundedRectangle(cornerRadius: Radius.md * size / 28).fill(Color.elevated)
+            RoundedRectangle(cornerRadius: size * 0.24).fill(Color.elevated)
         }
     }
 }
@@ -58,17 +58,18 @@ struct LogoView: View {
 struct RemoteImage: View {
     /// Absolute URL or server-relative path (e.g. `API.Places.photoPath(name:width:)`).
     let source: String?
-    var cornerRadius: CGFloat = Radius.md
+    var cornerRadius: CGFloat = Radius.control
+    var placeholder: Color = .elevated
 
     @Environment(\.imageLoader) private var loader
     @State private var image: UIImage?
 
     var body: some View {
         Rectangle()
-            .fill(Color.elevated)
+            .fill(placeholder)
             .overlay {
                 if let image {
-                    Image(uiImage: image).resizable().scaledToFill()
+                    Image(uiImage: image).resizable().scaledToFill().transition(.opacity)
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
@@ -76,7 +77,7 @@ struct RemoteImage: View {
         .task(id: source) {
             image = nil
             guard let source else { return }
-            if case .image(let loaded) = await loader.load(source) { image = loaded }
+            if case .image(let loaded) = await loader.load(source) { withAnimation(Motion.ease(0.3)) { image = loaded } }
         }
         .accessibilityHidden(true)
     }

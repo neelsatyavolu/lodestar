@@ -22,11 +22,13 @@ struct CodePickerField: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.xs + 2) {
-            Text(label).textStyle(.hint).foregroundStyle(Color.ash)
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            FieldLabel(label)
             box
-            if focused, !model.suggestions.isEmpty { suggestionList }
+            if focused, !model.suggestions.isEmpty { suggestionList.transition(.opacity) }
         }
+        .motion(Motion.fast, value: model.suggestions.map(\.id))
+        .motion(value: codes)
         .onDisappear { model.cancel() }
     }
 
@@ -34,8 +36,9 @@ struct CodePickerField: View {
         FlowLayout(spacing: Spacing.xs + 2) {
             ForEach(codes, id: \.self) { code in codeChip(code) }
             TextField(label, text: Binding(get: { model.text }, set: { model.setText($0) }),
-                      prompt: Text(prompt).foregroundStyle(Color.stone))
-                .font(TextStyle.bodySM.font)
+                      prompt: Text(prompt).foregroundStyle(Color.mute))
+                .font(TextStyle.bodyLG.font)
+                .tint(Color.accent)
                 .foregroundStyle(Color.ink)
                 .textInputAutocapitalization(.characters)
                 .autocorrectionDisabled()
@@ -48,12 +51,11 @@ struct CodePickerField: View {
                     if let next = model.submit(to: codes, max: max) { onChange(next) }
                 }
         }
-        .padding(.horizontal, Spacing.sm)
+        .padding(.leading, codes.isEmpty ? 14 : Spacing.sm)
+        .padding(.trailing, Spacing.sm)
         .padding(.vertical, Spacing.xs + 2)
         .frame(maxWidth: .infinity, minHeight: Sizes.input, alignment: .leading)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md))
-        .overlay(RoundedRectangle(cornerRadius: Radius.md)
-            .strokeBorder(focused ? Color.accent : Color.hairlineHover, lineWidth: Sizes.hairline))
+        .well(isFocused: focused)
         .contentShape(Rectangle())
         .onTapGesture { focused = true }
     }
@@ -65,21 +67,21 @@ struct CodePickerField: View {
     }
 
     private func codeChip(_ code: String) -> some View {
-        HStack(spacing: Spacing.xs) {
-            Text(code).textStyle(.code).foregroundStyle(Color.ink)
+        HStack(spacing: 0) {
+            Text(code).textStyle(.chip).fontWeight(.medium).foregroundStyle(Color.ink)
             Button {
                 onChange(codes.filter { $0 != code })
             } label: {
-                Image(systemName: "xmark").font(.system(size: 10, weight: .semibold)).foregroundStyle(Color.ash)
-                    .frame(width: 24, height: 24)
+                Image(systemName: "xmark").font(.system(size: 11, weight: .medium)).foregroundStyle(Color.mute)
+                    .frame(width: 32, height: 32)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Remove \(code)")
         }
-        .padding(.leading, Spacing.sm)
-        .frame(minHeight: 32)
-        .background(Color.elevated, in: RoundedRectangle(cornerRadius: Radius.xs))
+        .padding(.leading, Spacing.md)
+        .background(Color.elevated, in: Capsule())
+        .transition(.scale(scale: 0.8).combined(with: .opacity))
     }
 
     private var suggestionList: some View {
@@ -89,23 +91,22 @@ struct CodePickerField: View {
                     onChange(model.adding(suggestion.code, to: codes, max: max))
                 } label: {
                     HStack(spacing: Spacing.md) {
-                        Text(suggestion.code).textStyle(.code).foregroundStyle(Color.ink).frame(width: 40, alignment: .leading)
+                        Text(suggestion.code).textStyle(.row).foregroundStyle(Color.ink).frame(width: 44, alignment: .leading)
                         VStack(alignment: .leading, spacing: 0) {
-                            Text(suggestion.label).textStyle(.bodySM).foregroundStyle(Color.ink).lineLimit(1)
-                            Text(suggestion.detail).textStyle(.caption).foregroundStyle(Color.ash).lineLimit(1)
+                            Text(suggestion.label).textStyle(.body).foregroundStyle(Color.ink).lineLimit(1)
+                            Text(suggestion.detail).textStyle(.caption).foregroundStyle(Color.mute).lineLimit(1)
                         }
                         Spacer(minLength: 0)
                     }
-                    .padding(.horizontal, Spacing.md)
-                    .padding(.vertical, Spacing.sm)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, Spacing.md)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(RowPressStyle())
             }
         }
-        .padding(Spacing.xs)
-        .background(Color.elevated, in: RoundedRectangle(cornerRadius: Radius.lg))
-        .overlay(RoundedRectangle(cornerRadius: Radius.lg).strokeBorder(Color.hairlineStrong, lineWidth: Sizes.hairline))
+        .background(Color.deep)
+        .clipShape(RoundedRectangle(cornerRadius: Radius.well))
     }
 
     private static func fetcher(_ api: APIClient) -> CodePickerModel.Fetch {

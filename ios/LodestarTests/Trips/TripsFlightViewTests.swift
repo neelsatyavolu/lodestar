@@ -87,12 +87,9 @@ struct TripsFlightViewTests {
         #expect(TripsFlightView.duration(125) == "2h 05m")
     }
 
-    @Test func gateLineAndBrandFallback() {
+    @Test func gateLineSaysWhatIsKnown() {
         let v = TripsFlightView(group: Self.folded, status: nil)
         #expect(TripsFlightText.gateLine(v.from) == "Terminal 1")
-        #expect(TripsAirlineBrand.of("WN").bg == 0x304CB2)
-        #expect(TripsAirlineBrand.of("ZZ") == TripsAirlineBrand.plain)
-        #expect(TripsAirlineBrand.of(nil) == TripsAirlineBrand.plain)
     }
 
     @Test func decodesTheFlightsEndpointWithNulls() throws {

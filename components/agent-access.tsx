@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, ApiError, post } from "@/lib/client";
 import type { Grant } from "@/lib/db/agent-auth";
 import { Dialog, inputClass } from "./dialog";
-import { Button, Spinner } from "./ui";
+import { Button, IconButton, Spinner } from "./ui";
 import { askConfirm } from "./confirm";
 
 // Agents: connect Claude, ChatGPT, Codex or any MCP client to Lodestar Trips.
@@ -25,11 +25,11 @@ function CopyText({ text, label }: { text: string; label: string }) {
       .catch(() => {});
   };
   return (
-    <div className="flex items-center gap-2 rounded-md border border-hairline-strong bg-deep py-2 pl-3 pr-2">
+    <div className="flex items-center gap-2 rounded-md bg-deep py-1.5 pl-3 pr-1.5">
       <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-[12px] text-body">{text}</code>
-      <button type="button" onClick={copy} aria-label={`Copy ${label}`} title="Copy" className="inline-flex size-7 pointer-coarse:size-11 shrink-0 cursor-pointer items-center justify-center rounded text-ash hover:text-ink">
-        {copied ? <Check size={14} className="text-ok" /> : <Copy size={14} />}
-      </button>
+      <IconButton size="sm" label={`Copy ${label}`} onClick={copy}>
+        {copied ? <Check size={15} className="pop-chip text-ok" /> : <Copy size={15} />}
+      </IconButton>
     </div>
   );
 }
@@ -37,8 +37,8 @@ function CopyText({ text, label }: { text: string; label: string }) {
 function Step({ name, children }: { name: string; children: React.ReactNode }) {
   return (
     <div>
-      <h3 className="text-[13px] font-medium text-ink">{name}</h3>
-      <div className="mt-2 space-y-2 text-[13px] text-mute">{children}</div>
+      <h3 className="text-[14px] font-medium text-ink">{name}</h3>
+      <div className="mt-1.5 space-y-2 text-[14px] leading-relaxed text-mute">{children}</div>
     </div>
   );
 }
@@ -95,12 +95,12 @@ export function AgentAccess({ open, onClose }: { open: boolean; onClose: () => v
 
   return (
     <Dialog open={open} onClose={onClose} title="Agents" width={600}>
-      <div className="space-y-8 px-5 py-5">
+      <div className="space-y-9 px-6 pb-6 pt-2">
         <p className="text-[14px] leading-relaxed text-body">
           Let Claude, ChatGPT, Codex or any MCP client read and plan your trips: build itineraries, fill the To book list, the checklist, notes and the budget.
         </p>
 
-        <section className="space-y-4">
+        <section className="space-y-5">
           <Step name="Server address">{url ? <CopyText text={url} label="server address" /> : <Spinner />}</Step>
           <Step name="Claude Code">{url && <CopyText text={`claude mcp add --transport http lodestar ${url}`} label="Claude Code command" />}<p>Then run /mcp and sign in when it asks.</p></Step>
           <Step name="Claude or ChatGPT (web and desktop)">
@@ -114,18 +114,18 @@ export function AgentAccess({ open, onClose }: { open: boolean; onClose: () => v
         </section>
 
         <section>
-          <h3 className="flex items-center gap-2 border-b border-hairline pb-2 text-[13px] font-medium text-ink">
-            <Plug size={14} className="text-accent" aria-hidden /> Connected apps
+          <h3 className="flex items-center gap-2 pb-1 text-[16px] font-semibold tracking-[-0.01em] text-ink">
+            <Plug size={16} className="text-mute" aria-hidden /> Connected apps
           </h3>
           {apps.length === 0 ? (
-            <p className="py-3 text-[13px] text-ash">Nothing connected yet.</p>
+            <p className="py-2 text-[14px] text-mute">Nothing connected yet.</p>
           ) : (
             <ul>
               {apps.map((g) => (
-                <li key={g.id} className="flex items-center gap-3 border-b border-hairline py-3">
+                <li key={g.id} className="flex items-center gap-3 border-b border-hairline py-3 last:border-0">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[14px] text-ink">{g.name}</p>
-                    <p className="text-[12px] text-ash">Connected {when(g.createdAt)} · last used {when(g.lastUsedAt)}</p>
+                    <p className="truncate text-[14px] font-medium text-ink">{g.name}</p>
+                    <p className="text-[13px] text-mute">Connected {when(g.createdAt)}. Last used {when(g.lastUsedAt)}</p>
                   </div>
                   <Button size="sm" variant="quiet" onClick={() => revoke(g)}>
                     Disconnect
@@ -137,11 +137,11 @@ export function AgentAccess({ open, onClose }: { open: boolean; onClose: () => v
         </section>
 
         <section>
-          <h3 className="flex items-center gap-2 border-b border-hairline pb-2 text-[13px] font-medium text-ink">
-            <KeyRound size={14} className="text-accent" aria-hidden /> Personal tokens
+          <h3 className="flex items-center gap-2 pb-1 text-[16px] font-semibold tracking-[-0.01em] text-ink">
+            <KeyRound size={16} className="text-mute" aria-hidden /> Personal tokens
           </h3>
           {fresh && (
-            <div className="mt-3 rounded-md border border-hairline-strong bg-elevated p-3">
+            <div className="rise mt-2 rounded-lg bg-tint p-3">
               <p className="mb-2 text-[13px] text-ink">Copy it now. It won&apos;t be shown again.</p>
               <CopyText text={fresh} label="token" />
             </div>
@@ -149,10 +149,10 @@ export function AgentAccess({ open, onClose }: { open: boolean; onClose: () => v
           {tokens.length > 0 && (
             <ul>
               {tokens.map((g) => (
-                <li key={g.id} className="flex items-center gap-3 border-b border-hairline py-3">
+                <li key={g.id} className="flex items-center gap-3 border-b border-hairline py-3 last:border-0">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[14px] text-ink">{g.name}</p>
-                    <p className="text-[12px] text-ash">Made {when(g.createdAt)} · last used {when(g.lastUsedAt)}</p>
+                    <p className="truncate text-[14px] font-medium text-ink">{g.name}</p>
+                    <p className="text-[13px] text-mute">Made {when(g.createdAt)}. Last used {when(g.lastUsedAt)}</p>
                   </div>
                   <Button size="sm" variant="quiet" onClick={() => revoke(g)}>
                     Delete
@@ -169,7 +169,7 @@ export function AgentAccess({ open, onClose }: { open: boolean; onClose: () => v
             }}
           >
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name, like Codex on my laptop" maxLength={60} aria-label="Token name" className={inputClass} />
-            <Button type="submit" disabled={busy || !name.trim()} className="max-sm:h-12">
+            <Button type="submit" disabled={busy || !name.trim()} className="!h-10 max-sm:!h-12">
               {busy ? <Spinner /> : null} Make token
             </Button>
           </form>

@@ -12,10 +12,15 @@ struct PlanTurnView<Save: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xl) {
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text("You asked").textStyle(.caption).foregroundStyle(Color.ash)
-                Text(turn.prompt).textStyle(.bodyMD).foregroundStyle(Color.bodyText)
-            }
+            Text(turn.prompt)
+                .textStyle(.body)
+                .foregroundStyle(Color.ink)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(Color.elevated, in: RoundedRectangle(cornerRadius: Radius.card))
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.leading, Spacing.xxxl)
+                .accessibilityLabel("You asked: \(turn.prompt)")
             if let plan = turn.plan, !plan.searches.isEmpty { searchesBox(plan) }
             if let status = turn.status {
                 LoadingStateView(message: "\(status)…")
@@ -32,30 +37,28 @@ struct PlanTurnView<Save: View>: View {
     private func searchesBox(_ plan: TripPlan) -> some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             if !plan.understanding.isEmpty {
-                Text(plan.understanding).textStyle(.chip).foregroundStyle(Color.bodyText)
+                Text(plan.understanding).textStyle(.body).foregroundStyle(Color.bodyText)
             }
             ForEach(Array(plan.searches.enumerated()), id: \.offset) { index, search in
                 searchRow(search, progress: turn.searches.indices.contains(index) ? turn.searches[index] : nil)
             }
             if !plan.assumptions.isEmpty {
                 Hairline()
-                Text("Assumed: \(plan.assumptions.joined(separator: " · "))").textStyle(.caption).foregroundStyle(Color.ash)
+                Text("Assumed: \(plan.assumptions.joined(separator: "\u{00A0}· "))").textStyle(.caption).foregroundStyle(Color.mute)
             }
         }
-        .padding(Spacing.lg)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.deep, in: RoundedRectangle(cornerRadius: Radius.lg))
-        .overlay(RoundedRectangle(cornerRadius: Radius.lg).strokeBorder(Color.hairlineStrong, lineWidth: Sizes.hairline))
+        .card()
     }
 
     private func searchRow(_ search: PlannedSearch, progress: SearchProgress?) -> some View {
         HStack(alignment: .top, spacing: Spacing.md) {
-            stateIcon(progress?.state).frame(width: 14, height: 14).padding(.top, 2)
+            stateIcon(progress?.state).frame(width: 18, height: 18).padding(.top, 1)
+                .motion(value: progress?.state)
             VStack(alignment: .leading, spacing: 2) {
-                Text(search.label).textStyle(.chip).foregroundStyle(Color.ink)
-                Text(PlanLogic.route(search)).textStyle(.codeSmall).foregroundStyle(Color.ash)
+                Text(search.label).textStyle(.body).foregroundStyle(Color.ink)
+                Text(PlanLogic.route(search)).textStyle(.caption).foregroundStyle(Color.mute)
                 if !search.why.isEmpty {
-                    Text(search.why).textStyle(.caption).foregroundStyle(Color.ash)
+                    Text(search.why).textStyle(.caption).foregroundStyle(Color.mute)
                 }
             }
             Spacer(minLength: Spacing.sm)
@@ -68,10 +71,12 @@ struct PlanTurnView<Save: View>: View {
 
     @ViewBuilder private func stateIcon(_ state: SearchProgress.State?) -> some View {
         switch state {
-        case .done: Image(systemName: "checkmark").font(.system(size: 11, weight: .semibold)).foregroundStyle(Color.ink)
-        case .error: Image(systemName: "exclamationmark.circle").font(.system(size: 12)).foregroundStyle(Color.danger)
-        case .running: Spinner(color: .charcoal, size: 12)
-        default: Circle().strokeBorder(Color.hairlineStrong, lineWidth: Sizes.hairline)
+        case .done:
+            Image(systemName: "checkmark.circle.fill").font(.system(size: 17)).foregroundStyle(Color.ink)
+                .transition(.scale(scale: 0.4).combined(with: .opacity))
+        case .error: Image(systemName: "exclamationmark.circle").font(.system(size: 17)).foregroundStyle(Color.danger)
+        case .running: Spinner(color: .ink, size: 16)
+        default: Circle().strokeBorder(Color.hairlineHover, lineWidth: 1.5).padding(1)
         }
     }
 
@@ -81,18 +86,21 @@ struct PlanTurnView<Save: View>: View {
         VStack(alignment: .leading, spacing: Spacing.xl) {
             VStack(alignment: .leading, spacing: Spacing.md) {
                 Text(canvas.headline)
-                    .textStyle(turn.hasPicks ? .display : .headingMD)
+                    .textStyle(turn.hasPicks ? .title : .section)
                     .foregroundStyle(Color.ink)
                 if !canvas.summary.isEmpty {
                     Text(canvas.summary).textStyle(.bodyLG).foregroundStyle(Color.bodyText)
                 }
                 save()
             }
-            ForEach(turn.citedPicks, id: \.pick.ref) { cited in pickView(cited.pick, option: cited.option) }
+            ForEach(Array(turn.citedPicks.enumerated()), id: \.element.pick.ref) { index, cited in
+                pickView(cited.pick, option: cited.option).rise(delay: Motion.cascade(index))
+            }
             if let hacks = turn.result?.hacks, !hacks.isEmpty { hacksBox(hacks) }
             if !canvas.tips.isEmpty {
-                VStack(alignment: .leading, spacing: Spacing.xs + 2) {
-                    ForEach(canvas.tips, id: \.self) { Text("— \($0)").textStyle(.chip).foregroundStyle(Color.mute) }
+                VStack(alignment: .leading, spacing: Spacing.sm) {
+                    Text("Good to know").textStyle(.row).foregroundStyle(Color.ink)
+                    ForEach(canvas.tips, id: \.self) { Text($0).textStyle(.body).foregroundStyle(Color.bodyText) }
                 }
             }
             if isLatest, !turn.isRunning, !canvas.followups.isEmpty {
@@ -109,9 +117,9 @@ struct PlanTurnView<Save: View>: View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             FlowLayout(spacing: Spacing.sm, lineSpacing: Spacing.xs) {
                 Pill(text: pick.tag.planLabel, style: pick.tag == .best ? .accent : .neutral)
-                Text(pick.title).textStyle(.bodyMD).fontWeight(.medium).foregroundStyle(Color.ink)
+                Text(pick.title).textStyle(.headline).foregroundStyle(Color.ink)
                 if let label = turn.searchLabel(for: option) {
-                    Text("from \(label)").textStyle(.caption).foregroundStyle(Color.ash)
+                    Text("from \(label)").textStyle(.caption).foregroundStyle(Color.mute)
                 }
             }
             whyText(pick)
@@ -119,24 +127,24 @@ struct PlanTurnView<Save: View>: View {
                 ItineraryCardView(itinerary: option.itinerary, badges: [], state: checks.state(for: option.itinerary.id),
                                   trustedOnly: trustedOnly, nearby: [])
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle())
         }
     }
 
     private func whyText(_ pick: Pick) -> some View {
         let why = Text(pick.why).foregroundStyle(Color.bodyText)
         let tradeoff = Text(pick.tradeoff.map { " Tradeoff: \($0)" } ?? "").foregroundStyle(Color.mute)
-        return Text("\(why)\(tradeoff)").textStyle(.bodySM)
+        return Text("\(why)\(tradeoff)").textStyle(.body)
     }
 
     private func hacksBox(_ hacks: [CanvasHack]) -> some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            Text("Hacks the searches found").textStyle(.bodySM).foregroundStyle(Color.ink)
+            Text("Ways to pay less").textStyle(.row).foregroundStyle(Color.ink)
             ForEach(Array(hacks.enumerated()), id: \.offset) { _, item in
                 let saving = Text(Money.saving(item.hack.saving)).foregroundStyle(Color.ink)
                 let title = Text(item.hack.title).foregroundStyle(Color.bodyText)
                 let rest = Text(" (\(item.search)). \(item.hack.detail)").foregroundStyle(Color.mute)
-                Text("\(saving) \(title)\(rest)").textStyle(.chip).monospacedDigit()
+                Text("\(saving) \(title)\(rest)").textStyle(.body).monospacedDigit()
             }
         }
         .card()

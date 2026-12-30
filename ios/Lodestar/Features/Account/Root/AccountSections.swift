@@ -12,15 +12,15 @@ struct AccountAISection: View {
             VStack(alignment: .leading, spacing: 0) {
                 let connected = [AIProvider.codex, .grok].filter(app.aiStatus.isConnected)
                 if connected.isEmpty {
-                    AccountRow(title: "Connect ChatGPT or Grok", detail: "Not connected") { app.present(.connectAI) }
+                    NavRow(title: "Connect ChatGPT or Grok", detail: "Not connected") { app.present(.connectAI) }
                 } else {
                     ForEach(Array(connected.enumerated()), id: \.element) { index, provider in
-                        if index > 0 { Hairline() }
+                        if index > 0 { Hairline().padding(.leading, Sizes.cardPadding) }
                         providerRow(provider)
                     }
                     if connected.count < 2 {
-                        Hairline()
-                        AccountRow(title: "Connect another AI") { app.present(.connectAI) }
+                        Hairline().padding(.leading, Sizes.cardPadding)
+                        NavRow(title: "Connect another AI") { app.present(.connectAI) }
                     }
                 }
             }
@@ -30,7 +30,7 @@ struct AccountAISection: View {
 
     private func providerRow(_ provider: AIProvider) -> some View {
         HStack(spacing: Spacing.md) {
-            StatusLabel(text: "\(provider.displayName) connected", tone: .ok)
+            Text("\(provider.displayName) connected").textStyle(.row).foregroundStyle(Color.ink)
             Spacer()
             Button("Disconnect") {
                 Task {
@@ -42,7 +42,8 @@ struct AccountAISection: View {
             .buttonStyle(.lodestar(.ghost, small: true, isLoading: disconnecting == provider))
             .disabled(disconnecting != nil)
         }
-        .padding(Sizes.cardPadding)
+        .padding(.horizontal, Sizes.cardPadding)
+        .padding(.vertical, Spacing.xs)
     }
 }
 
@@ -58,14 +59,14 @@ struct AccountSessionSection: View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             SectionHeader(title: "Sign-in and security")
             VStack(alignment: .leading, spacing: 0) {
-                AccountRow(title: "Change password", detail: "We email you a reset link.") { open(.forgot) }
-                Hairline()
-                AccountRow(title: "Sign out of other devices",
+                NavRow(title: "Change password", detail: "We email you a reset link.") { open(.forgot) }
+                Hairline().padding(.leading, Sizes.cardPadding)
+                NavRow(title: "Sign out of other devices",
                            detail: "Every other phone and browser signed in to this account is signed out.") {
                     confirmEverywhere = true
                 }
-                Hairline()
-                AccountRow(title: "Delete account", destructive: true) { open(.deleteAccount) }
+                Hairline().padding(.leading, Sizes.cardPadding)
+                NavRow(title: "Delete account", isDestructive: true) { open(.deleteAccount) }
             }
             .card(padding: 0)
             if let error = everywhere.error { InlineError(message: error) }
@@ -99,11 +100,7 @@ struct AccountAppearanceSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             SectionHeader(title: "Appearance", detail: "Saved on this device.")
-            FlowLayout {
-                ForEach(ThemePreference.allCases, id: \.self) { option in
-                    Chip(title: option.label, isOn: theme == option) { theme = option }
-                }
-            }
+            Segmented(options: ThemePreference.allCases.map { ($0, $0.label) }, selection: $theme, fullWidth: true)
         }
     }
 }

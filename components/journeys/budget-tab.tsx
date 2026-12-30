@@ -4,7 +4,9 @@ import { api, post } from "@/lib/client";
 import { budget, CATEGORY_OF } from "@/lib/journeys/plan";
 import { COST_CATEGORIES, type Cost, type CostCategory, type TripDetail } from "@/lib/journeys/types";
 import { inputClass } from "../dialog";
-import { Button } from "../ui";
+import { Tick } from "../motion";
+import { Button, IconButton, Select } from "../ui";
+import { Tick as Checkbox } from "./tick";
 import { AiButton, AiStatus, EmptyState, TabHead, type Generator } from "./ai-draft";
 import { amount, errorText } from "./shared";
 
@@ -45,19 +47,13 @@ function AddCost({ journeyId, currency, onAdded }: { journeyId: string; currency
     >
       <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_150px_120px_auto]">
         <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Gas, tips, resort fee" aria-label="What it's for" maxLength={120} className={inputClass} />
-        <select value={category} onChange={(e) => setCategory(e.target.value as CostCategory)} aria-label="Category" className={`${inputClass} cursor-pointer`}>
-          {COST_CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {CATEGORY_LABEL[c]}
-            </option>
-          ))}
-        </select>
+        <Select label="Category" value={category} onChange={setCategory} options={COST_CATEGORIES.map((c): [CostCategory, string] => [c, CATEGORY_LABEL[c]])} />
         <input value={value} onChange={(e) => setValue(e.target.value)} inputMode="decimal" placeholder={`Amount (${currency})`} aria-label="Amount" className={`${inputClass} tnum`} />
-        <Button type="submit" variant="ghost" disabled={busy} className="max-sm:!h-12 sm:!h-auto">
+        <Button type="submit" disabled={busy} className="max-sm:!h-12 sm:!h-auto">
           <Plus size={14} /> Add
         </Button>
       </div>
-      {error && <p className="text-[12px] text-danger">{error}</p>}
+      {error && <p className="text-[13px] text-danger">{error}</p>}
     </form>
   );
 }
@@ -65,6 +61,7 @@ function AddCost({ journeyId, currency, onAdded }: { journeyId: string; currency
 export function BudgetTab({ trip, gen, onOpenItem, onCosts }: { trip: TripDetail; gen: Generator; onOpenItem: (id: string) => void; onCosts: (update: (c: Cost[]) => Cost[]) => void }) {
   const [error, setError] = useState<string | null>(null);
   const b = budget(trip);
+  const most = Math.max(1, ...b.lines.map((l) => l.paid + l.estimated));
   const priced = trip.items.filter((i) => i.status !== "cancelled" && i.status !== "suggested" && (i.details.price !== undefined || i.details.estimate !== undefined));
 
   const patch = async (c: Cost, body: Partial<Cost>) => {
@@ -88,7 +85,7 @@ export function BudgetTab({ trip, gen, onOpenItem, onCosts }: { trip: TripDetail
 
   return (
     <div className="space-y-8">
-      <TabHead title="Budget" sub={b.total ? `Paid, plus estimates for the rest${b.otherCurrencies.length ? `. Amounts in ${b.otherCurrencies.join(", ")} aren't counted.` : "."}` : undefined}>
+      <TabHead title="Budget" sub={b.otherCurrencies.length ? `Amounts in ${b.otherCurrencies.join(", ")} aren't counted.` : undefined}>
         {b.total > 0 && <AiButton gen={gen} part="budget" label="Re-estimate" />}
       </TabHead>
       <AiStatus gen={gen} parts={["budget"]} />
@@ -99,67 +96,64 @@ export function BudgetTab({ trip, gen, onOpenItem, onCosts }: { trip: TripDetail
           <AiButton gen={gen} part="budget" variant="primary" />
         </EmptyState>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-hairline-strong bg-card">
-          <table className="w-full text-[14px]">
-            <thead>
-              <tr className="border-b border-hairline text-left text-[12px] text-mute">
-                <th className="px-4 py-3 font-normal">Category</th>
-                <th className="px-4 py-3 text-right font-normal">Paid</th>
-                <th className="px-4 py-3 text-right font-normal">Estimated</th>
-                <th className="px-4 py-3 text-right font-normal max-sm:hidden">Total</th>
-              </tr>
-            </thead>
-            <tbody className="tnum divide-y divide-hairline">
-              {b.lines.map((l) => (
-                <tr key={l.category}>
-                  <td className="px-4 py-3 text-ink">{CATEGORY_LABEL[l.category]}</td>
-                  <td className="px-4 py-3 text-right text-body">{l.paid ? amount(l.paid, b.currency) : "—"}</td>
-                  <td className="px-4 py-3 text-right text-mute">{l.estimated ? `~${amount(l.estimated, b.currency)}` : "—"}</td>
-                  <td className="px-4 py-3 text-right text-ink max-sm:hidden">{amount(l.paid + l.estimated, b.currency)}</td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot className="tnum border-t border-hairline-strong">
-              <tr>
-                <td className="px-4 py-4 font-medium text-ink">All in</td>
-                <td className="px-4 py-4 text-right text-body">{amount(b.paid, b.currency)}</td>
-                <td className="px-4 py-4 text-right text-mute">~{amount(b.estimated, b.currency)}</td>
-                <td className="px-4 py-4 text-right text-[16px] font-medium text-ink max-sm:hidden">{amount(b.total, b.currency)}</td>
-              </tr>
-            </tfoot>
-          </table>
-          <p className="tnum border-t border-hairline px-4 py-3 text-[13px] text-mute">
-            <span className="sm:hidden">{amount(b.total, b.currency)} all in. </span>
-            {b.perPerson ? `About ${amount(b.perPerson, b.currency)} per person for ${trip.travelers} travellers.` : "Set how many are going in Edit to see a per-person figure."}
+        <div className="rounded-2xl bg-card p-5 sm:p-6">
+          <p className="text-[40px] font-semibold leading-none tracking-[-0.035em] text-ink">
+            <Tick value={b.total}>{amount(b.total, b.currency)}</Tick>
           </p>
+          <p className="mt-2 text-[14px] text-mute tnum">
+            {amount(b.paid, b.currency)} paid, about {amount(b.estimated, b.currency)} to come.{" "}
+            {b.perPerson ? `Around ${amount(b.perPerson, b.currency)} each for ${trip.travelers} travellers.` : "Set how many are going in Edit trip to see it per person."}
+          </p>
+          <ul className="mt-6 space-y-4">
+            {b.lines.map((l) => {
+              const total = l.paid + l.estimated;
+              return (
+                <li key={l.category}>
+                  <div className="flex items-baseline justify-between gap-4 text-[15px]">
+                    <span className="text-ink">{CATEGORY_LABEL[l.category]}</span>
+                    <span className="text-right tnum">
+                      <span className="mr-2.5 text-[13px] text-mute">{l.paid && l.estimated ? `${amount(l.paid, b.currency)} paid` : l.paid ? "Paid" : "Estimate"}</span>
+                      <span className="font-medium text-ink">{amount(total, b.currency)}</span>
+                    </span>
+                  </div>
+                  <div className="mt-2 h-1.5" aria-hidden>
+                    <div className="flex h-full gap-0.5 transition-[width] duration-(--spring-ms) ease-spring" style={{ width: `${Math.max(1.5, (total / most) * 100)}%` }}>
+                      {l.paid > 0 && <span className="h-full rounded-full bg-ink" style={{ flex: l.paid }} />}
+                      {l.estimated > 0 && <span className="h-full rounded-full bg-stone" style={{ flex: l.estimated }} />}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       )}
 
       <section aria-labelledby="extras-head" className="space-y-3">
         <div>
-          <h3 id="extras-head" className="text-[15px] font-medium text-ink">
+          <h3 id="extras-head" className="text-[17px] font-semibold tracking-[-0.015em] text-ink">
             Other costs
           </h3>
-          <p className="mt-1 text-[13px] text-mute">Things that aren&apos;t a booking. Tick paid once they are.</p>
+          <p className="mt-0.5 text-[14px] text-mute">Things that aren&apos;t a booking. Tick paid once they are.</p>
         </div>
         {trip.costs.length > 0 && (
-          <ul className="divide-y divide-hairline rounded-xl border border-hairline-strong bg-card">
+          <ul className="divide-y divide-hairline rounded-xl bg-card">
             {trip.costs.map((c) => (
-              <li key={c.id} className="group flex items-center gap-3 px-4 py-3">
-                <label className="-mx-2.5 inline-grid size-9 shrink-0 cursor-pointer place-items-center pointer-coarse:-mx-3.5 pointer-coarse:size-11">
-                  <input type="checkbox" checked={c.paid} onChange={(e) => patch(c, { paid: e.target.checked })} aria-label={`${c.label} paid`} className="size-4 cursor-pointer accent-[var(--accent)]" />
+              <li key={c.id} className="group flex items-center gap-3 px-5 py-3">
+                <label className="inline-grid shrink-0 cursor-pointer place-items-center pointer-coarse:-mx-2.5 pointer-coarse:size-11">
+                  <Checkbox checked={c.paid} onChange={() => patch(c, { paid: !c.paid })} label={`${c.label} paid`} />
                 </label>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[14px] text-ink">{c.label}</span>
-                  <span className="block text-[12px] text-ash">
+                  <span className="block truncate text-[15px] text-ink">{c.label}</span>
+                  <span className="block text-[13px] text-mute">
                     {CATEGORY_LABEL[c.category]}
                     {c.source === "ai" ? " · AI estimate" : c.source === "agent" ? " · added by an agent" : ""}
                   </span>
                 </span>
-                <span className={`tnum shrink-0 text-[14px] ${c.paid ? "text-body" : "text-mute"}`}>{c.paid ? "" : "~"}{amount(c.amount, c.currency)}</span>
-                <button type="button" onClick={() => remove(c)} aria-label={`Remove ${c.label}`} className="inline-flex size-9 pointer-coarse:size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-ash hover:text-danger">
-                  <Trash2 size={14} />
-                </button>
+                <span className={`tnum shrink-0 text-[15px] ${c.paid ? "text-body" : "text-mute"}`}>{c.paid ? "" : "~"}{amount(c.amount, c.currency)}</span>
+                <IconButton label={`Remove ${c.label}`} onClick={() => remove(c)} className="-mr-2 hover:text-danger">
+                  <Trash2 size={15} />
+                </IconButton>
               </li>
             ))}
           </ul>
@@ -169,23 +163,23 @@ export function BudgetTab({ trip, gen, onOpenItem, onCosts }: { trip: TripDetail
 
       {priced.length > 0 && (
         <section aria-labelledby="from-plan-head" className="space-y-3">
-          <h3 id="from-plan-head" className="text-[15px] font-medium text-ink">
+          <h3 id="from-plan-head" className="text-[17px] font-semibold tracking-[-0.015em] text-ink">
             From your plan
           </h3>
-          <ul className="divide-y divide-hairline rounded-xl border border-hairline-strong bg-card">
+          <ul className="divide-y divide-hairline rounded-xl bg-card">
             {priced.map((i) => {
               const paid = i.status === "booked" && i.details.price !== undefined;
               const value = paid ? i.details.price! : (i.details.estimate ?? i.details.price!);
               return (
                 <li key={i.id}>
-                  <button type="button" onClick={() => onOpenItem(i.id)} className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left hover:bg-hover">
+                  <button type="button" onClick={() => onOpenItem(i.id)} className="flex w-full cursor-pointer items-center gap-3 px-5 py-3 text-left hover:bg-hover">
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[14px] text-ink">{i.title}</span>
-                      <span className="block text-[12px] text-ash">
+                      <span className="block truncate text-[15px] text-ink">{i.title}</span>
+                      <span className="block text-[13px] text-mute">
                         {CATEGORY_LABEL[CATEGORY_OF[i.kind]]} · {paid ? "paid" : "estimate"}
                       </span>
                     </span>
-                    <span className={`tnum shrink-0 text-[14px] ${paid ? "text-body" : "text-mute"}`}>
+                    <span className={`tnum shrink-0 text-[15px] ${paid ? "text-body" : "text-mute"}`}>
                       {paid ? "" : "~"}
                       {amount(value, i.details.currency)}
                     </span>

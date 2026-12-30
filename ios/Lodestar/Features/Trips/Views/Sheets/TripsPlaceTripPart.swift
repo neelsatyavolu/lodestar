@@ -13,7 +13,10 @@ struct TripsPlaceTripPart: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            Text(statusLine).textStyle(.code).foregroundStyle(Color.bodyText)
+            HStack(spacing: Spacing.md) {
+                Text(statusLine).textStyle(.row).monospacedDigit().foregroundStyle(Color.ink)
+                if let code = item.confirmation { TripsCopyCode(code: code) }
+            }
             if model.busyItems.contains(item.id) { Spinner() }
             dayPicker
             if item.kind != .stay { timeRow }
@@ -32,14 +35,14 @@ struct TripsPlaceTripPart: View {
         }
     }
 
-    /// "Booked · 7:00 PM · ABC123".
+    /// "Booked · 7:00 PM".
     private var statusLine: String {
-        [TripsText.statusWord(item), TripsText.timeRange(item), item.confirmation].compactMap { $0 }.joined(separator: " · ")
+        [TripsText.statusWord(item), TripsText.timeRange(item)].compactMap { $0 }.joined(separator: "\u{00A0}· ")
     }
 
     private var dayPicker: some View {
         HStack {
-            Text("Day").textStyle(.bodySM).foregroundStyle(Color.bodyText)
+            Text("Day").textStyle(.body).foregroundStyle(Color.bodyText)
             Spacer()
             Menu {
                 ForEach(model.days, id: \.self) { day in
@@ -54,7 +57,7 @@ struct TripsPlaceTripPart: View {
 
     private var timeRow: some View {
         HStack {
-            Text("Time").textStyle(.bodySM).foregroundStyle(Color.bodyText)
+            Text("Time").textStyle(.body).foregroundStyle(Color.bodyText)
             Spacer()
             if let time = item.startTime {
                 DatePicker("Time", selection: Binding(
@@ -74,14 +77,15 @@ struct TripsPlaceTripPart: View {
 
     private var noteField: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text("Note").textStyle(.label).foregroundStyle(Color.charcoal)
-            TextField("What to order, how to get there…", text: $note, axis: .vertical)
+            FieldLabel("Note")
+            TextField("Note", text: $note, prompt: Text("What to order, how to get there…").foregroundStyle(Color.mute), axis: .vertical)
                 .lineLimit(2...6)
                 .focused($noteFocused)
-                .textStyle(.bodySM)
-                .padding(Spacing.md)
-                .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md))
-                .overlay(RoundedRectangle(cornerRadius: Radius.md).strokeBorder(noteFocused ? Color.accent : Color.hairlineHover, lineWidth: Sizes.hairline))
+                .font(TextStyle.bodyLG.font)
+                .foregroundStyle(Color.ink)
+                .tint(Color.accent)
+                .padding(14)
+                .well(isFocused: noteFocused)
             if noteFocused {
                 Button("Save note") { noteFocused = false }.buttonStyle(.lodestar(.link))
             }

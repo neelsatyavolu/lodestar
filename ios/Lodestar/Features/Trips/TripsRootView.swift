@@ -31,14 +31,19 @@ private struct TripsSignedOutView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.xl) {
-                HeroTitle(line1: "Trips", paragraph: TripsHomeView.heroParagraph)
+                HeroTitle(title: "Trips", paragraph: TripsHomeView.heroParagraph)
+                TripChart(items: [])
+                    .frame(height: 160)
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.card))
                 EmptyStateView(title: "Sign in to see your trips.",
                                message: "Your trips, checklists and fare alerts live with your account.",
                                actionTitle: "Sign in") { app.present(.signIn) }
             }
-            .padding(Spacing.gutter)
+            .padding(.horizontal, Spacing.gutter)
+            .padding(.top, Spacing.screenTop)
         }
         .canvasBackground()
+        .statusBarPlane()
     }
 }
 
@@ -69,10 +74,11 @@ struct TripsHomeScreen: View {
                             }
                         }
                     } else {
-                        ErrorStateView(message: "That trip doesn't exist.").padding(Spacing.gutter).canvasBackground()
+                        ErrorStateView(message: "That trip doesn't exist.").padding(Spacing.gutter).frame(maxHeight: .infinity, alignment: .top).canvasBackground().pageBar("Trips")
                     }
                 }
         }
+        .onChange(of: model.app.tabReselections) { if model.app.selectedTab == .trips { path = [] } }
         #if DEBUG
         .task { await openDebugTrip() }
         #endif

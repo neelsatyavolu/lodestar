@@ -12,7 +12,7 @@ struct StaysResultsView: View {
             if results.hotels.isEmpty {
                 EmptyStateView(title: StaysCopy.emptyTitle, message: StaysCopy.emptyMessage)
             } else {
-                Text(StaysCopy.priceNote).textStyle(.caption).foregroundStyle(Color.ash)
+                Text(StaysCopy.priceNote).textStyle(.caption).foregroundStyle(Color.mute)
                 LazyVStack(spacing: Spacing.md) {
                     ForEach(Array(results.hotels.enumerated()), id: \.element.key) { index, hotel in
                         StayCardView(
@@ -21,14 +21,14 @@ struct StaysResultsView: View {
                             saving: model.flexSavings[hotel.key],
                             onShift: { model.shift(to: $0) }
                         )
-                        .rise(delay: Double(min(index, 8)) * Motion.stagger)
+                        .rise(delay: Motion.cascade(index))
                     }
                 }
                 .id(results.id)
             }
             if let url = URL(string: results.url) {
                 Button(StaysCopy.seeMoreOnGoogle) { openURL(url) }
-                    .buttonStyle(.lodestar(.quiet, small: true))
+                    .buttonStyle(.lodestar(.ghost, fullWidth: true))
             }
         }
     }
@@ -36,16 +36,16 @@ struct StaysResultsView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             Text(StaysCopy.title(count: results.hotels.count, city: results.query.city))
-                .textStyle(.headingSM)
+                .textStyle(.section)
                 .foregroundStyle(Color.ink)
                 .accessibilityAddTraits(.isHeader)
             Text(StaysCopy.subtitle(results.query))
-                .textStyle(.bodySM)
+                .textStyle(.body)
                 .foregroundStyle(Color.mute)
             if let flex = model.flex, !results.hotels.isEmpty {
                 HStack(spacing: Spacing.sm) {
-                    if flex == .loading { Spinner(color: .ash, size: 11) }
-                    Text(StaysCopy.flexStatus(flex)).textStyle(.caption).foregroundStyle(Color.ash)
+                    if flex == .loading { Spinner(color: .mute, size: 12) }
+                    Text(StaysCopy.flexStatus(flex)).textStyle(.caption).foregroundStyle(Color.mute)
                 }
                 .padding(.top, Spacing.xxs)
                 .accessibilityElement(children: .combine)
@@ -65,28 +65,29 @@ struct StayCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             NavigationLink(value: route) {
-                HStack(alignment: .top, spacing: Spacing.md) {
-                    RemoteImage(source: hotel.image)
-                        .frame(width: 80, height: 64)
-                    StayFacts(hotel: hotel, amenityLines: 1)
-                    Spacer(minLength: 0)
-                    StayFromPrice(price: hotel.price)
+                HStack(alignment: .top, spacing: 14) {
+                    RemoteImage(source: hotel.image, cornerRadius: Radius.control)
+                        .frame(width: 92, height: 92)
+                    VStack(alignment: .leading, spacing: Spacing.sm) {
+                        StayFacts(hotel: hotel, amenityLines: 1)
+                        StayFromPrice(price: hotel.price)
+                    }
                 }
                 .padding(Spacing.md)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(RowPressStyle())
             .accessibilityHint("Shows every seller's price with taxes and fees")
             if let saving {
                 Button(StaysCopy.saving(saving)) { onShift(saving) }
                     .buttonStyle(.lodestar(.link, small: true))
                     .multilineTextAlignment(.leading)
                     .padding(.horizontal, Spacing.md)
-                    .padding(.bottom, Spacing.md)
+                    .padding(.bottom, Spacing.xs)
             }
         }
-        .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.lg))
-        .overlay(RoundedRectangle(cornerRadius: Radius.lg).strokeBorder(Color.hairlineStrong, lineWidth: Sizes.hairline))
+        .card(padding: 0)
     }
 }
 
@@ -98,16 +99,16 @@ struct StayFacts: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs + 2) {
-            Text(hotel.name).textStyle(.bodyMD).fontWeight(.medium).foregroundStyle(Color.ink)
+            Text(hotel.name).textStyle(.row).foregroundStyle(Color.ink)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: Spacing.md) { facts }
                 VStack(alignment: .leading, spacing: Spacing.xxs) { facts }
             }
-            .textStyle(.chip)
+            .textStyle(.caption)
             if let amenities = StaysCopy.amenities(hotel.amenities) {
                 Text(amenities)
                     .textStyle(.caption)
-                    .foregroundStyle(Color.ash)
+                    .foregroundStyle(Color.mute)
                     .lineLimit(amenityLines)
             }
         }
@@ -119,7 +120,7 @@ struct StayFacts: View {
                 Image(systemName: "star.fill").font(.system(size: 10)).foregroundStyle(Color.ink)
                 Text(StaysCopy.rating(rating)).foregroundStyle(Color.bodyText).monospacedDigit()
                 if let reviews = hotel.reviews {
-                    Text(StaysCopy.reviews(reviews)).foregroundStyle(Color.ash).monospacedDigit()
+                    Text(StaysCopy.reviews(reviews)).foregroundStyle(Color.mute).monospacedDigit()
                 }
             }
             .accessibilityElement(children: .ignore)
@@ -131,7 +132,7 @@ struct StayFacts: View {
         if let deal = hotel.dealPct {
             HStack(spacing: Spacing.xs + 2) {
                 StatusDot(tone: .ok, size: Sizes.statusDotInPill)
-                Text(StaysCopy.deal(deal)).foregroundStyle(Color.bodyText)
+                Text(StaysCopy.deal(deal)).foregroundStyle(Color.ok)
             }
             .accessibilityElement(children: .combine)
         }
@@ -144,20 +145,15 @@ struct StayFacts: View {
     }
 }
 
-/// "from / $189 / a night, before taxes", right aligned.
+/// "from $189 a night, before taxes".
 struct StayFromPrice: View {
     let price: Double
 
     var body: some View {
-        VStack(alignment: .trailing, spacing: 0) {
-            Text("from").textStyle(.hint).foregroundStyle(Color.ash)
-            Text(Money.usd(price)).textStyle(.headingSM).foregroundStyle(Color.ink).monospacedDigit()
-                .fixedSize()
-            Text("a night, before taxes").textStyle(.hint).foregroundStyle(Color.ash)
-                .multilineTextAlignment(.trailing)
-                .frame(maxWidth: 76, alignment: .trailing)
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.xs + 2) {
+            Text(Money.usd(price)).textStyle(.headline).foregroundStyle(Color.ink).monospacedDigit().fixedSize()
+            Text("a night, before taxes").textStyle(.caption).foregroundStyle(Color.mute)
         }
-        .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("From \(Money.usd(price)) a night, before taxes")
     }

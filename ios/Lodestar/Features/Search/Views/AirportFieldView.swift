@@ -13,85 +13,84 @@ struct AirportFieldView: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.xs + 2) {
-            Text(label).textStyle(.label).foregroundStyle(Color.charcoal)
-            inputRow
-            if focused, let suggestions = lookup?.suggestions, !suggestions.isEmpty, !text.isEmpty {
-                suggestionList(suggestions)
+        VStack(alignment: .leading, spacing: 0) {
+            FieldCell(label: label, isFocused: focused) { inputRow }
+                .onTapGesture { focused = true }
+                .anchorPreference(key: AirportFieldBounds.self, value: .bounds) { [$0] }
+            if let suggestions {
+                suggestionList(suggestions).transition(.unfold)
             }
         }
+        .clipped()
+        .motion(value: suggestions?.map(\.id))
         .onAppear { if lookup == nil { lookup = AirportLookup(api: app.api) } }
     }
 
+    private var suggestions: [AirportSuggestion]? {
+        guard focused, !text.isEmpty, let found = lookup?.suggestions, !found.isEmpty else { return nil }
+        return found
+    }
+
     private var inputRow: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: Spacing.xs + 2) {
-                ForEach(codes, id: \.self) { code in chip(code) }
-                if codes.count < SearchForm.maxCodesPerField {
-                    TextField(label, text: $text, prompt: Text(codes.isEmpty ? placeholder : "Add").foregroundStyle(Color.stone))
-                        .font(TextStyle.bodySM.font)
-                        .foregroundStyle(Color.ink)
-                        .textInputAutocapitalization(.words)
-                        .autocorrectionDisabled()
-                        .submitLabel(.done)
-                        .focused($focused)
-                        .frame(minWidth: 120)
-                        .onChange(of: text) { _, new in lookup?.update(text: new) }
-                        .onSubmit(addTyped)
-                }
+        FlowLayout(spacing: Spacing.sm, lineSpacing: Spacing.xs) {
+            ForEach(codes, id: \.self) { code in chip(code).transition(.scale(scale: 0.8).combined(with: .opacity)) }
+            if codes.count < SearchForm.maxCodesPerField {
+                TextField(label, text: $text, prompt: Text(codes.isEmpty ? placeholder : "Add another").foregroundStyle(Color.mute))
+                    .font(TextStyle.bodyLG.font)
+                    .foregroundStyle(Color.ink)
+                    .tint(Color.accent)
+                    .textInputAutocapitalization(.words)
+                    .autocorrectionDisabled()
+                    .submitLabel(.done)
+                    .focused($focused)
+                    .frame(minWidth: codes.isEmpty ? 180 : 110, minHeight: 30)
+                    .onChange(of: text) { _, new in lookup?.update(text: new) }
+                    .onSubmit(addTyped)
             }
-            .padding(.horizontal, Spacing.md)
         }
-        .frame(minHeight: Sizes.input)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md))
-        .overlay(
-            RoundedRectangle(cornerRadius: Radius.md)
-                .strokeBorder(focused ? Color.accent : Color.hairlineHover, lineWidth: Sizes.hairline)
-        )
-        .contentShape(Rectangle())
-        .onTapGesture { focused = true }
+        // Clear of the swap button on the field's edge.
+        .padding(.trailing, 44)
+        .motion(value: codes)
     }
 
     private func chip(_ code: String) -> some View {
-        HStack(spacing: Spacing.xs) {
-            Text(code).textStyle(.code).foregroundStyle(Color.ink)
+        HStack(spacing: Spacing.xxs) {
+            Text(code).textStyle(.row).fontWeight(.semibold).foregroundStyle(Color.ink)
             Button {
                 codes = codes.filter { $0 != code }
             } label: {
-                Image(systemName: "xmark").font(.system(size: 9, weight: .semibold)).foregroundStyle(Color.ash)
-                    .frame(width: 20, height: 20)
+                Image(systemName: "xmark").font(.system(size: 10, weight: .semibold)).foregroundStyle(Color.mute)
+                    .frame(width: 26, height: 30)
+                    .contentShape(Rectangle().inset(by: -7))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Remove \(code)")
         }
-        .padding(.leading, Spacing.sm)
-        .padding(.trailing, Spacing.xxs)
+        .padding(.leading, 10)
         .frame(minHeight: 30)
-        .background(Color.elevated, in: RoundedRectangle(cornerRadius: Radius.sm))
+        .background(Color.elevated, in: RoundedRectangle(cornerRadius: Radius.small))
     }
 
     private func suggestionList(_ suggestions: [AirportSuggestion]) -> some View {
         VStack(spacing: 0) {
             ForEach(suggestions) { s in
                 Button { add(s.code) } label: {
-                    HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
+                    HStack(spacing: Spacing.md) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(s.label).textStyle(.bodySM).foregroundStyle(Color.ink)
-                            Text(s.detail).textStyle(.caption).foregroundStyle(Color.ash).lineLimit(1)
+                            Text(s.label).textStyle(.row).foregroundStyle(Color.ink)
+                            Text(s.detail).textStyle(.caption).foregroundStyle(Color.mute).lineLimit(1)
                         }
                         Spacer(minLength: 0)
-                        Text(s.code).textStyle(.code).foregroundStyle(Color.mute)
+                        Text(s.code).textStyle(.row).fontWeight(.semibold).foregroundStyle(Color.mute)
                     }
-                    .padding(.horizontal, Spacing.md)
-                    .padding(.vertical, Spacing.sm + 2)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                if s.id != suggestions.last?.id { Hairline() }
+                .buttonStyle(RowPressStyle())
             }
         }
-        .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md))
-        .overlay(RoundedRectangle(cornerRadius: Radius.md).strokeBorder(Color.hairlineStrong, lineWidth: Sizes.hairline))
+        .padding(.vertical, Spacing.xs)
     }
 
     private func add(_ code: String) {
@@ -106,5 +105,14 @@ struct AirportFieldView: View {
         } else if let code = AirportLookup.typedCode(text) {
             add(code)
         }
+    }
+}
+
+/// Where the fields are, so the form can set its swap button between them.
+struct AirportFieldBounds: PreferenceKey {
+    static let defaultValue: [Anchor<CGRect>] = []
+
+    static func reduce(value: inout [Anchor<CGRect>], nextValue: () -> [Anchor<CGRect>]) {
+        value += nextValue()
     }
 }

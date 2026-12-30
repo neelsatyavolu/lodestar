@@ -23,7 +23,7 @@ enum LoadState<Value: Sendable>: Sendable {
     }
 }
 
-/// Centered title, explanation and an optional action ("No bookings yet").
+/// What goes here, and how to start: title, explanation and an optional action ("No bookings yet").
 struct EmptyStateView: View {
     let title: String
     var message: String?
@@ -31,18 +31,18 @@ struct EmptyStateView: View {
     var action: (() -> Void)?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.md) {
-            Text(title).font(.geist(.serif, size: 20, relativeTo: .title3)).foregroundStyle(Color.bodyText)
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            Text(title).textStyle(.headline).foregroundStyle(Color.ink)
                 .accessibilityAddTraits(.isHeader)
             if let message {
-                Text(message).textStyle(.bodySM).foregroundStyle(Color.mute)
+                Text(message).textStyle(.body).foregroundStyle(Color.mute)
             }
             if let actionTitle, let action {
                 Button(actionTitle, action: action).buttonStyle(.lodestar(.ghost, small: true))
                     .padding(.top, Spacing.xs)
             }
         }
-        .card(padding: Spacing.xl)
+        .card(padding: Spacing.lg + Spacing.xs)
     }
 }
 
@@ -63,20 +63,11 @@ struct ErrorStateView: View {
     }
 }
 
-/// Spinner plus a line of text ("Checking sellers", "Reading every seller's price…").
+/// Something is loading: the star on its line, with what it is doing.
 struct LoadingStateView: View {
-    var message: String?
+    var message = "Loading…"
 
-    var body: some View {
-        HStack(spacing: Spacing.sm) {
-            Spinner()
-            if let message {
-                Text(message).textStyle(.bodySM).foregroundStyle(Color.mute)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
+    var body: some View { BearingProgress(label: message) }
 }
 
 /// A stack of breathing skeleton cards while the first result loads.
@@ -97,7 +88,7 @@ struct InlineError: View {
 
     var body: some View {
         Text(message)
-            .textStyle(.chip)
+            .textStyle(.body)
             .foregroundStyle(Color.danger)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityLabel("Error: \(message)")
@@ -110,7 +101,7 @@ struct InlineNotice: View {
 
     var body: some View {
         Text(message)
-            .textStyle(.chip)
+            .textStyle(.body)
             .foregroundStyle(Color.bodyText)
             .frame(maxWidth: .infinity, alignment: .leading)
     }

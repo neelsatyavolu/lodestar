@@ -56,13 +56,11 @@ targets:
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         UIAppFonts:
-          - Geist-Regular.ttf
-          - Geist-Medium.ttf
-          - Geist-SemiBold.ttf
+          - Figtree-Regular.ttf
+          - Figtree-Medium.ttf
+          - Figtree-SemiBold.ttf
           - GeistMono-Regular.ttf
           - GeistMono-Medium.ttf
-          - Newsreader-Regular.ttf
-          - Newsreader-Medium.ttf
         # The base URL can point at a dev server on localhost (see ARCHITECTURE.md).
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true

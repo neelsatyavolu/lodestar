@@ -43,23 +43,24 @@ private struct TripsToBookCard: View {
         let deadline = TripsText.deadline(item.details.bookBy, today: today)
         VStack(alignment: .leading, spacing: Spacing.sm) {
             HStack(alignment: .firstTextBaseline) {
-                Text(item.title).textStyle(.bodyMD).foregroundStyle(Color.ink)
-                Spacer()
+                Text(item.title).textStyle(.headline).foregroundStyle(Color.ink)
+                Spacer(minLength: 0)
                 IconButton(systemName: "xmark", accessibilityLabel: "Doesn't need booking") {
                     Task { await model.patchItem(item.id, TripsRequests.doesNotNeedBooking) }
                 }
-                .frame(width: 32, height: 32)
+                .padding(.trailing, -Spacing.sm)
+                .padding(.vertical, -Spacing.sm)
             }
-            Text(whenLine).textStyle(.caption).foregroundStyle(Color.mute)
+            Text(whenLine).textStyle(.body).foregroundStyle(Color.mute)
             HStack(spacing: Spacing.sm) {
                 if let tone = deadline?.tone { StatusDot(tone: tone == .danger ? .danger : .warn) }
-                Text(deadline?.text ?? "No deadline").textStyle(.caption).foregroundStyle(Color.bodyText)
+                Text(deadline?.text ?? "No deadline").textStyle(.body).foregroundStyle(Color.bodyText)
                 if let estimate = item.details.estimate {
-                    Text("· about \(Money.amount(estimate, currency: item.details.currencyCode))").textStyle(.caption).foregroundStyle(Color.mute)
+                    Text("· about \(Money.amount(estimate, currency: item.details.currencyCode))").textStyle(.body).foregroundStyle(Color.mute)
                 }
             }
             if let text = item.details.note ?? item.details.why {
-                Text(text).textStyle(.bodySM).foregroundStyle(Color.bodyText)
+                Text(text).textStyle(.body).foregroundStyle(Color.bodyText)
             }
             TripsOptionalDateField(label: "Book by", date: bookByBinding, placeholder: "Set a date", fallback: max(today, item.startDate.adding(days: -7)))
             actions
@@ -70,7 +71,7 @@ private struct TripsToBookCard: View {
 
     private var whenLine: String {
         [DateText.short(item.startDate), TripsText.timeRange(item), item.details.address ?? item.place]
-            .compactMap { $0 }.joined(separator: " · ")
+            .compactMap { $0 }.joined(separator: "\u{00A0}· ")
     }
 
     private var actions: some View {
@@ -112,7 +113,7 @@ struct TripBookingsTab: View {
                     VStack(spacing: 0) {
                         ForEach(group.items) { item in
                             row(item)
-                            if item.id != group.items.last?.id { Hairline() }
+                            if item.id != group.items.last?.id { Hairline().padding(.leading, Sizes.cardPadding) }
                         }
                     }
                     .card(padding: 0)
@@ -124,29 +125,26 @@ struct TripBookingsTab: View {
     private func row(_ item: TripItem) -> some View {
         let cancelled = item.status == .cancelled
         let sub = [TripsText.bookingWhen(item), item.details.provider ?? item.details.airline, cancelled ? "Cancelled" : nil]
-            .compactMap { $0 }.joined(separator: " · ")
+            .compactMap { $0 }.joined(separator: "\u{00A0}· ")
         return HStack(alignment: .top, spacing: Spacing.md) {
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(item.title).textStyle(.bodySM).foregroundStyle(cancelled ? Color.ash : Color.ink).strikethrough(cancelled)
+                Text(item.title).textStyle(.row).foregroundStyle(cancelled ? Color.mute : Color.ink).strikethrough(cancelled)
                 Text(sub).textStyle(.caption).foregroundStyle(Color.mute)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: Spacing.xs) {
                 if let price = item.details.price {
-                    Text(Money.amount(price, currency: item.details.currencyCode)).textStyle(.bodySM).monospacedDigit().foregroundStyle(Color.ink)
+                    Text(Money.amount(price, currency: item.details.currencyCode)).textStyle(.row).monospacedDigit().foregroundStyle(Color.ink)
                 }
                 if let code = item.confirmation {
-                    Button { UIPasteboard.general.string = code } label: {
-                        Label(code, systemImage: "doc.on.doc").textStyle(.codeSmall)
-                    }
-                    .buttonStyle(.lodestar(.ghost, small: true))
-                    .accessibilityLabel("Copy confirmation \(code)")
+                    TripsCopyCode(code: code)
                 } else {
-                    Text("No number").textStyle(.hint).foregroundStyle(Color.ash)
+                    Text("No number").textStyle(.caption).foregroundStyle(Color.mute)
                 }
             }
         }
-        .padding(Spacing.lg)
+        .padding(.horizontal, Sizes.cardPadding)
+        .padding(.vertical, 14)
         .contentShape(Rectangle())
         .onTapGesture { present(.place(item.id)) }
     }

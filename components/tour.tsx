@@ -9,6 +9,7 @@ import { Button } from "./ui";
 export type TourStep = { target: string; title: string; body: string; before?: () => void };
 
 const CARD_WIDTH = 320;
+const CARD_HEIGHT = 210;
 const GUTTER = 16;
 const GAP = 12;
 const PAD = 6;
@@ -74,7 +75,9 @@ export function Tour({ steps, onDone }: { steps: TourStep[]; onDone: () => void 
   const cardWidth = Math.min(CARD_WIDTH, window.innerWidth - GUTTER * 2);
   // A hidden element (e.g. on a phone) gets the card alone, near the top.
   const left = found ? Math.min(Math.max(rect.left + rect.width / 2 - cardWidth / 2, GUTTER), window.innerWidth - cardWidth - GUTTER) : (window.innerWidth - cardWidth) / 2;
-  const top = found ? rect.bottom + PAD + GAP : 80;
+  // Below the element, or above it when it sits low (the tab bar on a phone).
+  const above = found && rect.bottom > window.innerHeight * 0.6;
+  const top = found ? (above ? rect.top - PAD - GAP - CARD_HEIGHT : rect.bottom + PAD + GAP) : 80;
 
   return (
     <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label="Quick tour">
@@ -82,24 +85,24 @@ export function Tour({ steps, onDone }: { steps: TourStep[]; onDone: () => void 
       {found ? (
         <div
           aria-hidden
-          className="pointer-events-none fixed rounded-lg border-2 border-accent transition-all duration-200"
-          style={{ top: rect.top - PAD, left: rect.left - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2, boxShadow: "0 0 0 9999px rgba(0,0,0,0.6)" }}
+          className="pointer-events-none fixed rounded-xl outline-2 outline-accent transition-[top,left,width,height] duration-(--spring-ms) ease-spring"
+          style={{ top: rect.top - PAD, left: rect.left - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2, boxShadow: "0 0 0 9999px var(--scrim)" }}
         />
       ) : (
-        <div aria-hidden className="pointer-events-none fixed inset-0 bg-black/60" />
+        <div aria-hidden className="pointer-events-none fixed inset-0 bg-scrim" />
       )}
-      <div className="fixed rounded-lg border border-hairline-strong bg-card p-4" style={{ top, left, width: cardWidth }}>
-        <p className="text-xs text-ash tnum">
+      <div className="fixed rounded-xl bg-card p-5 shadow-float transition-[top,left] duration-(--spring-ms) ease-spring" style={{ top, left, width: cardWidth }}>
+        <p className="text-[13px] text-mute tnum">
           {index + 1} of {shown.length}
         </p>
-        <h2 className="mt-1 text-[15px] font-medium text-ink">{step.title}</h2>
-        <p className="mt-2 text-[13px] leading-relaxed text-body">{step.body}</p>
-        <div className="mt-4 flex items-center gap-2">
-          <button type="button" onClick={onDone} className="mr-auto cursor-pointer text-xs text-mute hover:text-ink">
+        <h2 className="mt-1 text-[18px] font-semibold tracking-[-0.015em] text-ink">{step.title}</h2>
+        <p className="mt-1.5 text-[14px] leading-relaxed text-body">{step.body}</p>
+        <div className="mt-5 flex items-center gap-2">
+          <button type="button" onClick={onDone} className="mr-auto cursor-pointer text-[13px] text-mute hover:text-ink">
             Skip tour
           </button>
           {index > 0 && (
-            <Button size="sm" variant="ghost" onClick={() => setIndex(index - 1)}>
+            <Button size="sm" onClick={() => setIndex(index - 1)}>
               Back
             </Button>
           )}

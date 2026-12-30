@@ -4,7 +4,8 @@ import { api, post } from "@/lib/client";
 import { isPacking, PACK } from "@/lib/journeys/plan";
 import type { Task, TripDetail } from "@/lib/journeys/types";
 import { inputClass } from "../dialog";
-import { Button } from "../ui";
+import { Button, IconButton } from "../ui";
+import { Tick } from "./tick";
 import { AiButton, AiStatus, EmptyState, TabHead, type Generator } from "./ai-draft";
 import { deadline, errorText, shortDate } from "./shared";
 
@@ -63,11 +64,11 @@ function AddTask({ journeyId, sections, onAdded }: { journeyId: string; sections
             </datalist>
           </>
         )}
-        <Button type="submit" variant="ghost" disabled={busy || !title.trim()} className="max-sm:!h-12 sm:!h-auto">
+        <Button type="submit" disabled={busy || !title.trim()} className="max-sm:!h-12 sm:!h-auto">
           <Plus size={14} /> Add
         </Button>
       </div>
-      {error && <p className="text-[12px] text-danger">{error}</p>}
+      {error && <p className="text-[13px] text-danger">{error}</p>}
     </form>
   );
 }
@@ -97,27 +98,27 @@ function useTaskActions(onTasks: OnTasks) {
 
 function Progress({ done, total }: { done: number; total: number }) {
   return (
-    <div className="h-1 overflow-hidden rounded-full bg-elevated" aria-hidden>
-      <div className="h-full rounded-full bg-accent transition-[width] duration-300 ease-[var(--ease)]" style={{ width: `${(done / total) * 100}%` }} />
+    <div className="h-1.5 overflow-hidden rounded-full bg-elevated" aria-hidden>
+      <div className="size-full origin-left rounded-full bg-accent transition-[scale] duration-(--spring-ms) ease-spring" style={{ scale: `${done / total} 1` }} />
     </div>
   );
 }
 
 function TaskRows({ tasks, onToggle, onRemove }: { tasks: Task[]; onToggle: (t: Task) => void; onRemove: (t: Task) => void }) {
   return (
-    <ul className="mt-2 divide-y divide-hairline rounded-xl border border-hairline-strong bg-card">
+    <ul className="mt-2 divide-y divide-hairline rounded-xl bg-card">
       {tasks.map((t) => {
         const due = !t.done ? deadline(t.due ?? undefined) : null;
         return (
-          <li key={t.id} className="group flex items-center gap-3 px-4">
+          <li key={t.id} className="group flex items-center gap-3 px-5">
             <label className="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-3 py-3">
-              <input type="checkbox" checked={t.done} onChange={() => onToggle(t)} className="size-4 shrink-0 cursor-pointer accent-[var(--accent)]" />
-              <span className={`min-w-0 flex-1 text-[14px] transition-colors duration-150 ${t.done ? "text-ash line-through" : "text-ink"}`}>{t.title}</span>
-              {t.due && <span className={`tnum shrink-0 text-[12px] ${due?.tone === "danger" ? "text-danger" : due?.tone === "warn" ? "text-warn" : "text-ash"}`}>by {shortDate(t.due)}</span>}
+              <Tick checked={t.done} onChange={() => onToggle(t)} />
+              <span className={`min-w-0 flex-1 text-[15px] transition-colors duration-150 ${t.done ? "text-mute line-through" : "text-ink"}`}>{t.title}</span>
+              {t.due && <span className={`tnum shrink-0 text-[13px] ${due?.tone === "danger" ? "text-danger" : due?.tone === "warn" ? "text-warn" : "text-mute"}`}>by {shortDate(t.due)}</span>}
             </label>
-            <button type="button" onClick={() => onRemove(t)} aria-label={`Remove ${t.title}`} className="inline-flex size-9 pointer-coarse:size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-ash hover:text-danger">
-              <Trash2 size={14} />
-            </button>
+            <IconButton label={`Remove ${t.title}`} onClick={() => onRemove(t)} className="-mr-2 hover:text-danger">
+              <Trash2 size={15} />
+            </IconButton>
           </li>
         );
       })}
@@ -146,7 +147,7 @@ export function ChecklistTab({ trip, gen, onTasks }: { trip: TripDetail; gen: Ge
       )}
       {sections.map((s) => (
         <section key={s} aria-label={s}>
-          <h3 className="text-[13px] font-medium text-charcoal">{s}</h3>
+          <h3 className="px-1 text-[15px] font-semibold text-ink">{s}</h3>
           <TaskRows tasks={tasks.filter((t) => t.section === s)} onToggle={toggle} onRemove={remove} />
         </section>
       ))}

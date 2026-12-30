@@ -12,64 +12,68 @@ struct TripBudgetTab: View {
 
     var body: some View {
         let b = model.budget
-        VStack(alignment: .leading, spacing: Spacing.lg) {
-            SectionHeader(title: "Budget", detail: subtitle(b))
+        VStack(alignment: .leading, spacing: Spacing.xxl) {
             if b.total == 0 {
-                EmptyStateView(title: "No costs yet",
-                               message: "Prices from your bookings add up here on their own. Your AI can estimate the rest: meals, activities, gas, fees.")
-                aiButton(PlanPart.budget.draftAction)
+                VStack(alignment: .leading, spacing: Spacing.md) {
+                    SectionHeader(title: "Budget", detail: otherCurrencies(b))
+                    EmptyStateView(title: "No costs yet",
+                                   message: "Prices from your bookings add up here on their own. Your AI can estimate the rest: meals, activities, gas, fees.")
+                    aiButton(PlanPart.budget.draftAction)
+                }
             } else {
-                table(b)
-                Text(perPersonLine(b)).textStyle(.caption).foregroundStyle(Color.mute)
-                aiButton("Re-estimate")
+                VStack(alignment: .leading, spacing: Spacing.md) {
+                    TripsSectionHead(title: "Budget", detail: otherCurrencies(b)) { aiButton("Re-estimate").fixedSize() }
+                    totals(b)
+                }
             }
             otherCosts(b)
             fromPlan
         }
     }
 
-    private func subtitle(_ b: TripsBudget) -> String {
-        guard !b.otherCurrencies.isEmpty else { return "In \(b.currency)." }
-        return "In \(b.currency). Costs in \(b.otherCurrencies.joined(separator: ", ")) aren't counted."
+    private func otherCurrencies(_ b: TripsBudget) -> String? {
+        b.otherCurrencies.isEmpty ? nil : "Amounts in \(b.otherCurrencies.joined(separator: ", ")) aren't counted."
     }
 
     private func perPersonLine(_ b: TripsBudget) -> String {
         if let each = b.perPerson, let n = model.journey.travelers {
-            return "About \(Money.amount(each, currency: b.currency)) per person for \(n) travellers."
+            return "Around \(Money.amount(each, currency: b.currency)) each for \(n) travellers."
         }
-        return "Set how many are going in Edit to see a per-person figure."
+        return "Set how many are going in Edit trip to see it per person."
     }
 
-    private func table(_ b: TripsBudget) -> some View {
-        Grid(alignment: .leading, horizontalSpacing: Spacing.md, verticalSpacing: Spacing.sm) {
-            GridRow {
-                Text("Category"); Text("Paid"); Text("Estimated"); Text("Total")
+    /// The total, then each category as a bar: what's paid in ink, what's still an estimate in grey.
+    private func totals(_ b: TripsBudget) -> some View {
+        let most = max(1, b.lines.map(\.total).max() ?? 1)
+        return VStack(alignment: .leading, spacing: Spacing.xl) {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Text(Money.amount(b.total, currency: b.currency))
+                    .textStyle(.hero).monospacedDigit().foregroundStyle(Color.ink)
+                    .rolls(b.total)
+                Text("\(Money.amount(b.paid, currency: b.currency)) paid, about \(Money.amount(b.estimated, currency: b.currency)) to come. \(perPersonLine(b))")
+                    .textStyle(.body).monospacedDigit().foregroundStyle(Color.mute)
             }
-            .textStyle(.label).foregroundStyle(Color.ash)
             ForEach(b.lines) { line in
-                GridRow {
-                    Text(line.category.label).foregroundStyle(Color.ink)
-                    money(line.paid, b.currency, estimate: false)
-                    money(line.estimated, b.currency, estimate: true)
-                    Text(Money.amount(line.total, currency: b.currency)).foregroundStyle(Color.ink)
+                VStack(alignment: .leading, spacing: Spacing.sm) {
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+                        Text(line.category.label).textStyle(.body).foregroundStyle(Color.ink)
+                        Spacer(minLength: Spacing.sm)
+                        Text(split(line, b.currency)).textStyle(.caption).foregroundStyle(Color.mute)
+                        Text(Money.amount(line.total, currency: b.currency)).textStyle(.row).foregroundStyle(Color.ink)
+                    }
+                    .monospacedDigit()
+                    TripsBudgetBar(paid: line.paid, estimated: line.estimated, most: most)
                 }
-                .textStyle(.caption)
+                .accessibilityElement(children: .combine)
             }
-            Divider().gridCellUnsizedAxes(.horizontal)
-            GridRow {
-                Text("All in").foregroundStyle(Color.ink)
-                money(b.paid, b.currency, estimate: false)
-                money(b.estimated, b.currency, estimate: true)
-                Text(Money.amount(b.total, currency: b.currency)).foregroundStyle(Color.ink)
-            }
-            .textStyle(.bodySM)
         }
-        .monospacedDigit()
         .card()
+        .motion(value: b.total)
     }
 
-    private func money(_ value: Double, _ currency: String, estimate: Bool) -> some View {
-        Text(value == 0 ? "—" : (estimate ? "~" : "") + Money.amount(value, currency: currency)).foregroundStyle(Color.bodyText)
+    private func split(_ line: TripsBudgetLine, _ currency: String) -> String {
+        if line.paid > 0 && line.estimated > 0 { return "\(Money.amount(line.paid, currency: currency)) paid" }
+        return line.paid > 0 ? "Paid" : "Estimate"
     }
 
     private func aiButton(_ title: String) -> some View {
@@ -80,66 +84,70 @@ struct TripBudgetTab: View {
 
     private func otherCosts(_ b: TripsBudget) -> some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            SectionHeader(title: "Other costs")
-            ForEach(model.trip.costs) { cost in
-                HStack(spacing: Spacing.sm) {
-                    TripsCheckbox(isOn: cost.paid, label: "Paid: \(cost.label)") { Task { await model.setPaid(cost, !cost.paid) } }
-                    VStack(alignment: .leading, spacing: Spacing.xxs) {
-                        Text(cost.label).textStyle(.bodySM).foregroundStyle(Color.ink)
-                        Text(Self.costSource(cost)).textStyle(.caption).foregroundStyle(Color.mute)
+            SectionHeader(title: "Other costs", detail: "Things that aren't a booking. Tick paid once they are.")
+            if !model.trip.costs.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(model.trip.costs) { cost in
+                        costRow(cost)
+                        if cost.id != model.trip.costs.last?.id { Hairline().padding(.leading, 54) }
                     }
-                    Spacer()
-                    Text((cost.paid ? "" : "~") + Money.amount(cost.amount, currency: cost.currency))
-                        .textStyle(.bodySM).monospacedDigit().foregroundStyle(Color.ink)
-                    IconButton(systemName: "trash", accessibilityLabel: "Delete \(cost.label)") { Task { await model.deleteCost(cost.id) } }
-                        .frame(width: 32, height: 32)
                 }
+                .card(padding: 0)
+                .motion(value: model.trip.costs.map(\.id))
             }
-            addForm
+            addForm(currency: b.currency)
         }
     }
 
-    private var addForm: some View {
-        VStack(alignment: .leading, spacing: Spacing.sm) {
+    private func costRow(_ cost: TripCost) -> some View {
+        HStack(spacing: Spacing.xs) {
+            TripsCheckbox(isOn: cost.paid, label: "Paid: \(cost.label)") { Task { await model.setPaid(cost, !cost.paid) } }
+            TripsAmountRow(title: cost.label, detail: Self.costSource(cost),
+                           amount: Money.amount(cost.amount, currency: cost.currency), isPaid: cost.paid)
+            IconButton(systemName: "trash", accessibilityLabel: "Delete \(cost.label)") { Task { await model.deleteCost(cost.id) } }
+        }
+        .padding(.horizontal, Spacing.xs)
+        .padding(.vertical, Spacing.xs)
+    }
+
+    private func addForm(currency: String) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.md) {
             LodestarField(label: "Add a cost", text: $label, placeholder: "Gas, tips, resort fee")
-            HStack(spacing: Spacing.sm) {
-                Picker("Category", selection: $category) {
-                    ForEach(CostCategory.knownCases, id: \.self) { Text($0.label).tag($0) }
-                }
-                .tint(Color.ink)
-                LodestarField(label: "", text: $amount, placeholder: "Amount", keyboard: .decimalPad)
-                Button("Add") {
-                    adding = true
-                    Task {
-                        formError = await model.addCost(label: label, amount: amount, category: category)
-                        if formError == nil { label = ""; amount = "" }
-                        adding = false
-                    }
-                }
-                .buttonStyle(.lodestar(.ghost, small: true, isLoading: adding))
-                .disabled(adding)
+            HStack(alignment: .bottom, spacing: Spacing.sm) {
+                MenuField(label: "Category", selection: $category, options: CostCategory.knownCases) { $0.label }
+                LodestarField(label: "Amount (\(currency))", text: $amount, placeholder: "0", keyboard: .decimalPad)
             }
             if let formError { InlineError(message: formError) }
+            Button("Add cost") {
+                adding = true
+                Task {
+                    formError = await model.addCost(label: label, amount: amount, category: category)
+                    if formError == nil { label = ""; amount = "" }
+                    adding = false
+                }
+            }
+            .buttonStyle(.lodestar(.ghost, fullWidth: true, isLoading: adding))
+            .disabled(adding)
         }
+        .card()
     }
 
     @ViewBuilder private var fromPlan: some View {
         let priced = model.trip.items.compactMap { item in TripsBudget.entry(for: item).map { (item, $0) } }
         if !priced.isEmpty {
-            VStack(alignment: .leading, spacing: Spacing.sm) {
+            VStack(alignment: .leading, spacing: Spacing.md) {
                 SectionHeader(title: "From your plan")
-                ForEach(priced, id: \.0.id) { item, entry in
-                    HStack {
-                        VStack(alignment: .leading, spacing: Spacing.xxs) {
-                            Text(item.title).textStyle(.bodySM).foregroundStyle(Color.ink)
-                            Text("\(TripsBudget.category(of: item.kind).label) · \(entry.paid ? "paid" : "estimate")")
-                                .textStyle(.caption).foregroundStyle(Color.mute)
-                        }
-                        Spacer()
-                        Text((entry.paid ? "" : "~") + Money.amount(entry.amount, currency: item.details.currencyCode))
-                            .textStyle(.bodySM).monospacedDigit().foregroundStyle(Color.bodyText)
+                VStack(spacing: 0) {
+                    ForEach(priced, id: \.0.id) { item, entry in
+                        TripsAmountRow(title: item.title,
+                                       detail: "\(TripsBudget.category(of: item.kind).label) · \(entry.paid ? "paid" : "estimate")",
+                                       amount: Money.amount(entry.amount, currency: item.details.currencyCode), isPaid: entry.paid)
+                            .padding(.horizontal, Sizes.cardPadding)
+                            .padding(.vertical, Spacing.md)
+                        if item.id != priced.last?.0.id { Hairline().padding(.leading, Sizes.cardPadding) }
                     }
                 }
+                .card(padding: 0)
             }
         }
     }
@@ -152,5 +160,44 @@ struct TripBudgetTab: View {
         case .agent: return "\(label) · added by an agent"
         default: return label
         }
+    }
+}
+
+/// One category's bar, as wide as its share of the largest.
+private struct TripsBudgetBar: View {
+    let paid: Double
+    let estimated: Double
+    let most: Double
+
+    var body: some View {
+        GeometryReader { proxy in
+            let unit = proxy.size.width / most
+            HStack(spacing: 2) {
+                if paid > 0 { Capsule().fill(Color.ink).frame(width: max(4, paid * unit)) }
+                if estimated > 0 { Capsule().fill(Color.stone).frame(width: max(4, estimated * unit - (paid > 0 ? 2 : 0))) }
+            }
+        }
+        .frame(height: 6)
+        .accessibilityHidden(true)
+    }
+}
+
+/// A cost: what it is, where it comes from, and how much ("~" while it's an estimate).
+private struct TripsAmountRow: View {
+    let title: String
+    let detail: String
+    let amount: String
+    let isPaid: Bool
+
+    var body: some View {
+        HStack(spacing: Spacing.md) {
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(title).textStyle(.row).foregroundStyle(Color.ink)
+                Text(detail).textStyle(.caption).foregroundStyle(Color.mute)
+            }
+            Spacer(minLength: 0)
+            Text((isPaid ? "" : "~") + amount).textStyle(.row).monospacedDigit().foregroundStyle(isPaid ? Color.ink : Color.mute)
+        }
+        .accessibilityElement(children: .combine)
     }
 }

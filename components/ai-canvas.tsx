@@ -1,4 +1,4 @@
-import { ArrowUp, Bookmark, Check, CircleAlert, LoaderCircle } from "lucide-react";
+import { ArrowUp, ArrowUpLeft, Bookmark, Check, CircleAlert, LoaderCircle } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Canvas, Plan, TripDefaults } from "@/lib/ai/canvas";
 import { ApiError, post, readNdjson } from "@/lib/client";
@@ -10,7 +10,9 @@ import { AirportField } from "./airport-field";
 import { PROVIDER_NAME, type Provider } from "./connect-ai";
 import { ItineraryCard, type SellerCheck } from "./itinerary-card";
 import type { Fare } from "./sellers-panel";
-import { Button, Pill } from "./ui";
+import { BearingProgress } from "./bearing";
+import { useCascade } from "./motion";
+import { Button, Chip, Pill, Segmented, Select } from "./ui";
 
 type SearchState = { state: "waiting" | "running" | "done" | "error"; count?: number; cheapest?: number | null; error?: string };
 export type Board = {
@@ -192,7 +194,7 @@ export function AiCanvas({
       {turns.map((t, i) => {
         const latest = i === turns.length - 1;
         return (
-          <div key={i} id={`turn-${i}`} className={`scroll-mt-24 ${i > 0 ? "border-t border-hairline pt-8" : ""}`}>
+          <div key={i} id={`turn-${i}`} className={`scroll-mt-24 ${i > 0 ? "pt-10" : ""}`}>
             <BoardView
               board={t}
               latest={latest}
@@ -213,7 +215,7 @@ export function AiCanvas({
           run(prompt);
         }}
         data-tour="plan-box"
-        className="rounded-xl border border-hairline-strong bg-card has-[textarea:focus]:border-accent"
+        className={`rounded-2xl bg-card outline-2 -outline-offset-2 outline-transparent transition-[outline-color] duration-150 has-[textarea:focus]:outline-accent ${started ? "sticky bottom-4 z-20 shadow-float max-sm:bottom-20" : ""}`}
       >
         <textarea
           value={prompt}
@@ -227,30 +229,17 @@ export function AiCanvas({
           rows={started ? 2 : 3}
           maxLength={1200}
           placeholder={started ? "Reply, or change the trip." : "Describe the trip. Where, roughly when, and what matters to you."}
-          className="block w-full resize-none bg-transparent px-4 pt-4 text-[16px] leading-relaxed text-ink outline-none placeholder:text-mute focus-visible:outline-none!"
+          className="block w-full resize-none bg-transparent px-5 pt-5 text-[17px] leading-relaxed text-ink outline-none placeholder:text-mute focus-visible:outline-none!"
           aria-label={started ? "Reply" : "Describe your trip"}
         />
-        <div className="flex flex-wrap items-center gap-2 px-3 pb-3">
+        <div className="flex flex-wrap items-center gap-2 px-3 pb-3 pt-1">
           {connectedList.length > 1 && (
-            <div className="inline-flex rounded-md border border-hairline-strong p-1 pointer-coarse:p-0">
-              {connectedList.map((p) => (
-                <button key={p} type="button" onClick={() => setActive(p)} className={`h-7 cursor-pointer rounded-sm px-3 pointer-coarse:h-11 text-[13px] ${use === p ? "bg-elevated text-ink" : "text-mute"}`}>
-                  {PROVIDER_NAME[p]}
-                </button>
-              ))}
-            </div>
+            <Segmented label="AI account" value={use ?? connectedList[0]} onChange={setActive} options={connectedList.map((p) => [p, PROVIDER_NAME[p]])} />
           )}
           {use && models.length > 0 && (
-            <select value={model} onChange={(e) => setModel(e.target.value)} aria-label="Model" className="h-8 pointer-coarse:h-11 cursor-pointer rounded-md border border-hairline-strong bg-card px-2 text-[13px] text-ink outline-none">
-              <option value="">Default model</option>
-              {models.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
+            <Select look="pill" label="Model" value={model} onChange={setModel} options={[["", "Default model"], ...models.map((m): [string, string] => [m.id, m.label])]} />
           )}
-          {context && !started && <span className="text-xs text-ash">Uses your search form as a starting point</span>}
+          {context && !started && <span className="px-2 text-[13px] text-mute">Uses your search form as a starting point</span>}
           <div className="ml-auto flex items-center gap-2">
             {started && (
               <Button type="button" variant="ghost" onClick={newTrip}>
@@ -272,17 +261,18 @@ export function AiCanvas({
       </form>
 
       {!started && (
-        <div className="grid gap-2 sm:grid-cols-2">
-          {EXAMPLES.map((ex) => (
-            <button
-              key={ex}
-              type="button"
-              onClick={() => (use ? run(ex, []) : setPrompt(ex))}
-              className="cursor-pointer rounded-lg border border-hairline bg-card p-4 text-left text-[13px] leading-relaxed text-mute hover:border-hairline-strong hover:text-body"
-            >
-              {ex}
-            </button>
-          ))}
+        <div>
+          <h2 className="mb-2 px-1 text-[14px] text-mute">Or start from one of these</h2>
+          <ul className="-mx-3">
+            {EXAMPLES.map((ex) => (
+              <li key={ex}>
+                <button type="button" onClick={() => (use ? run(ex, []) : setPrompt(ex))} className="group flex w-full cursor-pointer items-center gap-4 rounded-lg px-4 py-3 text-left text-[15px] leading-relaxed text-body hover:bg-card hover:text-ink">
+                  <span className="min-w-0 flex-1">{ex}</span>
+                  <ArrowUpLeft size={16} className="shrink-0 text-stone transition-[translate,color] duration-(--spring-ms) ease-spring group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent" aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </div>
@@ -294,8 +284,8 @@ function SaveTrip({ savedId, signedIn, onSignIn, onSave, onOpen }: { savedId?: s
   const [error, setError] = useState<string | null>(null);
   if (savedId)
     return (
-      <p className="inline-flex items-center gap-2 text-[13px] text-mute">
-        <Check size={14} className="text-ink" /> Saved. We&apos;ll email you if the price drops.{" "}
+      <p className="inline-flex items-center gap-2 text-[14px] text-body">
+        <Check size={15} className="text-ok" /> Saved. We&apos;ll email you if the price drops.{" "}
         <button type="button" onClick={() => onOpen(savedId)} className="cursor-pointer text-accent hover:underline">
           Set alerts
         </button>
@@ -303,15 +293,13 @@ function SaveTrip({ savedId, signedIn, onSignIn, onSave, onOpen }: { savedId?: s
     );
   if (!signedIn)
     return (
-      <Button size="sm" variant="outline" onClick={onSignIn}>
+      <Button  onClick={onSignIn}>
         <Bookmark size={14} /> Sign in to save this trip
       </Button>
     );
   return (
     <span className="inline-flex flex-wrap items-center gap-3">
       <Button
-        size="sm"
-        variant="outline"
         disabled={busy}
         onClick={async () => {
           setBusy(true);
@@ -336,7 +324,7 @@ function OriginAsk({ onSave }: { onSave: (codes: string[]) => Promise<string | n
     setBusy(false);
   };
   return (
-    <div className="mt-6 max-w-xl space-y-3 rounded-lg border border-hairline-strong bg-card p-4">
+    <div className="rise mt-6 max-w-xl space-y-4 rounded-xl bg-card p-5">
       <AirportField bare label="Where you usually fly from. Saved to your preferences, so Plan won't ask again." value={codes} onChange={setCodes} placeholder="City or airport" />
       {error && <p className="text-[13px] text-danger">{error}</p>}
       <Button variant="primary" size="sm" disabled={!codes.length || busy} onClick={save}>
@@ -348,71 +336,52 @@ function OriginAsk({ onSave }: { onSave: (codes: string[]) => Promise<string | n
 
 export function BoardView({ board, latest, checks, onCheck, trustedOnly, onFollowup, save = null, onBook }: { board: Board; latest: boolean; save?: ReactNode; checks: Record<string, SellerCheck>; onCheck: (it: Itinerary) => void; trustedOnly: boolean; onFollowup: (f: string) => void; onBook?: (it: Itinerary, seller: VerifiedSeller, fare: Fare) => void }) {
   const { plan, canvas } = board;
+  const picks = useCascade<HTMLDivElement>(Boolean(canvas));
   return (
-    <div className="space-y-8">
-      <div>
-        <p className="text-xs text-ash">You asked</p>
-        <p className="mt-1 text-[15px] text-body">{board.prompt}</p>
-      </div>
+    <div className="space-y-7">
+      <p className="ml-auto w-fit max-w-[min(640px,85%)] rounded-2xl rounded-br-sm bg-elevated px-4 py-3 text-[15px] leading-relaxed text-ink">{board.prompt}</p>
 
       {plan && plan.searches.length > 0 && (
-        <section aria-label="Searches" className="rounded-lg border border-hairline-strong bg-deep p-4">
-          {plan.understanding && <p className="mb-3 text-[13px] text-body">{plan.understanding}</p>}
-          <ul className="space-y-2">
-            {plan.searches.map((s, i) => {
-              const st = board.searches[i];
-              return (
-                <li key={i} className="flex items-start gap-3 text-[13px]">
-                  <span className="mt-0.5 shrink-0">
-                    {st?.state === "done" ? <Check size={14} className="text-ink" /> : st?.state === "error" ? <CircleAlert size={14} className="text-danger" /> : st?.state === "running" ? <LoaderCircle size={14} className="animate-spin text-charcoal" /> : <span className="block size-3.5 rounded-full border border-hairline-strong" />}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="text-ink">{s.label}</span>
-                    <span className="ml-2 font-mono text-xs text-ash">
-                      {s.from.join("/")}→{s.to.join("/")} {day(s.depart)}
-                      {s.return ? `–${day(s.return)}` : ""}
-                    </span>
-                    {s.why && <span className="block text-xs text-ash">{s.why}</span>}
-                  </span>
-                  <span className="shrink-0 text-xs text-mute tnum">{st?.state === "done" ? (st.cheapest ? `from ${money(st.cheapest)}` : "none") : st?.state === "error" ? "failed" : ""}</span>
-                </li>
-              );
-            })}
+        <section aria-label="Searches" className="rise rounded-xl bg-card p-2">
+          {plan.understanding && <p className="max-w-3xl px-3 pb-2 pt-3 text-[15px] leading-relaxed text-body">{plan.understanding}</p>}
+          <ul>
+            {plan.searches.map((s, i) => (
+              <SearchRow key={i} search={s} state={board.searches[i]} />
+            ))}
           </ul>
-          {plan.assumptions.length > 0 && <p className="mt-3 border-t border-hairline pt-3 text-xs text-ash">Assumed: {plan.assumptions.join(" · ")}</p>}
+          {plan.assumptions.length > 0 && <p className="px-3 pb-3 pt-2 text-[13px] text-mute">Assumed: {plan.assumptions.join("; ")}</p>}
         </section>
       )}
 
-      {board.status && (
-        <p className="inline-flex items-center gap-2 text-[13px] text-mute">
-          <LoaderCircle size={14} className="animate-spin" /> {board.status}…
+      {board.status && <BearingProgress label={`${board.status}…`} />}
+      {board.error && (
+        <p role="alert" className="rise flex items-center gap-3 rounded-xl bg-card p-4 text-[14px] text-ink">
+          <CircleAlert size={17} className="shrink-0 text-danger" aria-hidden /> {board.error}
         </p>
       )}
-      {board.error && <p className="rounded-lg border border-danger/40 bg-card p-4 text-[13px] text-danger">{board.error}</p>}
 
       {canvas && (
-        <section aria-label="AI picks" className="rise space-y-6 pt-4">
-          <div>
-            <h2 className={canvas.picks.length ? "font-display text-[clamp(28px,3.2vw,36px)] leading-tight text-ink" : "text-[22px] leading-snug text-ink"}>{canvas.headline}</h2>
-            {canvas.summary && <p className="mt-3 max-w-3xl text-[16px] leading-relaxed text-body">{canvas.summary}</p>}
-            {save && <div className="mt-4">{save}</div>}
+        <section aria-label="AI picks" className="space-y-8 pt-2">
+          <div className="rise">
+            <h2 className={canvas.picks.length ? "font-display text-[clamp(26px,3.2vw,34px)] text-ink" : "text-[20px] font-semibold leading-snug tracking-[-0.015em] text-ink"}>{canvas.headline}</h2>
+            {canvas.summary && <p className="mt-3 max-w-[68ch] text-[16px] leading-relaxed text-body">{canvas.summary}</p>}
+            {save && <div className="mt-5">{save}</div>}
           </div>
-          <div className="space-y-4">
+          <div ref={picks} className="space-y-8">
             {canvas.picks.map((p) => {
               const opt = board.options[p.ref];
               if (!opt) return null;
               return (
-                <div key={p.ref} className="space-y-2">
-                  <div className="flex flex-wrap items-baseline gap-2">
+                <div key={p.ref}>
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                    <h3 className="text-[18px] font-semibold tracking-[-0.015em] text-ink">{p.title}</h3>
                     <Pill tone={TAG_TONE[p.tag]} className="capitalize">
                       {p.tag}
                     </Pill>
-                    <h3 className="text-[15px] font-medium text-ink">{p.title}</h3>
-                    <span className="text-xs text-ash">from {plan?.searches[opt.search]?.label}</span>
                   </div>
-                  <p className="max-w-3xl text-[14px] leading-relaxed text-body">
+                  <p className="mb-3 mt-1.5 max-w-[72ch] text-[15px] leading-relaxed text-body">
                     {p.why}
-                    {p.tradeoff && <span className="text-mute"> Tradeoff: {p.tradeoff}</span>}
+                    {p.tradeoff && <span className="text-mute"> The tradeoff: {p.tradeoff}</span>}
                   </p>
                   <ItineraryCard it={opt.itinerary} badges={[]} check={checks[opt.itinerary.id]} onCheck={() => onCheck(opt.itinerary)} trustedOnly={trustedOnly} alt={new Set()} onBook={onBook && ((s, f) => onBook(opt.itinerary, s, f))} />
                 </div>
@@ -420,35 +389,61 @@ export function BoardView({ board, latest, checks, onCheck, trustedOnly, onFollo
             })}
           </div>
           {board.hacks.length > 0 && (
-            <div className="rounded-lg border border-hairline-strong bg-card p-4">
-              <h3 className="mb-2 text-sm text-ink">Hacks the searches found</h3>
-              <ul className="space-y-2 text-[13px] text-mute">
+            <div>
+              <h3 className="text-[18px] font-semibold tracking-[-0.015em] text-ink">Ways to pay less</h3>
+              <ul className="mt-2 divide-y divide-hairline">
                 {board.hacks.map((h) => (
-                  <li key={`${h.search}-${h.title}`}>
-                    <span className="text-ink tnum">−{money(h.saving)}</span> <span className="text-body">{h.title}</span> ({h.search}). {h.detail}
+                  <li key={`${h.search}-${h.title}`} className="flex items-baseline justify-between gap-6 py-3">
+                    <span className="min-w-0 text-[13px] leading-relaxed text-mute">
+                      <span className="block text-[15px] font-medium text-ink">{h.title}</span>
+                      {h.search}. {h.detail}
+                    </span>
+                    <span className="shrink-0 text-[15px] font-semibold text-ink tnum">{money(h.saving)} less</span>
                   </li>
                 ))}
               </ul>
             </div>
           )}
           {canvas.tips.length > 0 && (
-            <ul className="space-y-2 text-[13px] text-mute">
-              {canvas.tips.map((t) => (
-                <li key={t}>— {t}</li>
-              ))}
-            </ul>
+            <div>
+              <h3 className="text-[18px] font-semibold tracking-[-0.015em] text-ink">Good to know</h3>
+              <ul className="mt-2 max-w-[72ch] list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed text-body marker:text-stone">
+                {canvas.tips.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+            </div>
           )}
           {latest && canvas.followups.length > 0 && !board.running && (
             <div className="flex flex-wrap gap-2">
               {canvas.followups.map((f) => (
-                <button key={f} type="button" onClick={() => onFollowup(f)} className="h-8 pointer-coarse:h-11 cursor-pointer rounded-full border border-hairline-strong px-3 text-[13px] text-charcoal hover:text-ink">
+                <Chip key={f} on={false} onClick={() => onFollowup(f)} className="max-w-full !whitespace-normal text-left">
                   {f}
-                </button>
+                </Chip>
               ))}
             </div>
           )}
         </section>
       )}
     </div>
+  );
+}
+
+function SearchRow({ search: s, state: st }: { search: Plan["searches"][number]; state?: SearchState }) {
+  const mark =
+    st?.state === "done" ? <Check size={16} className="pop-chip text-ok" /> : st?.state === "error" ? <CircleAlert size={16} className="pop-chip text-danger" /> : st?.state === "running" ? <LoaderCircle size={16} className="animate-spin text-accent" /> : <span className="block size-2 rounded-full bg-stone" />;
+  return (
+    <li className="flex items-start gap-3 rounded-lg px-3 py-2.5 text-[14px]">
+      <span className="flex h-5 w-4 shrink-0 items-center justify-center">{mark}</span>
+      <span className="min-w-0 flex-1">
+        <span className="font-medium text-ink">{s.label}</span>
+        <span className="block text-[13px] leading-relaxed text-mute tnum">
+          {s.from.join(", ")} to {s.to.join(", ")}, {day(s.depart)}
+          {s.return ? ` – ${day(s.return)}` : ""}
+          {s.why && `. ${s.why}`}
+        </span>
+      </span>
+      <span className="shrink-0 text-[14px] text-ink tnum">{st?.state === "done" ? (st.cheapest ? `from ${money(st.cheapest)}` : "No flights") : st?.state === "error" ? "Failed" : ""}</span>
+    </li>
   );
 }

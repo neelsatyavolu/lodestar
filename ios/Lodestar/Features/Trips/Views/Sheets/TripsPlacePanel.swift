@@ -22,42 +22,36 @@ struct TripsPlacePanel: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                if let item = model.item(currentId) {
-                    VStack(alignment: .leading, spacing: Spacing.lg) {
-                        TripsPlaceGooglePart(model: model, item: item, present: present)
+        SheetScaffold(title: "", center: { if pager.count > 1 { pagerControl } }, content: {
+            if let item = model.item(currentId) {
+                VStack(alignment: .leading, spacing: Spacing.xl) {
+                    TripsPlaceGooglePart(model: model, item: item, present: present)
+                    if model.journey.canEdit {
                         Hairline()
-                        if model.journey.canEdit {
-                            TripsPlaceTripPart(model: model, item: item, present: present) { dismiss() }
-                        } else if let note = item.details.note {
-                            Text(note).textStyle(.bodySM).foregroundStyle(Color.bodyText)
-                        }
+                        TripsPlaceTripPart(model: model, item: item, present: present) { dismiss() }
+                    } else if let note = item.details.note {
+                        Hairline()
+                        Text(note).textStyle(.body).foregroundStyle(Color.bodyText)
                     }
-                    .padding(Sizes.sheetPadding)
-                    .id(item.id)
-                } else {
-                    EmptyStateView(title: "That item doesn't exist.").padding(Sizes.sheetPadding)
                 }
+                .id(item.id)
+                .transition(.opacity)
+            } else {
+                Text("That item doesn't exist.").textStyle(.body).foregroundStyle(Color.mute)
             }
-            .canvasBackground()
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
-                if pager.count > 1 { ToolbarItem(placement: .principal) { pagerControl } }
-            }
-        }
+        }, footer: { EmptyView() })
     }
 
     private var pagerControl: some View {
         let ids = pager
         let k = (ids.firstIndex(of: currentId) ?? 0)
-        return HStack(spacing: Spacing.sm) {
-            Button { currentId = ids[max(0, k - 1)] } label: { Image(systemName: "chevron.left") }
-                .disabled(k == 0).accessibilityLabel("Previous stop")
-            Text("\(k + 1) of \(ids.count)").textStyle(.caption).monospacedDigit().foregroundStyle(Color.mute)
-            Button { currentId = ids[min(ids.count - 1, k + 1)] } label: { Image(systemName: "chevron.right") }
-                .disabled(k == ids.count - 1).accessibilityLabel("Next stop")
+        return HStack(spacing: 0) {
+            IconButton(systemName: "chevron.left", accessibilityLabel: "Previous stop") { withMotion { currentId = ids[max(0, k - 1)] } }
+                .disabled(k == 0).opacity(k == 0 ? 0.35 : 1)
+            Text("\(k + 1) of \(ids.count)").textStyle(.body).monospacedDigit().foregroundStyle(Color.mute)
+                .rolls(Double(k))
+            IconButton(systemName: "chevron.right", accessibilityLabel: "Next stop") { withMotion { currentId = ids[min(ids.count - 1, k + 1)] } }
+                .disabled(k == ids.count - 1).opacity(k == ids.count - 1 ? 0.35 : 1)
         }
     }
 }
@@ -71,11 +65,11 @@ private struct TripsPlaceGooglePart: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            Text(item.title).textStyle(.headingMD).foregroundStyle(Color.ink)
+            Text(item.title).textStyle(.title).foregroundStyle(Color.ink)
             if item.details.isGooglePlace {
                 google
             } else if let address = item.details.address ?? item.place {
-                Text(address).textStyle(.bodySM).foregroundStyle(Color.mute)
+                Text(address).textStyle(.body).foregroundStyle(Color.mute)
             }
             if !item.details.isPinned && item.kind != .note && item.kind != .flight { pinSearch }
             openIn
@@ -93,7 +87,7 @@ private struct TripsPlaceGooglePart: View {
 
     @ViewBuilder private var pinSearch: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            Text("Not on the map yet. Pick the place to pin it.").textStyle(.bodySM).foregroundStyle(Color.mute)
+            Text("Not on the map yet. Pick the place to pin it.").textStyle(.body).foregroundStyle(Color.mute)
             TripsPinSearch(model: model, item: item)
         }
     }
@@ -103,9 +97,9 @@ private struct TripsPlaceGooglePart: View {
         let links = TripsPlaceLinks.links(query: query, mapsUrl: model.places.state(for: item.details.placeId).value?.mapsUrl ?? item.details.url)
         return VStack(alignment: .leading, spacing: Spacing.xs) {
             Text("Open in").textStyle(.label).foregroundStyle(Color.charcoal)
-            FlowLayout(spacing: Spacing.sm) {
+            FlowLayout(spacing: Spacing.lg) {
                 ForEach(links, id: \.0) { name, url in
-                    Button(name) { present(.web(url)) }.buttonStyle(.lodestar(.link))
+                    Button(name) { present(.web(url)) }.buttonStyle(.lodestar(.link, small: true))
                 }
             }
         }
@@ -148,12 +142,12 @@ struct TripsPlaceAbout: View {
     let open: (URL) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.sm) {
+        VStack(alignment: .leading, spacing: Spacing.md) {
             if !place.photos.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: Spacing.sm) {
                         ForEach(place.photos, id: \.self) { name in
-                            RemoteImage(source: API.Places.photoPath(name: name, width: 800)).frame(width: 220, height: 150)
+                            RemoteImage(source: API.Places.photoPath(name: name, width: 800)).frame(width: 240, height: 160)
                         }
                     }
                 }
@@ -165,11 +159,11 @@ struct TripsPlaceAbout: View {
                     Text("★ \(String(format: "%.1f", rating))" + (place.ratingCount.map { " (\($0.formatted()))" } ?? ""))
                         .textStyle(.caption).foregroundStyle(Color.bodyText)
                 }
-                if let level = place.priceLevel { Text(level).textStyle(.code).foregroundStyle(Color.mute) }
+                if let level = place.priceLevel { Text(level).textStyle(.caption).foregroundStyle(Color.mute) }
             }
             if let category = place.category { Text(category).textStyle(.caption).foregroundStyle(Color.mute) }
-            if let address = place.address { Text(address).textStyle(.bodySM).foregroundStyle(Color.bodyText).textSelection(.enabled) }
-            if let summary = place.summary { Text(summary).textStyle(.bodySM).foregroundStyle(Color.bodyText) }
+            if let address = place.address { Text(address).textStyle(.body).foregroundStyle(Color.bodyText).textSelection(.enabled) }
+            if let summary = place.summary { Text(summary).textStyle(.body).foregroundStyle(Color.bodyText) }
             if !place.hours.isEmpty {
                 VStack(alignment: .leading, spacing: Spacing.xxs) {
                     ForEach(place.hours, id: \.self) { Text($0).textStyle(.caption).foregroundStyle(Color.mute) }

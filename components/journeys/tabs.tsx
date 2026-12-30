@@ -2,6 +2,9 @@
 // so a reload, a shared link or an agent driving the browser lands where you
 // were, with the open stop's details showing.
 
+import { useEffect } from "react";
+import { canAnimate, useGlide } from "../motion";
+
 export const TABS = [
   { id: "overview", label: "Overview" },
   { id: "itinerary", label: "Itinerary" },
@@ -38,27 +41,33 @@ export function writeLocation(trip: string | null, tab: Tab | null, item: string
 }
 
 export function TabBar({ tab, onChange, counts }: { tab: Tab; onChange: (t: Tab) => void; counts: Partial<Record<Tab, string>> }) {
+  const row = useGlide<HTMLDivElement>();
+  // The chosen tab stays in view when the row is wider than the screen.
+  useEffect(() => {
+    const el = row.current?.querySelector<HTMLElement>("[data-on]");
+    const box = row.current?.parentElement;
+    if (el && box) box.scrollTo({ left: el.offsetLeft - box.clientWidth / 2 + el.offsetWidth / 2, behavior: canAnimate() ? "smooth" : "auto" });
+  }, [tab, row]);
   return (
-    <nav aria-label="Trip sections" className="sticky top-16 z-20 -mx-4 border-b border-hairline bg-canvas px-4 sm:-mx-0 sm:px-0">
-      <ul className="flex gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <nav aria-label="Trip sections" className="sticky top-(--bar) z-20 -mx-4 overflow-x-auto bg-canvas px-4 py-2 [scrollbar-width:none] sm:-mx-3 sm:px-0 [&::-webkit-scrollbar]:hidden">
+      <div ref={row} className="glide relative flex w-max gap-0.5 [--glide:var(--elevated)]">
         {TABS.map((t) => {
           const active = t.id === tab;
           return (
-            <li key={t.id} className="shrink-0">
-              <button
-                type="button"
-                onClick={() => onChange(t.id)}
-                aria-current={active ? "page" : undefined}
-                className={`relative inline-flex h-11 cursor-pointer items-center gap-1.5 px-2.5 text-[14px] transition-colors duration-150 ${active ? "text-ink" : "text-mute hover:text-charcoal"}`}
-              >
-                {t.label}
-                {counts[t.id] && <span className={`tnum rounded-full px-1.5 text-[12px] leading-[18px] ${active ? "bg-tint text-accent" : "bg-elevated text-mute"}`}>{counts[t.id]}</span>}
-                <span className={`absolute inset-x-2.5 -bottom-px h-0.5 rounded-full ${active ? "bg-accent" : "bg-transparent"}`} aria-hidden />
-              </button>
-            </li>
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => onChange(t.id)}
+              aria-current={active ? "page" : undefined}
+              data-on={active ? "" : undefined}
+              className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[14px] font-medium pointer-coarse:h-11 ${active ? "text-ink" : "text-mute hover:text-ink"}`}
+            >
+              {t.label}
+              {counts[t.id] && <span className="text-[13px] font-normal text-mute tnum">{counts[t.id]}</span>}
+            </button>
           );
         })}
-      </ul>
+      </div>
     </nav>
   );
 }

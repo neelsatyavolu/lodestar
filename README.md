@@ -23,7 +23,7 @@ pnpm dev         # web app on localhost:3000
 
 ## Design
 
-Ink & Instrument: a warm off-black canvas (paper in light mode, by system setting or the theme toggle), Newsreader for headlines, Geist for UI text, Geist Mono for numbers, codes and labels, and blue (`#4C8DFF`) as the one color. Green, yellow and red appear only as state. Radii stay at 6px or below. Tokens live in `app/globals.css`.
+Bearing: cool slate planes in light and dark (by system setting or the theme toggle), Figtree everywhere, Geist Mono only for codes people copy letter by letter, near-black as the primary and one rare blue accent. Cards are borderless planes, only floating layers cast a shadow, and motion is real movement (`components/motion.tsx`) that stops under Reduce Motion. The full system is in `DESIGN.md`; tokens live in `app/globals.css`.
 
 ## How it works
 

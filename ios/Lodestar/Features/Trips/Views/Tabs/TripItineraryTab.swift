@@ -7,7 +7,7 @@ struct TripItineraryTab: View {
 
     var body: some View {
         let days = model.days
-        VStack(alignment: .leading, spacing: Spacing.lg) {
+        VStack(alignment: .leading, spacing: Spacing.xl) {
             SectionHeader(title: "Itinerary", detail: days.isEmpty ? nil : "Tap a stop for details. Numbers match the map.")
             if model.journey.canEdit { actions(hasDays: !days.isEmpty) }
             if let kind = model.drafter.suggesting {
@@ -25,11 +25,11 @@ struct TripItineraryTab: View {
                 }
                 ForEach(days, id: \.self) { day in
                     TripsDaySection(model: model, day: day, index: days.firstIndex(of: day) ?? 0, present: present)
-                        .id(day.string)
+                        .scrollAnchor(day.string)
                 }
                 if model.trip.items.contains(where: { $0.kind == .dining && $0.status == .suggested }) {
                     Text("Meal ideas come from the AI's knowledge, not live listings. Check hours and book ahead.")
-                        .textStyle(.caption).foregroundStyle(Color.ash)
+                        .textStyle(.caption).foregroundStyle(Color.mute)
                 }
             }
         }
@@ -39,7 +39,7 @@ struct TripItineraryTab: View {
         let day = model.activeDay ?? model.days.first ?? model.journey.startDate ?? .today()
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: Spacing.sm) {
-                Button("Add") { present(.addItem(.activity, day)) }.buttonStyle(.lodestar(.primary, small: true))
+                Button { present(.addItem(.activity, day)) } label: { Label("Add", systemImage: "plus") }.buttonStyle(.lodestar(.primary, small: true))
                 Button(model.itineraryAILabel) { Task { await model.draft(.itinerary) } }
                     .buttonStyle(.lodestar(.ghost, small: true, isLoading: model.drafter.running == .itinerary))
                     .disabled(model.drafter.isBusy || !hasDays)
@@ -69,11 +69,11 @@ struct TripsHotelIdeas: View {
                 SectionHeader(title: "Hotel ideas")
                 ForEach(ideas) { item in
                     VStack(alignment: .leading, spacing: Spacing.sm) {
-                        Text(item.title).textStyle(.bodyMD).foregroundStyle(Color.ink)
+                        Text(item.title).textStyle(.headline).foregroundStyle(Color.ink)
                         if let line = Self.priceLine(item) {
                             Text(line).textStyle(.caption).foregroundStyle(Color.mute)
                         }
-                        if let why = item.details.why { Text(why).textStyle(.bodySM).foregroundStyle(Color.bodyText) }
+                        if let why = item.details.why { Text(why).textStyle(.body).foregroundStyle(Color.bodyText) }
                         HStack(spacing: Spacing.sm) {
                             Button("Keep") { Task { await model.patchItem(item.id, TripsRequests.status(.planned)) } }
                                 .buttonStyle(.lodestar(.ghost, small: true))
@@ -96,6 +96,6 @@ struct TripsHotelIdeas: View {
         let price = item.details.price.map { "From \(Money.amount($0, currency: item.details.currencyCode)) a night on today's search" }
         let rating = item.details.rating.map { "rated \(String(format: "%.1f", $0))" }
         let parts = [price, rating].compactMap { $0 }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+        return parts.isEmpty ? nil : parts.joined(separator: "\u{00A0}· ")
     }
 }

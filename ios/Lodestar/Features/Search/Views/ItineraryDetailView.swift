@@ -17,38 +17,39 @@ struct ItineraryDetailView<Accessory: View>: View {
                 ForEach(Array(itinerary.slices.enumerated()), id: \.offset) { index, slice in
                     FlightSliceDetail(slice: slice, label: FlightText.longLabel(index: index, of: itinerary))
                 }
-                Hairline()
                 VStack(alignment: .leading, spacing: Spacing.md) {
-                    Text("Who sells this").textStyle(.caption).foregroundStyle(Color.ash)
-                    sellers
+                    Text("Who sells this").textStyle(.section).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+                    sellers.card()
                 }
             }
             .padding(.horizontal, Spacing.gutter)
-            .padding(.vertical, Spacing.xl)
+            .padding(.top, Spacing.sm)
+            .padding(.bottom, Spacing.xxxl)
         }
         .canvasBackground()
-        .navigationTitle(FlightText.tripKind(itinerary).capitalized)
-        .navigationBarTitleDisplayMode(.inline)
+        .pageBar(title)
         .onAppear { checks.checkIfNeeded(itinerary) }
+    }
+
+    private var title: String {
+        guard let first = itinerary.slices.first, let from = first.origin, let to = first.destination else { return "Flight" }
+        return "\(from) to \(to)"
     }
 
     private var summary: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(Money.usd(FlightResults.displayPrice(itinerary, state: checks.state(for: itinerary.id), trustedOnly: trustedOnly)))
-                    .textStyle(.headingMD).monospacedDigit().foregroundStyle(Color.ink)
-                Text(FlightText.tripKind(itinerary)).textStyle(.caption).foregroundStyle(Color.ash)
-                Spacer()
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+                let price = FlightResults.displayPrice(itinerary, state: checks.state(for: itinerary.id), trustedOnly: trustedOnly)
+                Text(Money.usd(price)).textStyle(.hero).monospacedDigit().foregroundStyle(Color.ink).rolls(price)
+                Text(FlightText.tripKind(itinerary)).textStyle(.body).foregroundStyle(Color.mute)
             }
-            Text("Lodestar never sells tickets. Book opens this exact itinerary on Google Flights, where you continue to the seller.")
-                .textStyle(.caption).foregroundStyle(Color.ash)
-            HStack(spacing: Spacing.sm) {
-                Button { open(itinerary.bookingURL) } label: {
-                    Label("Book", systemImage: "arrow.up.right")
-                }
-                .buttonStyle(.lodestar(.primary, small: true))
-                accessory()
+            Button { open(itinerary.bookingURL) } label: {
+                Label("Book on Google Flights", systemImage: "arrow.up.right")
             }
+            .buttonStyle(.lodestar(.primary, fullWidth: true))
+            Text("Lodestar never sells tickets. Google Flights opens this exact itinerary and sends you to the seller.")
+                .textStyle(.caption).foregroundStyle(Color.mute)
+            accessory()
         }
     }
 
@@ -57,19 +58,19 @@ struct ItineraryDetailView<Accessory: View>: View {
         case nil:
             if itinerary.tfs == nil {
                 Text("Google didn't give a booking token for this fare, so its sellers can't be checked.")
-                    .textStyle(.bodySM).foregroundStyle(Color.mute)
+                    .textStyle(.body).foregroundStyle(Color.mute)
                 Button("Open on Google Flights") { open(itinerary.bookingURL) }.buttonStyle(.lodestar(.link))
             } else {
                 Button("Check sellers") { checks.check(itinerary) }.buttonStyle(.lodestar(.ghost, small: true))
             }
         case .loading:
             VStack(alignment: .leading, spacing: Spacing.sm) {
-                ForEach(0..<3, id: \.self) { _ in Skeleton(height: 48, radius: Radius.md) }
-                Text(SellerCopy.loading).textStyle(.caption).foregroundStyle(Color.ash)
+                ForEach(0..<3, id: \.self) { _ in Skeleton(height: 48, radius: Radius.well, fill: .deep) }
+                BearingProgress(label: SellerCopy.loading)
             }
         case .failed(let message):
             VStack(alignment: .leading, spacing: Spacing.sm) {
-                Text(message).textStyle(.bodySM).foregroundStyle(Color.mute)
+                Text(message).textStyle(.body).foregroundStyle(Color.mute)
                 HStack(spacing: Spacing.sm) {
                     Button("Try again") { checks.check(itinerary) }.buttonStyle(.lodestar(.ghost, small: true))
                     Button("Open on Google Flights") { open(itinerary.bookingURL) }.buttonStyle(.lodestar(.link))
@@ -98,13 +99,12 @@ struct FlightSliceDetail: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-                Text(FlightText.sliceHeader(slice, label: label))
+            VStack(alignment: .leading, spacing: 3) {
+                Text(FlightText.sliceHeader(slice, label: label)).textStyle(.row).foregroundStyle(Color.ink)
                 if let co2 = FlightText.co2(slice) {
-                    Label(co2, systemImage: "leaf").labelStyle(.titleAndIcon).fixedSize()
+                    Label(co2, systemImage: "leaf").textStyle(.caption).foregroundStyle(Color.mute)
                 }
             }
-            .textStyle(.caption).foregroundStyle(Color.ash)
             ForEach(Array(slice.legs.enumerated()), id: \.offset) { index, leg in
                 FlightLegDetail(leg: leg)
                 if index < slice.layovers.count { layover(slice.layovers[index]) }
@@ -116,6 +116,7 @@ struct FlightSliceDetail: View {
                 }
             }
         }
+        .card()
     }
 
     private func layover(_ l: Layover) -> some View {
@@ -124,37 +125,37 @@ struct FlightSliceDetail: View {
             Text(FlightText.layover(l)).textStyle(.caption)
                 .foregroundStyle(l.needsCaution ? Color.bodyText : Color.mute)
         }
-        .padding(.horizontal, Spacing.md)
-        .padding(.vertical, Spacing.sm)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(RoundedRectangle(cornerRadius: Radius.md)
-            .strokeBorder(l.needsCaution ? Color.warn.opacity(0.4) : Color.hairline, lineWidth: Sizes.hairline))
-        .padding(.leading, 32)
+        .inset(padding: 10)
         .accessibilityElement(children: .combine)
     }
 }
 
+/// Times down the left; the airports, and the flight between them, down the right.
 struct FlightLegDetail: View {
     let leg: FlightLeg
+    @ScaledMetric(relativeTo: .body) private var timeColumn: CGFloat = 76
 
     var body: some View {
-        HStack(alignment: .top, spacing: Spacing.md) {
-            LogoView(airline: leg.airline, size: 20)
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                endpoint(time: leg.depart, name: leg.fromName ?? leg.from, code: leg.from)
-                Text(FlightText.legLine(leg)).textStyle(.caption).foregroundStyle(Color.ash)
-                endpoint(time: leg.arrive, name: leg.toName ?? leg.to, code: leg.to)
-                amenities
+        VStack(alignment: .leading, spacing: Spacing.md) {
+            endpoint(time: leg.depart, name: leg.fromName ?? leg.from, code: leg.from)
+            HStack(alignment: .top, spacing: Spacing.sm) {
+                LogoView(airline: leg.airline, size: 24).frame(width: timeColumn, alignment: .leading)
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    Text(FlightText.legLine(leg)).textStyle(.caption).foregroundStyle(Color.mute)
+                    amenities
+                }
             }
+            endpoint(time: leg.arrive, name: leg.toName ?? leg.to, code: leg.to)
         }
         .accessibilityElement(children: .combine)
     }
 
     private func endpoint(time: String, name: String, code: String) -> some View {
-        let place = Text("\(ClockText.flightClock(time)) \(name) ").foregroundStyle(Color.ink)
-        let codeText = Text("(\(code))").font(TextStyle.codeSmall.font).foregroundStyle(Color.ash)
-        return Text("\(place)\(codeText)")
-            .textStyle(.chip)
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+            Text(ClockText.flightClock(time)).textStyle(.row).monospacedDigit().foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.7)
+                .frame(width: timeColumn, alignment: .leading)
+            Text("\(Text(name).foregroundStyle(Color.ink)) \(Text(code).foregroundStyle(Color.mute))").textStyle(.body)
+        }
     }
 
     @ViewBuilder private var amenities: some View {
@@ -165,7 +166,7 @@ struct FlightLegDetail: View {
                 if wifi { Label("Wi-Fi", systemImage: "wifi") }
                 if power { Label("Power", systemImage: "powerplug") }
             }
-            .textStyle(.caption).foregroundStyle(Color.ash)
+            .textStyle(.caption).foregroundStyle(Color.mute)
         }
     }
 }

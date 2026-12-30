@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Toggle chips for one taste list plus a dashed "Other…" box (web `Chips` in tastes.tsx).
+/// Toggle chips for one taste list plus an "Other…" box (web `Chips` in tastes.tsx).
 struct TasteChipsField: View {
     let draft: PreferencesDraft
     let field: TasteField
@@ -10,7 +10,7 @@ struct TasteChipsField: View {
     var body: some View {
         let selected = draft.value[keyPath: field.keyPath]
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            AccountFieldLabel(text: field.label)
+            FieldLabel(field.label)
             FlowLayout {
                 ForEach(field.displayed(selected: selected), id: \.self) { choice in
                     Chip(title: choice, isOn: selected.contains(choice)) { draft.toggle(choice, in: field) }
@@ -22,15 +22,18 @@ struct TasteChipsField: View {
 
     private var otherBox: some View {
         TextField("Add to \(field.label.lowercased())", text: $other,
-                  prompt: Text("Other…").foregroundStyle(Color.stone))
+                  prompt: Text("Other…").foregroundStyle(Color.mute))
             .textStyle(.chip)
             .foregroundStyle(Color.ink)
             .submitLabel(.done)
             .focused($otherFocused)
             .padding(.horizontal, 14)
             .frame(minWidth: 112, minHeight: Sizes.chip)
-            .overlay(Capsule().strokeBorder(otherFocused ? Color.accent : Color.hairlineStrong,
-                                            style: StrokeStyle(lineWidth: Sizes.hairline, dash: [3, 3])))
+            .fixedSize(horizontal: true, vertical: false)
+            .overlay(Capsule().strokeBorder(otherFocused ? Color.accent : Color.hairlineStrong, lineWidth: otherFocused ? 1.5 : Sizes.hairline))
+            .frame(minHeight: Sizes.minTap)
+            .contentShape(Rectangle())
+            .onTapGesture { otherFocused = true }
             .onSubmit(commit)
             .onChange(of: otherFocused) { _, isFocused in if !isFocused { commit() } }
     }
@@ -50,10 +53,10 @@ struct DiningFields: View {
             TasteChipsField(draft: draft, field: .cuisines)
             TasteChipsField(draft: draft, field: .dietary)
             VStack(alignment: .leading, spacing: Spacing.sm) {
-                AccountFieldLabel(text: "Usual dinner budget")
+                FieldLabel("Usual dinner budget")
                 FlowLayout {
                     ForEach(PriceLevel.knownCases, id: \.self) { level in
-                        Chip(title: level.rawValue, isOn: draft.value.diningBudget == level, mono: true) {
+                        Chip(title: level.rawValue, isOn: draft.value.diningBudget == level) {
                             draft.toggle(level)
                         }
                         .accessibilityLabel(Self.spokenLevel(level))
@@ -82,7 +85,7 @@ struct DoingFields: View {
         VStack(alignment: .leading, spacing: Spacing.xl) {
             TasteChipsField(draft: draft, field: .interests)
             VStack(alignment: .leading, spacing: Spacing.sm) {
-                AccountFieldLabel(text: "Pace")
+                FieldLabel("Pace")
                 FlowLayout {
                     ForEach(Pace.knownCases, id: \.self) { pace in
                         Chip(title: pace.label, isOn: draft.value.pace == pace) { draft.update { $0.pace = pace } }
@@ -95,21 +98,20 @@ struct DoingFields: View {
     }
 
     private var budgetField: some View {
-        VStack(alignment: .leading, spacing: Spacing.xs + 2) {
-            AccountFieldLabel(text: "Hotel budget per night (USD, optional)")
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            FieldLabel("Hotel budget per night (USD, optional)")
             TextField("Hotel budget per night", text: Binding(get: { draft.hotelBudgetText },
                                                               set: { draft.setHotelBudgetText($0) }),
-                      prompt: Text("250").foregroundStyle(Color.stone))
-                .textStyle(.bodySM)
+                      prompt: Text("250").foregroundStyle(Color.mute))
+                .font(TextStyle.bodyLG.font)
                 .monospacedDigit()
                 .foregroundStyle(Color.ink)
+                .tint(Color.accent)
                 .keyboardType(.numberPad)
                 .focused($budgetFocused)
                 .padding(.horizontal, 14)
-                .frame(minWidth: 160, minHeight: Sizes.input)
-                .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md))
-                .overlay(RoundedRectangle(cornerRadius: Radius.md)
-                    .strokeBorder(budgetFocused ? Color.accent : Color.hairlineHover, lineWidth: Sizes.hairline))
+                .frame(minHeight: Sizes.input)
+                .well(isFocused: budgetFocused)
                 .onChange(of: budgetFocused) { _, isFocused in if !isFocused { draft.commitHotelBudget() } }
         }
     }

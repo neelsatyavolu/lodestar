@@ -3,7 +3,6 @@ import SwiftUI
 /// "Agents": connect Claude, ChatGPT, Codex or any MCP client to Lodestar Trips (web `AgentAccess`).
 /// Apps sign in with OAuth and show up here to disconnect; CLIs use a personal token, shown once.
 struct AgentsSheet: View {
-    @Environment(\.dismiss) private var dismiss
     @State private var model: AgentsModel
     @State private var pendingRevoke: AgentGrant?
 
@@ -12,17 +11,17 @@ struct AgentsSheet: View {
     }
 
     var body: some View {
-        AccountSheetScaffold(title: "Agents", onClose: { dismiss() }) {
+        SheetScaffold(title: "Agents") {
             VStack(alignment: .leading, spacing: Spacing.xl) {
                 Text("Let Claude, ChatGPT, Codex or any MCP client read and plan your trips: build itineraries, fill the To book list, the checklist, notes and the budget.")
-                    .textStyle(.bodySM).foregroundStyle(Color.bodyText)
+                    .textStyle(.body).foregroundStyle(Color.bodyText)
                 switch model.state {
-                case .idle, .loading: Spinner()
+                case .idle, .loading: LoadingStateView()
                 case .failed(let message): ErrorStateView(message: message) { Task { await model.load() } }
                 case .loaded(let state): AgentsSetupSteps(url: state.mcpUrl)
                 }
                 if model.state.value != nil {
-                    grantSection(title: "Connected apps", symbol: "powerplug", grants: model.apps, empty: "Nothing connected yet.")
+                    grantSection(title: "Connected apps", grants: model.apps, empty: "Nothing connected yet.")
                     tokenSection
                 }
                 if let error = model.error { InlineError(message: error) }
@@ -47,24 +46,24 @@ struct AgentsSheet: View {
         return grant.kind == .oauth ? "Disconnect \(grant.name)?" : "Delete the token “\(grant.name)”?"
     }
 
-    @ViewBuilder private func grantSection(title: String, symbol: String, grants: [AgentGrant], empty: String?) -> some View {
+    @ViewBuilder private func grantSection(title: String, grants: [AgentGrant], empty: String?) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            AgentsSectionTitle(title: title, symbol: symbol)
+            Text(title).textStyle(.headline).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
             if grants.isEmpty, let empty {
-                Text(empty).textStyle(.caption).foregroundStyle(Color.ash).padding(.vertical, Spacing.md)
+                Text(empty).textStyle(.body).foregroundStyle(Color.mute).padding(.top, Spacing.xs)
             }
             ForEach(grants) { grant in
                 HStack(spacing: Spacing.md) {
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
-                        Text(grant.name).textStyle(.bodySM).foregroundStyle(Color.ink).lineLimit(1)
-                        Text(AgentsModel.grantLine(grant)).textStyle(.caption).foregroundStyle(Color.ash)
+                        Text(grant.name).textStyle(.row).foregroundStyle(Color.ink)
+                        Text(AgentsModel.grantLine(grant)).textStyle(.caption).foregroundStyle(Color.mute)
                     }
                     Spacer(minLength: 0)
                     Button(grant.kind == .oauth ? "Disconnect" : "Delete") { pendingRevoke = grant }
                         .buttonStyle(.lodestar(.quiet, small: true))
                 }
                 .padding(.vertical, Spacing.md)
-                Hairline()
+                if grant.id != grants.last?.id { Hairline() }
             }
         }
     }
@@ -72,22 +71,21 @@ struct AgentsSheet: View {
     private var tokenSection: some View {
         @Bindable var model = model
         return VStack(alignment: .leading, spacing: Spacing.md) {
-            grantSection(title: "Personal tokens", symbol: "key", grants: model.tokens, empty: nil)
+            grantSection(title: "Personal tokens", grants: model.tokens, empty: nil)
             if let token = model.freshToken {
                 VStack(alignment: .leading, spacing: Spacing.sm) {
-                    Text("Copy it now. It won't be shown again.").textStyle(.bodySM).foregroundStyle(Color.ink)
+                    Text("Copy it now. It won't be shown again.").textStyle(.row).foregroundStyle(Color.ink)
                     TripsCodeBox(text: token)
                 }
-                .card()
             }
-            LodestarField(label: "", text: $model.name, placeholder: "Name, like Codex on my laptop",
+            LodestarField(label: "New token", text: $model.name, placeholder: "Name, like Codex on my laptop",
                           autocapitalization: .never, submitLabel: .done, onSubmit: { Task { await model.createToken() } })
                 .autocorrectionDisabled()
                 .onChange(of: model.name) { _, value in
                     if value.count > AgentsModel.maxNameLength { model.name = String(value.prefix(AgentsModel.maxNameLength)) }
                 }
             Button("Make token") { Task { await model.createToken() } }
-                .buttonStyle(.lodestar(.primary, fullWidth: true, isLoading: model.isBusy))
+                .buttonStyle(.lodestar(.ghost, fullWidth: true, isLoading: model.isBusy))
                 .disabled(!model.canCreate)
         }
     }
@@ -115,29 +113,12 @@ private struct AgentsSetupSteps: View {
 
     private func step(_ name: String, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            Text(name).textStyle(.label).foregroundStyle(Color.ink)
+            Text(name).textStyle(.row).foregroundStyle(Color.ink)
             content()
         }
     }
 
     private func note(_ text: String) -> some View {
-        Text(text).textStyle(.bodySM).foregroundStyle(Color.mute)
-    }
-}
-
-private struct AgentsSectionTitle: View {
-    let title: String
-    let symbol: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.sm) {
-            Label {
-                Text(title).textStyle(.label).foregroundStyle(Color.ink)
-            } icon: {
-                Image(systemName: symbol).foregroundStyle(Color.accent).accessibilityHidden(true)
-            }
-            Hairline()
-        }
-        .accessibilityAddTraits(.isHeader)
+        Text(text).textStyle(.body).foregroundStyle(Color.mute)
     }
 }

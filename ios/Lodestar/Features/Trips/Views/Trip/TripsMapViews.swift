@@ -8,6 +8,7 @@ struct TripsMap: View {
     let day: LocalDate?
     var interactive = true
     let select: (String) -> Void
+    @State private var camera: MapCameraPosition = .automatic
 
     var body: some View {
         let items = model.trip.items
@@ -16,17 +17,19 @@ struct TripsMap: View {
         let shown = items.filter { item in
             item.details.isPinned && item.status != .cancelled && (day == nil || item.startDate == day)
         }
-        Map(initialPosition: .automatic, interactionModes: interactive ? .all : []) {
+        Map(position: $camera, interactionModes: interactive ? .all : []) {
             ForEach(shown) { item in
                 if let lat = item.details.lat, let lng = item.details.lng {
                     Annotation(item.title, coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lng)) {
                         Button { select(item.id) } label: {
                             Text(pins[item.id].map(String.init) ?? "")
-                                .font(TextStyle.caption.font)
-                                .foregroundStyle(Color.accentOn)
-                                .frame(width: 24, height: 24)
+                                .textStyle(.hint)
+                                .fontWeight(.semibold)
+                                .monospacedDigit()
+                                .foregroundStyle(Color.dayTextColor(colors[item.startDate] ?? 0))
+                                .frame(width: 26, height: 26)
                                 .background(Color.dayColor(colors[item.startDate] ?? 0), in: Circle())
-                                .overlay(Circle().strokeBorder(Color.canvas, lineWidth: 1.5))
+                                .overlay(Circle().strokeBorder(Color.white, lineWidth: 2))
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(item.title)
@@ -35,7 +38,13 @@ struct TripsMap: View {
             }
         }
         .mapStyle(.standard(pointsOfInterest: .excludingAll))
-        .id(day?.string ?? "all")
+        .onAppear { camera = Self.framing(shown) }
+        // Travel to the chosen day instead of cutting to it.
+        .onChange(of: day) { withMotion { camera = Self.framing(shown) } }
+    }
+
+    private static func framing(_ items: [TripItem]) -> MapCameraPosition {
+        TripsPlan.mapRegion(items).map(MapCameraPosition.region) ?? .automatic
     }
 }
 
@@ -48,8 +57,7 @@ struct TripsMapCard: View {
     var body: some View {
         TripsMap(model: model, day: day, interactive: false) { _ in open() }
             .frame(height: 180)
-            .clipShape(RoundedRectangle(cornerRadius: Radius.lg))
-            .overlay(RoundedRectangle(cornerRadius: Radius.lg).strokeBorder(Color.hairlineStrong, lineWidth: Sizes.hairline))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.card))
             .contentShape(Rectangle())
             .onTapGesture(perform: open)
             .accessibilityElement()
@@ -66,17 +74,24 @@ struct TripsMapSheet: View {
     @State private var day: LocalDate?
 
     var body: some View {
-        NavigationStack {
+        VStack(spacing: 0) {
+            HStack {
+                Text("Map").textStyle(.section).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+                Spacer()
+                IconButton(systemName: "xmark", accessibilityLabel: "Close") { dismiss() }
+            }
+            .padding(.leading, Sizes.sheetPadding)
+            .padding(.trailing, Spacing.sm)
+            .padding(.top, Spacing.md)
+            dayChips
             TripsMap(model: model, day: day) { id in
                 dismiss()
                 select(id)
             }
             .ignoresSafeArea(edges: .bottom)
-            .safeAreaInset(edge: .top) { dayChips }
-            .navigationTitle("Map")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
+        .background(Color.card.ignoresSafeArea())
+        .presentationCornerRadius(Radius.sheet)
         .onAppear { day = model.tab == .itinerary ? model.activeDay : nil }
     }
 
@@ -88,9 +103,8 @@ struct TripsMapSheet: View {
                     Chip(title: DateText.monthDay(d), isOn: day == d) { day = d }
                 }
             }
-            .padding(.horizontal, Spacing.gutter)
-            .padding(.vertical, Spacing.sm)
+            .padding(.horizontal, Sizes.sheetPadding)
+            .padding(.bottom, Spacing.sm)
         }
-        .background(Color.canvas)
     }
 }

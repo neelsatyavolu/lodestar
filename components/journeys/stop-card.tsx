@@ -3,7 +3,7 @@ import { useState } from "react";
 import { api } from "@/lib/client";
 import type { Item } from "@/lib/journeys/types";
 import { legLabel, type Leg } from "@/lib/places/types";
-import { Button, Pill } from "../ui";
+import { Button, IconButton, Pill } from "../ui";
 import { MoreMenu, type MenuItem } from "./collapsible";
 import { photoUrl, useInView, usePlace } from "./place-cache";
 import type { Pin } from "./pins";
@@ -25,7 +25,7 @@ export function Teardrop({ pin, kind, dashed = false }: { pin?: Pin; kind: Item[
       <svg viewBox="0 0 24 30" className="absolute inset-0 size-full">
         <path d="M12 29C12 29 22.5 18.6 22.5 11.5C22.5 5.7 17.8 1 12 1S1.5 5.7 1.5 11.5C1.5 18.6 12 29 12 29Z" fill={dashed ? "none" : fill} stroke={fill} strokeWidth={dashed ? 1.5 : 0} strokeDasharray={dashed ? "3 2" : undefined} />
       </svg>
-      <span className="relative mt-[5px] text-[12px] font-bold leading-none" style={{ color: dashed ? fill : ink }}>
+      <span className="relative mt-[5px] text-[13px] font-bold leading-none" style={{ color: dashed ? fill : ink }}>
         {Icon ? <Icon size={11} /> : pin?.n}
       </span>
     </span>
@@ -96,7 +96,7 @@ export function StopCard({ item, pin, selected, onOpen, onChanged, onRemoved }: 
       ref={ref}
       id={`item-${item.id}`}
       onClick={onOpen}
-      className={`group relative scroll-mt-32 flex cursor-pointer gap-3 rounded-xl border px-3 py-3 transition-colors duration-150 sm:px-4 ${selected ? "border-hairline-hover bg-elevated" : suggested ? "border-dashed border-hairline-strong hover:bg-hover" : "border-hairline-strong bg-card hover:border-hairline-hover"}`}
+      className={`group relative mb-2 flex cursor-pointer scroll-mt-36 gap-3.5 rounded-xl p-4 outline-2 -outline-offset-2 ${selected ? "bg-card outline-accent" : suggested ? "border border-dashed border-hairline-hover outline-transparent hover:bg-card" : "bg-card outline-transparent hover:bg-hover"}`}
     >
       <Teardrop pin={pin} kind={item.kind} dashed={suggested} />
       {editing ? (
@@ -104,16 +104,21 @@ export function StopCard({ item, pin, selected, onOpen, onChanged, onRemoved }: 
       ) : (
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <button type="button" onClick={(e) => (e.stopPropagation(), onOpen())} className={`cursor-pointer text-left text-[15px] font-semibold leading-snug hover:underline ${cancelled ? "text-ash line-through" : "text-ink"}`}>
+          <button type="button" onClick={(e) => (e.stopPropagation(), onOpen())} className={`cursor-pointer text-left text-[16px] font-semibold leading-snug tracking-[-0.01em] hover:underline ${cancelled ? "text-mute line-through" : "text-ink"}`}>
             {item.title}
           </button>
           {statusPill(item)}
         </div>
-        {sub && <p className="mt-1 truncate text-[13px] text-mute">{sub}</p>}
-        {(item.details.note || item.details.why) && <p className="mt-2 max-w-[60ch] whitespace-pre-line text-[15px] leading-relaxed text-body [text-wrap:pretty]">{item.details.note ?? item.details.why}</p>}
+        {(when || sub) && (
+          <p className="mt-0.5 truncate text-[14px] text-mute">
+            {when && <span className="text-ink tnum">{when}</span>}
+            {when && sub && " · "}
+            {sub}
+          </p>
+        )}
+        {(item.details.note || item.details.why) && <p className="mt-2 max-w-[62ch] whitespace-pre-line text-[14px] leading-relaxed text-body [text-wrap:pretty]">{item.details.note ?? item.details.why}</p>}
         <div className="mt-2 flex flex-wrap items-center gap-2 empty:hidden" onClick={(e) => e.stopPropagation()}>
-          {when && <span className="tnum inline-flex h-6 items-center rounded-full bg-elevated px-3 text-[12px] text-charcoal">{when}</span>}
-          {item.kind === "flight" && item.endTime && <span className="text-[12px] text-mute">{item.details.from && item.details.to ? `${item.details.from} → ${item.details.to}` : null}</span>}
+          {item.kind === "flight" && item.endTime && <span className="text-[13px] text-mute">{item.details.from && item.details.to ? `${item.details.from} → ${item.details.to}` : null}</span>}
           {suggested && (
             <>
               <Button size="sm" variant="ghost" disabled={busy} onClick={() => patch({ status: "planned" })}>
@@ -130,15 +135,15 @@ export function StopCard({ item, pin, selected, onOpen, onChanged, onRemoved }: 
             </a>
           )}
         </div>
-        {error && <p className="mt-1 text-[12px] text-danger">{error}</p>}
+        {error && <p className="mt-1 text-[13px] text-danger">{error}</p>}
       </div>
       )}
       {photo && !editing && (
         // eslint-disable-next-line @next/next/no-img-element -- a redirect to Google's image host; next/image can't proxy it.
-        <img src={photoUrl(photo, 320)} alt="" loading="lazy" className="hidden aspect-[4/3] w-28 shrink-0 self-start rounded-lg bg-elevated object-cover outline outline-1 -outline-offset-1 outline-hairline-strong sm:block" />
+        <img src={photoUrl(photo, 320)} alt="" loading="lazy" className="aspect-square w-16 shrink-0 self-start rounded-lg bg-elevated object-cover sm:aspect-[4/3] sm:w-32" />
       )}
       {!suggested && !editing && (
-        <div onClick={(e) => e.stopPropagation()} className="-mr-1.5 -mt-1 shrink-0 self-start">
+        <div onClick={(e) => e.stopPropagation()} className="-mr-2 -mt-1.5 shrink-0 self-start">
           <MoreMenu items={menu} label={`Actions for ${item.title}`} />
         </div>
       )}
@@ -159,7 +164,7 @@ function StopEditor({ item, busy, error, onSave, onCancel }: { item: Item; busy:
   };
   return (
     <form className="min-w-0 flex-1 space-y-2" onClick={(e) => e.stopPropagation()} onSubmit={(e) => (e.preventDefault(), save())} onKeyDown={(e) => e.key === "Escape" && onCancel()}>
-      <input value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Title" maxLength={160} autoFocus className="h-10 w-full rounded-md border border-hairline-hover bg-card px-3 text-[15px] font-semibold text-ink outline-none focus:border-accent" />
+      <input value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Title" maxLength={160} autoFocus className="h-10 w-full rounded-md border border-hairline-strong bg-deep px-3 text-[15px] font-semibold text-ink outline-none focus:border-accent" />
       <textarea
         value={note}
         onChange={(e) => setNote(e.target.value)}
@@ -167,9 +172,9 @@ function StopEditor({ item, busy, error, onSave, onCancel }: { item: Item; busy:
         rows={Math.min(8, Math.max(3, note.split("\n").length + 1))}
         maxLength={2000}
         placeholder="What to order, who's coming, how to get there"
-        className="w-full resize-y rounded-md border border-hairline-hover bg-card px-3 py-2 text-[15px] leading-relaxed text-body outline-none placeholder:text-mute focus:border-accent"
+        className="w-full resize-y rounded-md border border-hairline-strong bg-deep px-3 py-2 text-[15px] leading-relaxed text-body outline-none placeholder:text-mute focus:border-accent"
       />
-      {error && <p className="text-[12px] text-danger">{error}</p>}
+      {error && <p className="text-[13px] text-danger">{error}</p>}
       <div className="flex gap-2">
         <Button size="sm" variant="primary" type="submit" disabled={busy}>
           Save
@@ -188,8 +193,8 @@ export function NoteCard({ item, onOpen, onRemoved, inLeg = false }: { item: Ite
   if (!inLeg) return <li>{card}</li>;
   // Between two stops: the drive's dashed line keeps going past the note to the next stop, and the note sits beside it.
   return (
-    <li className="relative pl-[28px] sm:pl-[32px]">
-      <span className="absolute -top-3 -bottom-2 left-[11px] border-l border-dashed border-hairline-hover sm:left-[15px]" aria-hidden />
+    <li className="relative pl-10">
+      <span className="absolute -top-3 -bottom-2 left-[27px] border-l border-dashed border-hairline-hover" aria-hidden />
       {card}
     </li>
   );
@@ -198,27 +203,26 @@ export function NoteCard({ item, onOpen, onRemoved, inLeg = false }: { item: Ite
 function NoteBody({ item, onOpen, onRemoved }: { item: Item; onOpen: () => void; onRemoved: () => void }) {
   const when = timeRange(item);
   return (
-    <div onClick={onOpen} className="group flex cursor-pointer gap-3 rounded-xl bg-elevated px-3 py-3 sm:px-4">
-      <StickyNote size={16} className="mt-0.5 shrink-0 text-ash" aria-hidden />
-      <div className="min-w-0 flex-1 text-[15px] leading-relaxed">
+    <div onClick={onOpen} className="group mb-2 flex cursor-pointer gap-3.5 rounded-xl bg-elevated p-4 hover:bg-hover">
+      <StickyNote size={16} className="mt-0.5 shrink-0 text-mute" aria-hidden />
+      <div className="min-w-0 flex-1 text-[14px] leading-relaxed">
         <p className="text-ink">
           {when && <span className="tnum mr-2 text-[13px] text-mute">{when}</span>}
           {item.title}
         </p>
         {item.details.note && <p className="max-w-[60ch] whitespace-pre-line text-body [text-wrap:pretty]">{item.details.note}</p>}
       </div>
-      <button
-        type="button"
+      <IconButton
+        label={`Remove note: ${item.title}`}
         onClick={async (e) => {
           e.stopPropagation();
           if (!(await askConfirm("Delete this note?", "Delete note", item.title))) return;
           await api(`/api/journeys/items/${item.id}`, { method: "DELETE" }).then(onRemoved, () => {});
         }}
-        aria-label={`Remove note: ${item.title}`}
-        className="inline-flex size-8 pointer-coarse:size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-ash hover:text-danger"
+        className="-my-1.5 -mr-2 hover:text-danger"
       >
-        <Trash2 size={14} />
-      </button>
+        <Trash2 size={15} />
+      </IconButton>
     </div>
   );
 }
@@ -228,10 +232,10 @@ export function StayRow({ stay, date, onOpen }: { stay: Item; date: string; onOp
   const label = stay.startDate === date ? `Check in${stay.startTime ? ` ${time12(stay.startTime)}` : ""}` : stay.endDate === date ? `Check out${stay.endTime ? ` ${time12(stay.endTime)}` : ""}` : null;
   return (
     <li>
-      <button type="button" onClick={onOpen} className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-1 py-2 text-left hover:bg-hover pointer-coarse:min-h-11">
-        <BedDouble size={16} className="shrink-0 text-charcoal" aria-hidden />
+      <button type="button" onClick={onOpen} className="flex w-full cursor-pointer items-center gap-3.5 rounded-lg px-4 py-2.5 text-left hover:bg-elevated pointer-coarse:min-h-11">
+        <BedDouble size={18} className="mx-[3px] shrink-0 text-mute" aria-hidden />
         <span className="min-w-0 flex-1 truncate text-[14px] text-body">{stay.title}</span>
-        {label && <span className="shrink-0 text-[12px] text-mute">{label}</span>}
+        {label && <span className="shrink-0 text-[13px] text-mute">{label}</span>}
       </button>
     </li>
   );
@@ -241,11 +245,11 @@ export function StayRow({ stay, date, onOpen }: { stay: Item; date: string; onOp
 export function LegRow({ leg, directions }: { leg: Leg | undefined | null; directions: string }) {
   const Icon = leg && leg.meters < 1000 ? Footprints : Car;
   return (
-    <li className="flex items-center gap-2 py-1 pl-[11px] text-[12px] text-mute sm:pl-[15px]">
-      <span className="h-6 border-l border-dashed border-hairline-hover" aria-hidden />
-      <Icon size={14} className="ml-4 shrink-0 text-ash" aria-hidden />
+    <li className="flex items-center gap-2 pb-2 pl-[27px] text-[13px] text-mute">
+      <span className="h-7 border-l border-dashed border-hairline-hover" aria-hidden />
+      <Icon size={14} className="ml-4 shrink-0 text-mute" aria-hidden />
       {leg && <span className="tnum">{legLabel(leg)}</span>}
-      <a href={directions} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1 text-charcoal hover:text-ink pointer-coarse:min-h-11">
+      <a href={directions} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1 text-mute hover:text-ink pointer-coarse:min-h-11">
         Directions <ExternalLink size={11} aria-hidden />
       </a>
     </li>

@@ -12,8 +12,11 @@ struct PlanOriginAskView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            AirportFieldView(label: "Where you usually fly from. Saved to your preferences, so Plan won't ask again.",
-                             codes: $codes)
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Text("Where do you usually fly from?").textStyle(.row).foregroundStyle(Color.ink)
+                Text("Saved to your preferences, so Plan won't ask again.").textStyle(.caption).foregroundStyle(Color.mute)
+            }
+            AirportFieldView(label: "Home airports", codes: $codes)
             if let error { InlineError(message: error) }
             Button(isSaving ? "Saving…" : "Save and plan") {
                 Task {

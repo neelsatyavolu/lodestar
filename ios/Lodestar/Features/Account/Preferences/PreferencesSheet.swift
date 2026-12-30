@@ -10,7 +10,7 @@ struct PreferencesSheet: View {
     var body: some View {
         Group {
             if let draft {
-                AccountSheetScaffold(title: "Travel preferences", onClose: { dismiss() }) {
+                SheetScaffold(title: "Travel preferences") {
                     PreferencesForm(draft: draft)
                 } footer: {
                     PreferencesFooter(draft: draft, onDone: { dismiss() })
@@ -69,11 +69,11 @@ struct PreferencesForm: View {
 
     private var airlines: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
-            VStack(alignment: .leading, spacing: Spacing.xs + 2) {
-                AccountFieldLabel(text: "Alliances (only show these)")
+            VStack(alignment: .leading, spacing: Spacing.sm) {
+                FieldLabel("Alliances (only show these)")
                 AllianceChips(draft: draft)
                 Text("Leave all off to see every airline. Google also includes close partners of an alliance.")
-                    .textStyle(.hint).foregroundStyle(Color.ash)
+                    .textStyle(.caption).foregroundStyle(Color.mute)
             }
             DraftCodePicker(draft: draft, field: .preferredAirlines,
                             label: "Prefer these airlines (ranked higher, e.g. where you have status)")
@@ -92,7 +92,7 @@ private struct PreferencesFooter: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             if let error = draft.error { InlineError(message: error) }
-            Text(note).textStyle(.caption).foregroundStyle(Color.ash).lineLimit(2)
+            Text(note).textStyle(.caption).foregroundStyle(Color.mute).lineLimit(2)
             HStack(spacing: Spacing.sm) {
                 secondary
                 Button(primaryTitle) { Task { await save() } }

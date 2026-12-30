@@ -20,8 +20,8 @@ struct TourStep: Hashable, Sendable {
             TourStep(title: "Say the trip",
                      body: "Type where and roughly when, like “Chennai Dec 7 to 20, nonstop if it's close”. Plan runs several live searches with your preferences and shortlists the best options. Reply to change anything.",
                      tab: nil, opens: .plan),
-            TourStep(title: "Search",
-                     body: "Prefer a form? Search shows live fares and also tries nearby airports, a few days either side, and two one-way tickets.",
+            TourStep(title: "Flights",
+                     body: "Prefer a form? Flights shows live fares and also tries nearby airports, a few days either side, and two one-way tickets.",
                      tab: .search, opens: nil),
             TourStep(title: "Trips",
                      body: "All your trips, day by day. Forward a confirmation or connect Flint and it files itself. Saved Plan shortlists are watched here too, with an email when the fare drops.",
@@ -93,25 +93,5 @@ enum TourLayout {
         let above = target.minY - padding - gap - cardHeight
         let y = above >= topInset ? above : target.maxY + padding + gap
         return CGPoint(x: x, y: y)
-    }
-
-    /// Splits a tab bar's frame evenly when the item views can't be found.
-    static func evenItemFrames(in bar: CGRect, count: Int) -> [CGRect] {
-        guard count > 0 else { return [] }
-        let width = bar.width / CGFloat(count)
-        return (0..<count).map { CGRect(x: bar.minX + CGFloat($0) * width, y: bar.minY, width: width, height: bar.height) }
-    }
-
-    /// Item frames sorted left to right with duplicates (same frame, other layer) removed.
-    static func uniqueFrames(_ frames: [CGRect]) -> [CGRect] {
-        frames.sorted { $0.minX < $1.minX }.reduce(into: [CGRect]()) { kept, frame in
-            if let last = kept.last, abs(last.minX - frame.minX) < 1, abs(last.width - frame.width) < 1 { return }
-            kept.append(frame)
-        }
-    }
-
-    /// The tabs RootView shows, in order.
-    static func visibleTabs(signedIn: Bool) -> [AppTab] {
-        signedIn ? [.search, .stays, .plan, .trips, .account] : [.search, .stays, .plan, .account]
     }
 }

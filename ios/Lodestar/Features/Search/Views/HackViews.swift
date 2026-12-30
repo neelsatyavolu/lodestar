@@ -8,7 +8,7 @@ struct HackCardsView: View {
     var body: some View {
         if !hacks.isEmpty {
             VStack(spacing: Spacing.md) {
-                ForEach(Array(hacks.enumerated()), id: \.offset) { _, hack in card(hack) }
+                ForEach(Array(hacks.enumerated()), id: \.offset) { index, hack in card(hack).rise(delay: Motion.cascade(index)) }
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Ways to save")
@@ -16,35 +16,35 @@ struct HackCardsView: View {
     }
 
     private func card(_ hack: Hack) -> some View {
-        HStack(alignment: .top, spacing: Spacing.md) {
-            Image(systemName: hack.kind.symbol)
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(hack.kind == .ulcc ? Color.warn : Color.charcoal)
-                .frame(width: 18)
-                .padding(.top, 2)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
-                    Text(hack.title).textStyle(.bodySM).fontWeight(.medium).foregroundStyle(Color.ink)
-                    Spacer(minLength: 0)
-                    if hack.saving > 0 {
-                        Text(Money.saving(hack.saving)).textStyle(.bodySM).monospacedDigit().foregroundStyle(Color.ink)
-                            .fixedSize()
+        Button { onAction(hack) } label: {
+            HStack(alignment: .top, spacing: 14) {
+                Image(systemName: hack.kind.symbol)
+                    .font(.system(size: 17))
+                    .foregroundStyle(hack.kind == .ulcc ? Color.warn : Color.charcoal)
+                    .frame(width: 24, height: 22)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.md) {
+                        Text(hack.title).textStyle(.row).foregroundStyle(Color.ink)
+                        Spacer(minLength: 0)
+                        if hack.saving > 0 {
+                            Text(Money.saving(hack.saving)).textStyle(.row).monospacedDigit().foregroundStyle(Color.ok).fixedSize()
+                        }
                     }
+                    if !hack.detail.isEmpty {
+                        Text(hack.detail).textStyle(.body).foregroundStyle(Color.mute)
+                    }
+                    if let caution = hack.caution {
+                        Text(caution).textStyle(.caption).foregroundStyle(Color.mute)
+                    }
+                    Text(hack.kind.actionLabel).textStyle(.buttonSmall).foregroundStyle(Color.accent)
+                        .padding(.top, Spacing.xs)
                 }
-                if !hack.detail.isEmpty {
-                    Text(hack.detail).textStyle(.chip).foregroundStyle(Color.mute)
-                }
-                if let caution = hack.caution {
-                    Text(caution).textStyle(.caption).foregroundStyle(Color.ash)
-                }
-                Button("\(hack.kind.actionLabel) →") { onAction(hack) }
-                    .buttonStyle(.lodestar(.link))
-                    .textStyle(.chip)
-                    .padding(.top, Spacing.xs)
+                .multilineTextAlignment(.leading)
             }
+            .card()
         }
-        .card()
+        .buttonStyle(PressStyle())
     }
 }
 
@@ -60,19 +60,18 @@ struct DateStripView: View {
             let low = prices.min() ?? 0
             let high = prices.max() ?? 0
             VStack(alignment: .leading, spacing: Spacing.md) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Nearby dates").textStyle(.bodySM).foregroundStyle(Color.ink)
-                        .fixedSize()
-                    Spacer()
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text("Nearby dates").textStyle(.row).foregroundStyle(Color.ink)
                     Text("Lowest fare per departure day\(days.first?.returnDate != nil ? ", same trip length" : "")")
-                        .textStyle(.caption).foregroundStyle(Color.ash)
-                        .multilineTextAlignment(.trailing)
+                        .textStyle(.caption).foregroundStyle(Color.mute)
                 }
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .bottom, spacing: Spacing.xs + 2) {
+                    HStack(alignment: .bottom, spacing: Spacing.xxs) {
                         ForEach(days, id: \.depart) { day in bar(day, low: low, high: high) }
                     }
                 }
+                .defaultScrollAnchor(.center)
+                .scrollClipDisabled()
             }
             .card()
         }
@@ -88,19 +87,19 @@ struct DateStripView: View {
                     .foregroundStyle(isMin ? Color.accent : isSelected ? Color.ink : Color.mute)
                 ZStack(alignment: .bottom) {
                     Color.clear.frame(height: 56)
-                    RoundedRectangle(cornerRadius: 3)
-                        .fill(isMin ? Color.accent : isSelected ? Color.ink : Color.stone)
+                    RoundedRectangle(cornerRadius: Radius.small)
+                        .fill(isMin ? Color.accent : isSelected ? Color.ink : Color.hairlineHover)
                         .frame(height: 56 * fraction)
                 }
                 Text(DateText.short(day.depart).replacingOccurrences(of: ",", with: ""))
-                    .textStyle(.hint).foregroundStyle(isSelected ? Color.ink : Color.ash)
+                    .textStyle(.hint).foregroundStyle(isSelected ? Color.ink : Color.mute)
             }
             .padding(Spacing.xs + 2)
             .frame(minWidth: 64)
-            .background(isSelected ? Color.elevated : Color.clear, in: RoundedRectangle(cornerRadius: Radius.md))
+            .background(isSelected ? Color.elevated : Color.clear, in: RoundedRectangle(cornerRadius: Radius.well))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle(scale: 0.95))
         .accessibilityLabel("\(DateText.short(day.depart)), \(Money.usd(day.price))")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
@@ -117,23 +116,22 @@ struct SplitPanelView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Two one-way tickets · \(Money.usd(out.price + back.price)) total")
-                    .textStyle(.bodySM).foregroundStyle(Color.ink)
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    Text("Two one-way tickets").textStyle(.section).foregroundStyle(Color.ink)
+                    Text("\(Money.usd(out.price + back.price)) in total").textStyle(.body).monospacedDigit().foregroundStyle(Color.bodyText)
+                }
                 Spacer()
-                Button("Close", action: onClose).buttonStyle(.lodestar(.quiet)).textStyle(.caption)
+                IconButton(systemName: "xmark", accessibilityLabel: "Close", action: onClose)
             }
-            if let caution { Text(caution).textStyle(.caption).foregroundStyle(Color.ash) }
+            if let caution { Text(caution).textStyle(.caption).foregroundStyle(Color.mute) }
             ForEach([out, back]) { it in
                 NavigationLink(value: it) {
                     ItineraryCardView(itinerary: it, badges: [], state: checks.state(for: it.id),
                                       trustedOnly: trustedOnly, nearby: [])
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle())
             }
         }
-        .padding(Spacing.lg)
-        .background(Color.deep, in: RoundedRectangle(cornerRadius: Radius.lg))
-        .overlay(RoundedRectangle(cornerRadius: Radius.lg).strokeBorder(Color.hairlineStrong, lineWidth: Sizes.hairline))
     }
 }

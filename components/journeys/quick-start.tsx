@@ -3,8 +3,9 @@ import { useState } from "react";
 import { post } from "@/lib/client";
 import { TRIP_TYPES, type TripType } from "@/lib/journeys/types";
 import { PROVIDER_NAME, type Provider } from "../connect-ai";
-import { Dialog, Field, inputClass } from "../dialog";
-import { Button, Toggle } from "../ui";
+import { Dialog, Field, Group, inputClass } from "../dialog";
+import { Button, Chip, IconButton, Toggle } from "../ui";
+import { Reveal, Tick } from "../motion";
 import { DateRangeField } from "./date-field";
 import { errorText, TRIP_TYPE_LABEL } from "./shared";
 
@@ -13,18 +14,17 @@ import { errorText, TRIP_TYPE_LABEL } from "./shared";
 
 export function TravellersField({ value, onChange }: { value: number | null; onChange: (n: number | null) => void }) {
   const n = value ?? 1;
-  const step = "inline-flex size-10 cursor-pointer items-center justify-center rounded-md border border-hairline-strong bg-deep text-charcoal hover:text-ink disabled:cursor-default disabled:text-stone";
   return (
-    <div className="flex items-center gap-3" role="group" aria-label="Travellers">
-      <button type="button" className={step} aria-label="One fewer" disabled={n <= 1} onClick={() => onChange(Math.max(1, n - 1))}>
-        <Minus size={14} />
-      </button>
-      <span className="tnum min-w-20 text-center text-[14px] text-ink" aria-live="polite">
-        {n} {n === 1 ? "traveller" : "travellers"}
+    <div className="flex items-center gap-2" role="group" aria-label="Travellers">
+      <IconButton label="One fewer" disabled={n <= 1} onClick={() => onChange(Math.max(1, n - 1))} className="bg-elevated">
+        <Minus size={16} />
+      </IconButton>
+      <span className="min-w-24 text-center text-[15px] text-ink" aria-live="polite">
+        <Tick value={n}>{n}</Tick> {n === 1 ? "traveller" : "travellers"}
       </span>
-      <button type="button" className={step} aria-label="One more" disabled={n >= 30} onClick={() => onChange(Math.min(30, n + 1))}>
-        <Plus size={14} />
-      </button>
+      <IconButton label="One more" disabled={n >= 30} onClick={() => onChange(Math.min(30, n + 1))} className="bg-elevated">
+        <Plus size={16} />
+      </IconButton>
     </div>
   );
 }
@@ -33,16 +33,9 @@ export function TripTypeField({ value, onChange }: { value: TripType | null; onC
   return (
     <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Kind of trip">
       {TRIP_TYPES.map((t) => (
-        <button
-          key={t}
-          type="button"
-          role="radio"
-          aria-checked={value === t}
-          onClick={() => onChange(value === t ? null : t)}
-          className={`h-9 pointer-coarse:h-11 cursor-pointer rounded-full border px-4 text-[13px] transition-colors duration-150 ${value === t ? "border-accent bg-tint text-ink" : "border-hairline-strong text-mute hover:text-charcoal"}`}
-        >
+        <Chip key={t} on={value === t} role="radio" aria-checked={value === t} onClick={() => onChange(value === t ? null : t)}>
           {TRIP_TYPE_LABEL[t]}
-        </button>
+        </Chip>
       ))}
     </div>
   );
@@ -101,7 +94,7 @@ export function NewTripDialog({ open, onClose, provider, onConnectAi, onCreated 
       }
     >
       <form
-        className="space-y-5 p-5"
+        className="space-y-6 px-6 py-2"
         onSubmit={(e) => {
           e.preventDefault();
           if (destination.trim()) create();
@@ -110,10 +103,8 @@ export function NewTripDialog({ open, onClose, provider, onConnectAi, onCreated 
         <Field label="Where to">
           <input autoFocus value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="Lisbon, the Amalfi Coast, Tucson" className={inputClass} maxLength={80} />
         </Field>
-        <div>
-          <span className="mb-2 block text-[12px] text-charcoal">When</span>
+        <Group label="When">
           <DateRangeField
-            inline
             label="Trip dates"
             start={start}
             end={end}
@@ -122,30 +113,28 @@ export function NewTripDialog({ open, onClose, provider, onConnectAi, onCreated 
               setEnd(b);
             }}
           />
-        </div>
-        <div>
-          <span className="mb-2 block text-[12px] text-charcoal">Who&apos;s going</span>
+        </Group>
+        <Group label="Who's going">
           <TravellersField value={travelers} onChange={setTravelers} />
-        </div>
-        <div>
-          <span className="mb-2 block text-[12px] text-charcoal">What kind of trip</span>
+        </Group>
+        <Group label="What kind of trip">
           <TripTypeField value={type} onChange={setType} />
-        </div>
-        <div className="space-y-3 rounded-xl border border-hairline-strong bg-deep p-4">
+        </Group>
+        <div className="rounded-xl bg-deep p-4">
           {provider ? (
             <>
               <Toggle checked={draft} onChange={setDraft} label={`Draft it with ${PROVIDER_NAME[provider]}`} />
-              {draft && (
-                <>
-                  <p className="text-[12px] text-mute">{start ? "Days, what to book, a checklist, notes and a budget, from your saved preferences. About a minute per part; you can keep working." : "Add dates and it can draft the days too."}</p>
+              <Reveal open={draft}>
+                <div className="space-y-4 pt-2">
+                  <p className="text-[14px] leading-relaxed text-mute">{start ? "Days, what to book, a checklist, notes and a budget, from your saved preferences. About a minute per part; you can keep working." : "Add dates and it can draft the days too."}</p>
                   <Field label="Anything it should know? (optional)">
                     <textarea value={wishes} onChange={(e) => setWishes(e.target.value)} rows={2} maxLength={600} placeholder="Two vegetarians, one rest day, a spa afternoon" className={`${inputClass} h-auto py-2`} />
                   </Field>
-                </>
-              )}
+                </div>
+              </Reveal>
             </>
           ) : (
-            <p className="text-[13px] text-body">
+            <p className="text-[14px] leading-relaxed text-body">
               <button type="button" onClick={onConnectAi} className="cursor-pointer text-accent hover:underline">
                 Connect ChatGPT or Grok
               </button>{" "}

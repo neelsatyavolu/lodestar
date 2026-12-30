@@ -3,7 +3,8 @@ import { useState } from "react";
 import { toBook } from "@/lib/journeys/plan";
 import type { Item, TripDetail } from "@/lib/journeys/types";
 import { Dialog, Field, inputClass } from "../dialog";
-import { Button } from "../ui";
+import { useShuffle } from "../motion";
+import { Button, IconButton } from "../ui";
 import { AiButton, AiStatus, EmptyState, TabHead, type Generator } from "./ai-draft";
 import { DateField } from "./date-field";
 import { day } from "@/lib/format";
@@ -51,7 +52,7 @@ function MarkBooked({ item, onClose, onDone }: { item: Item | null; onClose: () 
       }
     >
       <form
-        className="space-y-4 p-5"
+        className="space-y-5 px-6 py-2"
         onSubmit={(e) => {
           e.preventDefault();
           save();
@@ -84,28 +85,28 @@ function BookCard({ item, onOpen, onBook, onChanged, onError }: { item: Item; on
     }
   };
   return (
-    <li className="rounded-xl border border-hairline-strong bg-card">
+    <li data-key={item.id} className="rounded-xl bg-card">
       <div className="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 pb-3 pt-4">
         <div className="min-w-0 flex-1">
-          <button type="button" onClick={onOpen} className="relative cursor-pointer text-left text-[15px] font-medium text-ink hover:underline pointer-coarse:after:absolute pointer-coarse:after:-inset-y-3 pointer-coarse:after:inset-x-0">
+          <button type="button" onClick={onOpen} className="relative cursor-pointer text-left text-[16px] font-semibold tracking-[-0.01em] text-ink hover:underline pointer-coarse:after:absolute pointer-coarse:after:-inset-y-3 pointer-coarse:after:inset-x-0">
             {item.title}
           </button>
-          <p className="mt-1 text-[13px] text-mute">
+          <p className="mt-0.5 text-[14px] text-mute">
             {[`${day(item.startDate)}${item.startTime ? ` · ${timeRange(item)}` : ""}`, d.address ?? item.place].filter(Boolean).join(" · ")}
           </p>
         </div>
         <div className="shrink-0 text-right">
-          {due ? <p className={`text-[13px] font-medium ${due.tone ? TONE[due.tone] : "text-body"}`}>{due.text}</p> : <p className="text-[13px] text-ash">No deadline</p>}
-          {d.estimate !== undefined && <p className="tnum mt-1 text-[12px] text-mute">about {amount(d.estimate, d.currency)}</p>}
+          {due ? <p className={`text-[14px] font-medium ${due.tone ? TONE[due.tone] : "text-body"}`}>{due.text}</p> : <p className="text-[14px] text-mute">No deadline</p>}
+          {d.estimate !== undefined && <p className="tnum mt-0.5 text-[14px] text-mute">about {amount(d.estimate, d.currency)}</p>}
         </div>
       </div>
-      {(d.note || d.why) && <p className="max-w-[65ch] px-5 pb-3 text-[13px] leading-relaxed text-body [text-wrap:pretty]">{d.note ?? d.why}</p>}
-      <div className="flex flex-wrap items-center gap-2 border-t border-hairline px-5 py-3">
+      {(d.note || d.why) && <p className="max-w-[65ch] px-5 pb-3 text-[14px] leading-relaxed text-body [text-wrap:pretty]">{d.note ?? d.why}</p>}
+      <div className="flex flex-wrap items-center gap-2 px-5 pb-4 pt-1">
         <Button size="sm" variant="primary" disabled={busy} onClick={onBook}>
           <Check size={14} /> Mark booked
         </Button>
         {d.url && (
-          <a href={d.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 pointer-coarse:h-11 items-center gap-2 rounded-md border border-hairline-strong bg-elevated px-3 text-[13px] font-medium text-ink hover:border-hairline-hover">
+          <a href={d.url} target="_blank" rel="noopener noreferrer" className="press inline-flex h-8 items-center gap-1.5 rounded-md bg-elevated px-3 text-[13px] font-medium text-ink hover:bg-hover pointer-coarse:h-11">
             Reserve <ExternalLink size={12} aria-hidden />
           </a>
         )}
@@ -115,10 +116,10 @@ function BookCard({ item, onOpen, onBook, onChanged, onError }: { item: Item; on
           </a>
         )}
         <div className="ml-auto flex items-center gap-1">
-          <DateField label="Book by" value={d.bookBy ?? null} onChange={(v) => patch({ facts: { bookBy: v } })} compact icon={<CalendarClock size={14} />} />
-          <button type="button" disabled={busy} onClick={() => patch({ facts: { reserve: null, bookBy: null } })} title="Doesn't need booking" aria-label={`${item.title} doesn't need booking`} className="inline-flex size-9 pointer-coarse:size-11 cursor-pointer items-center justify-center rounded-md text-ash hover:text-ink">
-            <X size={14} />
-          </button>
+          <DateField label={d.bookBy ? "Change deadline" : "Set a deadline"} value={d.bookBy ?? null} onChange={(v) => patch({ facts: { bookBy: v } })} compact icon={<CalendarClock size={14} />} />
+          <IconButton size="sm" label={`${item.title} doesn't need booking`} disabled={busy} onClick={() => patch({ facts: { reserve: null, bookBy: null } })}>
+            <X size={16} />
+          </IconButton>
         </div>
       </div>
     </li>
@@ -130,6 +131,7 @@ export function ToBookTab({ trip, gen, onOpenItem, onReplace }: { trip: TripDeta
   const [markKey, setMarkKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const list = toBook(trip.items);
+  const rows = useShuffle<HTMLUListElement>(list.map((i) => i.id).join());
   const overdue = list.filter((i) => deadline(i.details.bookBy)?.tone === "danger").length;
 
   return (
@@ -144,7 +146,7 @@ export function ToBookTab({ trip, gen, onOpenItem, onReplace }: { trip: TripDeta
           <AiButton gen={gen} part="to_book" variant="primary" />
         </EmptyState>
       ) : (
-        <ul className="space-y-3">
+        <ul ref={rows} className="space-y-3">
           {list.map((i) => (
             <BookCard
               key={i.id}

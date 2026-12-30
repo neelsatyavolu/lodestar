@@ -44,13 +44,11 @@
 	</dict>
 	<key>UIAppFonts</key>
 	<array>
-		<string>Geist-Regular.ttf</string>
-		<string>Geist-Medium.ttf</string>
-		<string>Geist-SemiBold.ttf</string>
+		<string>Figtree-Regular.ttf</string>
+		<string>Figtree-Medium.ttf</string>
+		<string>Figtree-SemiBold.ttf</string>
 		<string>GeistMono-Regular.ttf</string>
 		<string>GeistMono-Medium.ttf</string>
-		<string>Newsreader-Regular.ttf</string>
-		<string>Newsreader-Medium.ttf</string>
 	</array>
 	<key>UILaunchScreen</key>
 	<dict>

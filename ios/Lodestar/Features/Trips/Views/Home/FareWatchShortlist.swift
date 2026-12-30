@@ -25,10 +25,10 @@ struct FareWatchShortlist: View {
 
     private func content(_ s: Snapshot) -> some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            Text("Prices as of when you saved it. Check a fare before booking.").textStyle(.hint).foregroundStyle(Color.ash)
-            Text(s.canvas.headline).textStyle(.headingSM).foregroundStyle(Color.ink)
+            Text("Prices as of when you saved it. Check a fare before booking.").textStyle(.hint).foregroundStyle(Color.mute)
+            Text(s.canvas.headline).textStyle(.headline).foregroundStyle(Color.ink)
             if !s.canvas.summary.isEmpty {
-                Text(s.canvas.summary).textStyle(.bodySM).foregroundStyle(Color.bodyText)
+                Text(s.canvas.summary).textStyle(.body).foregroundStyle(Color.bodyText)
             }
             ForEach(s.canvas.picks, id: \.ref) { pick in
                 if let option = s.options[pick.ref] {
@@ -37,7 +37,7 @@ struct FareWatchShortlist: View {
             }
             if !s.canvas.tips.isEmpty {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
-                    ForEach(s.canvas.tips, id: \.self) { Text("· \($0)").textStyle(.caption).foregroundStyle(Color.mute) }
+                    ForEach(s.canvas.tips, id: \.self) { Text($0).textStyle(.caption).foregroundStyle(Color.mute) }
                 }
             }
         }
@@ -46,19 +46,17 @@ struct FareWatchShortlist: View {
     private func pickRow(_ pick: Pick, _ it: Itinerary) -> some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             HStack(alignment: .firstTextBaseline) {
-                Text(pick.title).textStyle(.bodySM).foregroundStyle(Color.ink)
+                Text(pick.title).textStyle(.row).foregroundStyle(Color.ink)
                 Spacer()
-                Text(Money.usd(it.price)).textStyle(.bodySM).monospacedDigit().foregroundStyle(Color.ink)
+                Text(Money.usd(it.price)).textStyle(.row).monospacedDigit().foregroundStyle(Color.ink)
             }
-            Text(FareWatchShortlist.summary(it)).textStyle(.code).foregroundStyle(Color.mute)
+            Text(FareWatchShortlist.summary(it)).textStyle(.caption).monospacedDigit().foregroundStyle(Color.mute)
             Text(pick.why).textStyle(.caption).foregroundStyle(Color.bodyText)
             if canBook, let tfs = it.tfs {
                 bookControls(it, tfs: tfs)
             }
         }
-        .padding(Spacing.md)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.deep, in: RoundedRectangle(cornerRadius: Radius.md))
+        .inset(padding: 14)
     }
 
     @ViewBuilder private func bookControls(_ it: Itinerary, tfs: String) -> some View {
@@ -81,7 +79,7 @@ struct FareWatchShortlist: View {
                                 Spacer()
                                 Text(Money.usd(fare.price)).textStyle(.caption).monospacedDigit().foregroundStyle(Color.ink)
                             }
-                            .frame(minHeight: Sizes.buttonSmall)
+                            .frame(minHeight: Sizes.minTap)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -112,23 +110,16 @@ struct FareWatchMarkBookedSheet: View {
     @State private var error: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.lg) {
-            Text("Mark as booked").textStyle(.headingMD).foregroundStyle(Color.ink)
+        SheetScaffold(title: "Mark as booked") {
             Text("\(Text(booking.fare ?? "This fare").foregroundStyle(Color.ink)) with \(Text(booking.seller).foregroundStyle(Color.ink)). Lodestar will check this exact fare every day and email you if it drops below what you paid.")
-                .textStyle(.bodySM).foregroundStyle(Color.bodyText)
-            LodestarField(label: "You paid $", text: $paid, keyboard: .decimalPad)
-            Text(FareWatchText.creditVerdict(booking).text).textStyle(.caption).foregroundStyle(Color.mute)
+                .textStyle(.body).foregroundStyle(Color.bodyText)
+            LodestarField(label: "You paid ($)", text: $paid, hint: FareWatchText.creditVerdict(booking).text, keyboard: .decimalPad)
+        } footer: {
             if let error { InlineError(message: error) }
-            HStack {
-                Button("Cancel") { dismiss() }.buttonStyle(.lodestar(.quiet))
-                Spacer()
-                Button(busy ? "Saving…" : "Watch this fare", action: submit)
-                    .buttonStyle(.lodestar(.primary, isLoading: busy))
-                    .disabled(busy)
-            }
-            Spacer(minLength: 0)
+            Button(busy ? "Saving…" : "Watch this fare", action: submit)
+                .buttonStyle(.lodestar(.primary, fullWidth: true, isLoading: busy))
+                .disabled(busy)
         }
-        .padding(Sizes.sheetPadding)
         .onAppear { paid = String(format: booking.paid == booking.paid.rounded() ? "%.0f" : "%.2f", booking.paid) }
     }
 
