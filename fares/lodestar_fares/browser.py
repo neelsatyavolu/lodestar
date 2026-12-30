@@ -23,11 +23,17 @@ MAX_PAGES = 3
 SLOT_WAIT_SECONDS = 20
 CACHE_SECONDS = 600
 LOAD_TIMEOUT_MS = 20_000
+# Google sometimes shows automated browsers its Flights home page in place of the
+# itinerary. Spot that at once and try one more time, rather than waiting it out.
+PAGE_TRIES = 2
+LABEL_SELECTOR = "[aria-label^='Continue to book with']"
+HOME_MARKER = ":text('Find cheap flights to anywhere')"
 USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
 )
 _LABEL_SCRIPT = """els => els.map(e => e.getAttribute('aria-label')).filter(l => l && l.startsWith('Continue to book with'))"""
+NO_OPTIONS = "Google did not show booking options for this itinerary."
 
 
 class BookingPageError(Exception):
@@ -81,6 +87,22 @@ class BookingBrowser:
         # shield: one caller disconnecting must not cancel the load others wait on.
         return await asyncio.shield(task)
 
+    async def _open(self, browser: Browser, url: str) -> tuple[list[str], str]:
+        """The seller labels and page text. No labels means Google showed its home page."""
+        context = await browser.new_context(locale="en-US", user_agent=USER_AGENT)
+        try:
+            page = await context.new_page()
+            await page.goto(url, wait_until="domcontentloaded", timeout=LOAD_TIMEOUT_MS)
+            try:
+                await page.wait_for_selector(f"{LABEL_SELECTOR}, {HOME_MARKER}", timeout=LOAD_TIMEOUT_MS)
+            except Exception as exc:  # noqa: BLE001 - surface as a domain error
+                raise BookingPageError(NO_OPTIONS) from exc
+            # Other sellers render a beat after the first one.
+            await page.wait_for_timeout(1200)
+            return await page.eval_on_selector_all("[aria-label]", _LABEL_SCRIPT), await page.inner_text("body")
+        finally:
+            await context.close()
+
     async def _load(self, tfs: str) -> BookingPage:
         url = booking_url(tfs)
         browser = await self._ensure()
@@ -89,20 +111,13 @@ class BookingBrowser:
         except TimeoutError as exc:
             raise BookingPageError("Seller checks are busy right now. Try again in a moment.") from exc
         try:
-            context = await browser.new_context(locale="en-US", user_agent=USER_AGENT)
-            try:
-                page = await context.new_page()
-                await page.goto(url, wait_until="domcontentloaded", timeout=LOAD_TIMEOUT_MS)
-                try:
-                    await page.wait_for_selector("[aria-label^='Continue to book with']", timeout=LOAD_TIMEOUT_MS)
-                except Exception as exc:  # noqa: BLE001 - surface as a domain error
-                    raise BookingPageError("Google did not show booking options for this itinerary.") from exc
-                # Other sellers render a beat after the first one.
-                await page.wait_for_timeout(1200)
-                labels = await page.eval_on_selector_all("[aria-label]", _LABEL_SCRIPT)
-                text = await page.inner_text("body")
-            finally:
-                await context.close()
+            for _ in range(PAGE_TRIES):
+                labels, text = await self._open(browser, url)
+                if labels:
+                    break
+            else:
+                logger.warning("booking page showed the Flights home page %d times", PAGE_TRIES)
+                raise BookingPageError(NO_OPTIONS)
         finally:
             self._slots.release()
         result = parse_booking_page(labels, text)
