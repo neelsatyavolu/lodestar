@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import time
 import warnings
 from datetime import date
 from typing import Any, Literal
@@ -29,6 +30,7 @@ from fli.models import (  # noqa: E402 - after the warning filter on purpose
     TripType,
 )
 from fli.search import SearchDates, SearchFlights  # noqa: E402
+from fli.search.exceptions import SearchParseError  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +38,8 @@ Cabin = Literal["ECONOMY", "PREMIUM_ECONOMY", "BUSINESS", "FIRST"]
 Stops = Literal["ANY", "0", "1", "2"]
 AllianceName = Literal["STAR_ALLIANCE", "ONEWORLD", "SKYTEAM"]
 STOPS = {"ANY": MaxStops.ANY, "0": MaxStops.NON_STOP, "1": MaxStops.ONE_STOP_OR_FEWER, "2": MaxStops.TWO_OR_FEWER_STOPS}
+PAGE_TRIES = 3
+PAGE_RETRY_SECONDS = 0.6
 
 
 class SearchError(Exception):
@@ -215,6 +219,33 @@ def _tfs(url: str) -> str | None:
     return values[0] if values else None
 
 
+class RetryingSearch(SearchFlights):
+    """fli's search, but one bad page from Google no longer loses the whole search.
+
+    Google sometimes answers with a page that has no flights on it, and the same
+    request works a moment later. A round trip loads one page per outbound flight
+    after the first, and fli gives up if any of them is bad. ``_fetch_flights`` is
+    fli's private one-page step, so check this when moving the pin in requirements.txt.
+    """
+
+    def _fetch_flights(self, filters: FlightSearchFilters, **kwargs: Any) -> list[FlightResult] | None:
+        error: SearchParseError | None = None
+        for attempt in range(PAGE_TRIES):
+            if attempt:
+                time.sleep(PAGE_RETRY_SECONDS * attempt)
+            try:
+                error = None
+                if flights := super()._fetch_flights(filters, **kwargs):
+                    return flights
+            except SearchParseError as exc:
+                error = exc
+        # Only the first page captures the session. Without a return page, the other outbound flights still count.
+        if error and kwargs.get("capture_session"):
+            raise error
+        logger.warning("no flights on a page after %d tries%s", PAGE_TRIES, f": {error}" if error else "")
+        return None
+
+
 def itinerary(client: SearchFlights, flight: Any, request: FlightsRequest) -> dict[str, Any] | None:
     results: list[FlightResult] = list(flight) if isinstance(flight, tuple) else [flight]
     price = results[-1].price if len(results) > 1 else results[0].price
@@ -274,7 +305,7 @@ def search_flights(request: FlightsRequest) -> dict[str, Any]:
         bags=bags,
         **request.fli_filters(),
     )
-    client = SearchFlights()
+    client = RetryingSearch()
     raw = client.search(filters, top_n=request.expand, currency="USD", language="en", country="US") or []
     seen: set[str] = set()
     out = []
