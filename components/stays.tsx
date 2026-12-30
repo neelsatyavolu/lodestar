@@ -97,7 +97,7 @@ export function Stays({ trustedOnly }: { trustedOnly: boolean }) {
       {!result && (
         <Hero
           title="Hotels too."
-          second="Same trusted sellers."
+          second="Sellers you can trust."
           art={<Bearing from={form.checkin ? shortLabel(form.checkin) : ""} to={form.checkout ? shortLabel(form.checkout) : ""} hints={["Check in", "Check out"]} marks={Math.min(Math.max(stayNights - 1, 0), 8)} busy={busy} />}
         >
           Live prices from Google Hotels, checked seller by seller with taxes included. Every search also tries arriving a night earlier or later, and shows what a refundable rate costs.

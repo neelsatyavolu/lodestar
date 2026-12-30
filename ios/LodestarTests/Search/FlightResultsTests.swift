@@ -40,9 +40,7 @@ struct FlightResultsTests {
     @Test func filters() {
         let onlyUnvetted: [String: FlightSellerState] = ["mid": .done(SearchBuild.check(lowestTrusted: nil, unvetted: 380))]
         var filters = FlightListFilters()
-        #expect(FlightResults.shown(all, checks: onlyUnvetted, filters: filters).map(\.id) == ["fast", "cheap"])
-        filters.trustedOnly = false
-        #expect(FlightResults.shown(all, checks: onlyUnvetted, filters: filters).count == 3)
+        #expect(FlightResults.shown(all, checks: onlyUnvetted, filters: filters).count == 3, "checking a flight never removes it")
         filters.nonstop = true
         #expect(FlightResults.shown(all, checks: [:], filters: filters).map(\.id) == ["fast", "mid"])
         filters.nonstop = false
@@ -77,8 +75,8 @@ struct FlightResultsTests {
         let result = SearchBuild.result(all, hacks: server)
         let flex = Hack(kind: .flex, title: "Go 2 days later", detail: "", saving: 60, price: 1,
                         itineraryIds: [], apply: nil, caution: nil)
-        #expect(FlightResults.hacks(result, flex: flex).map(\.kind) == [.flex, .nearby, .nonstop])
-        #expect(FlightResults.hacks(result, flex: nil).map(\.kind) == [.nearby, .nonstop])
+        #expect(FlightResults.hacks(result, extra: [flex]).map(\.kind) == [.flex, .nearby, .nonstop])
+        #expect(FlightResults.hacks(result, extra: []).map(\.kind) == [.nearby, .nonstop])
     }
 
     // MARK: - Flex hack (api-search.md 2.2)

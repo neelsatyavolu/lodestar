@@ -10,9 +10,8 @@ struct FlightSellerLine: Hashable, Sendable {
     var tone: Tone = .none
     var isLoading = false
 
-    static func make(state: FlightSellerState?, googlePrice: Double, trustedOnly: Bool) -> FlightSellerLine {
+    static func make(state: FlightSellerState, googlePrice: Double, trustedOnly: Bool) -> FlightSellerLine {
         switch state {
-        case nil: return FlightSellerLine(text: "Sellers not checked")
         case .loading: return FlightSellerLine(text: "Checking sellers", isLoading: true)
         case .failed: return FlightSellerLine(text: "Couldn't check sellers")
         case .done(let check):

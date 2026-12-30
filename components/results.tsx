@@ -19,7 +19,6 @@ export function Results({
   alt,
   highlight,
   trustedOnly,
-  setTrustedOnly,
 }: {
   itineraries: Itinerary[];
   labels: Ranked;
@@ -28,7 +27,6 @@ export function Results({
   alt: Set<string>;
   highlight: string | null;
   trustedOnly: boolean;
-  setTrustedOnly: (v: boolean) => void;
 }) {
   const [sort, setSort] = useState<Sort>("best");
   const [nonstop, setNonstop] = useState(false);
@@ -50,7 +48,6 @@ export function Results({
     let list = itineraries;
     if (nonstop) list = list.filter((it) => totalStops(it) === 0);
     if (airlines.length) list = list.filter((it) => it.slices.every((s) => s.legs.every((l) => airlines.includes(l.airline.code))));
-    if (trustedOnly) list = list.filter((it) => !(checks[it.id]?.state === "done" && (checks[it.id] as Extract<SellerCheck, { state: "done" }>).data.lowestTrusted === null));
     const price = (it: Itinerary) => displayPrice(it, checks[it.id], trustedOnly);
     if (sort === "cheapest") return [...list].sort((a, b) => price(a) - price(b));
     if (sort === "fastest") return [...list].sort((a, b) => totalMinutes(a) - totalMinutes(b) || price(a) - price(b));
@@ -86,7 +83,6 @@ export function Results({
         />
         <div className="flex flex-wrap items-center gap-x-5 sm:ml-auto">
           <Toggle checked={nonstop} onChange={setNonstop} label="Nonstop" />
-          <Toggle checked={trustedOnly} onChange={setTrustedOnly} label="Trusted sellers only" hint="Show prices from airlines and established agencies only" />
         </div>
       </div>
 

@@ -1,4 +1,4 @@
-import { ChevronDown, Leaf, Plug, Wifi } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Leaf, Plug, Wifi } from "lucide-react";
 import { useState } from "react";
 import { airlineName } from "@/lib/airlines";
 import { clock, day, dayShift, duration, money, plural } from "@/lib/format";
@@ -148,7 +148,7 @@ function hardLayover(l: Slice["layovers"][number]): boolean {
 }
 
 function SellerLine({ check, googlePrice, trustedOnly }: { check?: SellerCheck; googlePrice: number; trustedOnly: boolean }) {
-  if (!check) return <div className="text-[13px] text-mute">Sellers not checked</div>;
+  if (!check) return null;
   if (check.state === "loading")
     return (
       <div className="inline-flex items-center gap-2 text-[13px] text-mute">
@@ -202,13 +202,9 @@ export function ItineraryCard({
 }) {
   const [open, setOpen] = useState(false);
   const price = displayPrice(it, check, trustedOnly);
-  const toggle = () => {
-    if (!open && !check) onCheck();
-    setOpen(!open);
-  };
   return (
     <article id={`it-${it.id}`} className={`scroll-mt-24 rounded-xl bg-card outline-2 -outline-offset-2 transition-[outline-color] duration-500 ${highlight ? "outline-accent" : "outline-transparent"}`}>
-      <button type="button" onClick={toggle} aria-expanded={open} className="group flex w-full cursor-pointer items-center gap-x-6 gap-y-4 rounded-xl p-4 text-left hover:bg-hover max-sm:flex-wrap sm:px-5">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="group flex w-full cursor-pointer items-center gap-x-6 gap-y-4 rounded-xl p-4 text-left hover:bg-hover max-sm:flex-wrap sm:px-5">
         <div className="min-w-0 flex-1 space-y-4 max-sm:basis-full">
           {badges.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
@@ -230,9 +226,11 @@ export function ItineraryCard({
             </Tick>
             <div className="text-[13px] leading-4 text-mute">{it.slices.length > 1 ? "round trip" : "one way"}</div>
           </div>
-          <div className="min-h-5 sm:mt-1.5">
-            <SellerLine check={check} googlePrice={it.price} trustedOnly={trustedOnly} />
-          </div>
+          {check && (
+            <div className="min-h-5 sm:mt-1.5">
+              <SellerLine check={check} googlePrice={it.price} trustedOnly={trustedOnly} />
+            </div>
+          )}
         </div>
         <ChevronDown size={18} className={`shrink-0 text-mute transition-transform duration-(--spring-ms) ease-spring group-hover:text-ink max-sm:hidden ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>
@@ -244,8 +242,16 @@ export function ItineraryCard({
             ))}
           </div>
           <div>
-            <div className="mb-3 text-[14px] font-medium text-ink">Who sells this</div>
-            {!check && <Button onClick={onCheck}>Check sellers</Button>}
+            <div className="mb-3 text-[14px] font-medium text-ink">Book this flight</div>
+            <div className={`space-y-3 ${check ? "mb-5" : ""}`}>
+              <div className="flex flex-wrap gap-2">
+                <a href={it.booking_url} target="_blank" rel="noopener noreferrer" className="press inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-md bg-primary px-4 text-sm font-medium text-primary-on hover:bg-primary-hover pointer-coarse:h-11">
+                  Book on Google Flights <ArrowUpRight size={15} aria-hidden />
+                </a>
+                {!check && it.tfs && <Button onClick={onCheck}>Check sellers here</Button>}
+              </div>
+              <p className="text-[13px] leading-relaxed text-mute">Opens this exact itinerary with every seller and fare. Lodestar never sells tickets.</p>
+            </div>
             {check?.state === "loading" && (
               <div className="space-y-2">
                 {[0, 1, 2].map((i) => (
@@ -257,14 +263,9 @@ export function ItineraryCard({
             {check?.state === "error" && (
               <div className="space-y-3 text-[14px] text-body">
                 <p>{check.error}</p>
-                <div className="flex gap-2">
-                  <Button size="sm" onClick={onCheck}>
-                    Try again
-                  </Button>
-                  <a href={it.booking_url} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center px-2 text-[13px] text-accent hover:underline pointer-coarse:h-11">
-                    Open on Google Flights
-                  </a>
-                </div>
+                <Button size="sm" onClick={onCheck}>
+                  Try again
+                </Button>
               </div>
             )}
             {check?.state === "done" && <SellersPanel verified={check.data} trustedOnly={trustedOnly} onBook={it.tfs ? onBook : undefined} />}

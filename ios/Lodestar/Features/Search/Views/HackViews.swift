@@ -1,17 +1,27 @@
 import SwiftUI
 
-/// "Ways to save": one card per hack with its action link (web `HackCards`).
+/// "Ways to save": one card per hack with its action link, then the deeper look (web `HackCards`).
 struct HackCardsView: View {
     let hacks: [Hack]
+    let savings: SavingsState
+    let onFind: () -> Void
     let onAction: (Hack) -> Void
 
     var body: some View {
-        if !hacks.isEmpty {
-            VStack(spacing: Spacing.md) {
-                ForEach(Array(hacks.enumerated()), id: \.offset) { index, hack in card(hack).rise(delay: Motion.cascade(index)) }
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel("Ways to save")
+        VStack(alignment: .leading, spacing: Spacing.md) {
+            ForEach(Array(hacks.enumerated()), id: \.offset) { index, hack in card(hack).rise(delay: Motion.cascade(index)) }
+            deeperLook
+        }
+        .motion(value: savings)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Ways to save")
+    }
+
+    @ViewBuilder private var deeperLook: some View {
+        if savings == .loading { BearingProgress(label: "Trying other cabins, airports and trip lengths…") }
+        if let note = savings.note { Text(note).textStyle(.caption).foregroundStyle(Color.mute) }
+        if let title = savings.buttonTitle {
+            Button(title, systemImage: "magnifyingglass", action: onFind).buttonStyle(.lodestar(.ghost, fullWidth: true))
         }
     }
 

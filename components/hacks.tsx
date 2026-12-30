@@ -1,9 +1,11 @@
-import { ArrowRight, Armchair, CalendarDays, CalendarRange, Car, ChevronDown, Hotel, MapPin, Moon, Plane, Repeat, Split, TriangleAlert, Users } from "lucide-react";
+import { ArrowRight, Armchair, CalendarDays, CalendarRange, Car, ChevronDown, Hotel, MapPin, Moon, Plane, Repeat, Search, Split, TriangleAlert, Users } from "lucide-react";
 import { useState } from "react";
 import type { Hack, HackKind } from "@/lib/hacks";
+import type { Savings } from "@/lib/search";
 import { day, money } from "@/lib/format";
 import type { DayPrice } from "@/lib/types";
 import { Reveal } from "./motion";
+import { Spinner } from "./ui";
 
 const ICON: Record<HackKind, typeof Plane> = {
   nearby: MapPin,
@@ -34,10 +36,26 @@ const ACTION: Record<HackKind, string> = {
   stopover: "Show flight",
 };
 
+/** The deeper look for savings, run only when asked: it costs more Google pages than the search. */
+export type SavingsCheck = { state: "idle" } | { state: "loading" } | { state: "done"; data: Savings } | { state: "error"; error: string };
+
+function savingsNote(check: SavingsCheck): string | null {
+  if (check.state === "error") return check.error;
+  if (check.state !== "done") return null;
+  if (!check.data.complete) return "Some of the extra searches didn't finish, so there may be more to find.";
+  return check.data.hacks.length ? null : "Checked other cabins, airports and trip lengths. No more savings worth suggesting.";
+}
+
 /** Ways to pay less, biggest saving first. Each row says how much, what to do and the catch. */
-export function HackCards({ hacks, onAction }: { hacks: Hack[]; onAction: (h: Hack) => void }) {
+export function HackCards({ hacks, onAction, check, busy, onCheck }: { hacks: Hack[]; onAction: (h: Hack) => void; check: SavingsCheck; busy: boolean; onCheck: () => void }) {
   const [all, setAll] = useState(false);
-  if (!hacks.length) return null;
+  const note = savingsNote(check);
+  const canCheck = check.state === "idle" || check.state === "error" || (check.state === "done" && !check.data.complete);
+  const look = () => {
+    // Whatever it finds should be in view, not folded under "more".
+    setAll(true);
+    onCheck();
+  };
   const row = (h: Hack) => <HackRow key={`${h.kind}-${h.title}`} hack={h} onAction={() => onAction(h)} />;
   return (
     <section aria-labelledby="hacks" className="rounded-xl bg-card px-2 pb-2 pt-4">
@@ -50,6 +68,19 @@ export function HackCards({ hacks, onAction }: { hacks: Hack[]; onAction: (h: Ha
         <button type="button" onClick={() => setAll(!all)} aria-expanded={all} className="flex h-10 w-full cursor-pointer items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-mute hover:bg-hover hover:text-ink pointer-coarse:h-11">
           {all ? "Show fewer" : `${hacks.length - SHOWN} more`}
           <ChevronDown size={14} className={`transition-transform duration-(--spring-ms) ease-spring ${all ? "rotate-180" : ""}`} aria-hidden />
+        </button>
+      )}
+      <div role="status" className="px-3 text-[13px] text-mute">
+        {check.state === "loading" && (
+          <span className="flex h-10 items-center gap-2 pointer-coarse:h-11">
+            <Spinner className="!size-3" /> Trying other cabins, airports and trip lengths
+          </span>
+        )}
+        {note && <p className="py-2 leading-relaxed">{note}</p>}
+      </div>
+      {canCheck && (
+        <button type="button" onClick={look} disabled={busy} className="flex h-10 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-accent hover:bg-hover disabled:cursor-default disabled:text-stone disabled:hover:bg-transparent pointer-coarse:h-11">
+          <Search size={14} aria-hidden /> {check.state === "idle" ? "Look for more savings" : "Try again"}
         </button>
       )}
     </section>

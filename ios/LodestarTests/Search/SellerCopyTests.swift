@@ -5,7 +5,6 @@ import Testing
 @Suite("Seller check copy and itinerary text")
 struct SellerCopyTests {
     @Test func sellerLineStates() {
-        #expect(FlightSellerLine.make(state: nil, googlePrice: 400, trustedOnly: true).text == "Sellers not checked")
         let loading = FlightSellerLine.make(state: .loading, googlePrice: 400, trustedOnly: true)
         #expect(loading.text == "Checking sellers" && loading.isLoading)
         #expect(FlightSellerLine.make(state: .failed("x"), googlePrice: 400, trustedOnly: true).text == "Couldn't check sellers")

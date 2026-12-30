@@ -47,8 +47,11 @@ export function totalStops(it: Itinerary): number {
   return it.slices.reduce((sum, s) => sum + s.stops, 0);
 }
 
-function cheapest(items: Itinerary[]): Itinerary | undefined {
-  return items.reduce<Itinerary | undefined>((best, it) => (!best || it.price < best.price ? it : best), undefined);
+/** All a tip needs from the fares it compares against. */
+type Priced = Pick<Itinerary, "price">;
+
+function cheapest<T extends Priced>(items: T[]): T | undefined {
+  return items.reduce<T | undefined>((best, it) => (!best || it.price < best.price ? it : best), undefined);
 }
 
 /**
@@ -207,7 +210,7 @@ export function ulccWarning(items: Itinerary[]): Hack | null {
   return {
     kind: "ulcc",
     title: "The cheapest fare is a no-frills airline",
-    detail: "Its headline price usually leaves out a carry-on bag and seat choice. Check sellers to see the real cost with bags.",
+    detail: "Its headline price usually leaves out a carry-on bag and seat choice. Check its bag fees before you book.",
     saving: 0,
     price: low.price,
     itineraryIds: [low.id],
@@ -228,7 +231,7 @@ export function nextCabin(cabin: string): "PREMIUM_ECONOMY" | "BUSINESS" | "FIRS
 }
 
 /** The next cabin up, when it costs at most a quarter more (or $60, whichever is larger). */
-export function cabinHack(base: Itinerary[], upgraded: Itinerary[], cabin: string): Hack | null {
+export function cabinHack(base: Priced[], upgraded: Itinerary[], cabin: string): Hack | null {
   const low = cheapest(base);
   const up = cheapest(upgraded);
   const next = nextCabin(cabin);
@@ -292,7 +295,7 @@ export function lengthHack(baseline: number | null, options: { ret: string; item
  * Airlines price a group at the fare bucket that has seats for everyone. When
  * one seat is cheaper, booking travellers one at a time can cost less.
  */
-export function groupHack(group: Itinerary[], single: Itinerary[], adults: number): Hack | null {
+export function groupHack(group: Priced[], single: Itinerary[], adults: number): Hack | null {
   const together = cheapest(group);
   const one = cheapest(single);
   if (!together || !one || adults < 2) return null;
@@ -312,7 +315,7 @@ export function groupHack(group: Itinerary[], single: Itinerary[], adults: numbe
 }
 
 /** A round trip sometimes costs less than the one-way. */
-export function throwawayHack(oneWay: Itinerary[], roundTrips: Itinerary[], returnDate: string): Hack | null {
+export function throwawayHack(oneWay: Priced[], roundTrips: Itinerary[], returnDate: string): Hack | null {
   const ow = cheapest(oneWay);
   const rt = cheapest(roundTrips);
   if (!ow || !rt) return null;

@@ -93,6 +93,41 @@ struct CalendarQuery: Encodable, Sendable {
     }
 }
 
+/// Body of `POST /api/savings`: a search plus the prices it already found.
+struct SavingsQuery: Encodable, Sendable {
+    let query: SearchQuery
+    let known: KnownPrices
+
+    struct KnownPrices: Encodable, Hashable, Sendable {
+        let cheapest: Double?
+        let baseline: Double?
+
+        enum CodingKeys: String, CodingKey { case cheapest, baseline }
+
+        // Both keys are always sent; the server wants null, not a missing key.
+        func encode(to encoder: any Encoder) throws {
+            var c = encoder.container(keyedBy: CodingKeys.self)
+            try c.encode(cheapest, forKey: .cheapest)
+            try c.encode(baseline, forKey: .baseline)
+        }
+    }
+
+    enum CodingKeys: String, CodingKey { case known }
+
+    func encode(to encoder: any Encoder) throws {
+        try query.encode(to: encoder)
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(known, forKey: .known)
+    }
+}
+
+/// `data` of `POST /api/savings`.
+struct Savings: Codable, Hashable, Sendable {
+    let hacks: [Hack]
+    /// False when some of the extra searches failed, so there may be more to find.
+    let complete: Bool
+}
+
 /// `data` of `POST /api/search`.
 struct SearchResult: Codable, Hashable, Sendable {
     let airports: SearchAirports

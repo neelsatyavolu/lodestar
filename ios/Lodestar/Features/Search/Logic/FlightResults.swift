@@ -66,7 +66,6 @@ enum FlightResults {
                !it.slices.allSatisfy({ $0.legs.allSatisfy { filters.airlines.contains($0.airline.code) } }) {
                 return false
             }
-            if filters.trustedOnly, let check = checks[it.id]?.check, check.lowestTrusted == nil { return false }
             return true
         }
         let price = { (it: Itinerary) in displayPrice(it, state: checks[it.id], trustedOnly: filters.trustedOnly) }
@@ -116,9 +115,9 @@ enum FlightResults {
         return badges
     }
 
-    /// Server hacks plus the client-side flex hack, by saving, largest first.
-    static func hacks(_ result: SearchResult, flex: Hack?) -> [Hack] {
-        stableSorted(result.hacks + [flex].compactMap { $0 }) { $0.saving > $1.saving }
+    /// Server hacks plus the flex hack and any found on request, by saving, largest first.
+    static func hacks(_ result: SearchResult, extra: [Hack]) -> [Hack] {
+        stableSorted(result.hacks + extra) { $0.saving > $1.saving }
     }
 
     /// The two tickets of the split hack, when both are in `oneWays`.

@@ -63,7 +63,6 @@ private struct SearchScreen: View {
         .onChange(of: app.tabReselections) { if app.selectedTab == .search { path = [] } }
         .onChange(of: model.form) { _, form in publishForm(form) }
         .onChange(of: app.preferencesRevision) { _, _ in preferencesChanged() }
-        .onChange(of: model.filters.trustedOnly) { _, on in app.trustedOnly = on }
         .onChange(of: app.trustedOnly) { _, on in model.filters.trustedOnly = on }
         .onChange(of: app.pendingFlightSearch) { _, _ in runPending() }
         .onAppear {
@@ -80,7 +79,7 @@ private struct SearchScreen: View {
     @ViewBuilder private var searchArea: some View {
         if model.result == nil {
             VStack(alignment: .leading, spacing: Spacing.lg) {
-                HeroTitle(title: "Lower fares.\nSellers you can trust.", paragraph: SearchCopy.hero)
+                HeroTitle(title: "Lower fares.\nLess searching.", paragraph: SearchCopy.hero)
                 BearingLine(from: model.form.from.joined(), to: model.form.to.joined(), isBusy: model.isSearching)
             }
             .rise()
@@ -117,7 +116,10 @@ private struct SearchScreen: View {
                     Text("Some extra checks didn't finish: \(result.warnings.joined(separator: "; "))")
                         .textStyle(.caption).foregroundStyle(Color.mute)
                 }
-                HackCardsView(hacks: model.hacks) { hack in onHack(hack, proxy: proxy) }
+                if !result.itineraries.isEmpty {
+                    HackCardsView(hacks: model.hacks, savings: model.savings, onFind: { Task { await model.findSavings() } },
+                                  onAction: { onHack($0, proxy: proxy) })
+                }
                 DateStripView(days: model.calendar.days, selected: model.searched?.depart ?? model.form.depart) { day in
                     model.pick(day, preferences: app.preferences)
                 }
@@ -211,7 +213,7 @@ private struct SearchScreen: View {
 }
 
 enum SearchCopy {
-    static let hero = "Live prices from Google Flights, checked seller by seller."
+    static let hero = "Live prices from Google Flights, with nearby airports, dates and one-way pairs tried for you."
     static let noFlights = "No flights found for these dates. Try nearby dates or other airports."
     static let splitAnchor = "search-split"
 

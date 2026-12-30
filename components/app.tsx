@@ -7,7 +7,7 @@ import { ApiError, api, post } from "@/lib/client";
 import { money } from "@/lib/format";
 import { flexHack, type Hack } from "@/lib/hacks";
 import { ALLIANCE_LABEL, DEFAULT_PREFERENCES, displayName, type Preferences } from "@/lib/preferences";
-import type { SearchResult } from "@/lib/search";
+import type { SearchResult, Savings } from "@/lib/search";
 import type { DayPrice, Itinerary } from "@/lib/types";
 import type { Verified } from "@/lib/verify";
 import { CircleAlert, X } from "lucide-react";
@@ -26,7 +26,7 @@ import { Tour, type TourStep } from "./tour";
 import { Stays } from "./stays";
 import { Trips } from "./trips";
 import { Journeys } from "./journeys/journeys";
-import { DateStrip, HackCards } from "./hacks";
+import { DateStrip, HackCards, type SavingsCheck } from "./hacks";
 import { ItineraryCard, allAirlines, type SellerCheck } from "./itinerary-card";
 import { Results } from "./results";
 import { SearchForm, defaultForm, toQuery, type FormState } from "./search-form";
@@ -45,7 +45,6 @@ function tourSteps(showPlan: () => void): TourStep[] {
 }
 type AiStatus = { connected: Record<Provider, boolean>; models: Record<Provider, { id: string; label: string }[]> };
 
-const AUTO_CHECK = 4;
 const CHECK_CONCURRENCY = 2;
 
 /** Runs at most `limit` jobs at once, in the order they were queued. */
@@ -145,6 +144,7 @@ export function App() {
   const [trustedOnly, setTrustedOnly] = useState(true);
   const [highlight, setHighlight] = useState<string | null>(null);
   const [splitOpen, setSplitOpen] = useState(false);
+  const [savings, setSavings] = useState<SavingsCheck>({ state: "idle" });
   const [ai, setAi] = useState<AiStatus | null>(null);
   const [connectOpen, setConnectOpen] = useState(false);
   const [account, setAccount] = useState<Account | null>(null);
@@ -162,7 +162,8 @@ export function App() {
   const tourAfterConnect = useRef(false);
   const prefsRef = useRef<Preferences>(DEFAULT_PREFERENCES);
   const searchCtrl = useRef<AbortController | null>(null);
-  const started = useRef(new Set<string>());
+  // The search behind the results on screen, so "Look for more savings" asks about the same trip.
+  const answered = useRef<{ query: ReturnType<typeof queryFor>; signal: AbortSignal } | null>(null);
   const queue = useRef<ReturnType<typeof createQueue<Itinerary>> | null>(null);
 
   const refreshAi = useCallback(() => {
@@ -179,10 +180,8 @@ export function App() {
   }, []);
 
   const check = useCallback(
-    (it: Itinerary, retry = true) => {
+    (it: Itinerary) => {
       if (!it.tfs) return;
-      if (started.current.has(it.id) && !retry) return;
-      started.current.add(it.id);
       setChecks((c) => ({ ...c, [it.id]: { state: "loading" } }));
       sellerQueue().push(it, (q) => q.id === it.id);
     },
@@ -200,13 +199,15 @@ export function App() {
       setHighlight(null);
       window.history.replaceState(null, "", formToUrl(f));
       try {
-        const data = await post<SearchResult>("/api/search", queryFor(f, prefsRef.current), ctrl.signal);
+        const query = queryFor(f, prefsRef.current);
+        const data = await post<SearchResult>("/api/search", query, ctrl.signal);
+        answered.current = { query, signal: ctrl.signal };
+        setSavings({ state: "idle" });
         setResult(data);
         setSearched(f);
         // Checks queued for the old results never ran: reset them so they can be retried.
         const dropped = sellerQueue().clear();
         if (dropped.length) {
-          dropped.forEach((it) => started.current.delete(it.id));
           setChecks((c) => Object.fromEntries(Object.entries(c).filter(([id]) => !dropped.some((it) => it.id === id))));
         }
         if (f.flexible) {
@@ -217,7 +218,6 @@ export function App() {
             .then((days) => setCalendar((c) => (c.key === key ? { key, days, loading: false } : c)))
             .catch(() => setCalendar((c) => (c.key === key ? { key, days: [], loading: false } : c)));
         } else setCalendar({ key: "", days: null, loading: false });
-        data.itineraries.slice(0, AUTO_CHECK).forEach((it) => check(it, false));
       } catch (err) {
         if (ctrl.signal.aborted || (err instanceof DOMException && err.name === "AbortError")) return;
         setError(err instanceof ApiError ? err.message : "Search failed. Try again.");
@@ -226,8 +226,23 @@ export function App() {
         if (searchCtrl.current === ctrl) setBusy(false);
       }
     },
-    [check, sellerQueue],
+    [sellerQueue],
   );
+
+  /** The deeper look for savings. A new search cancels it, like everything else about the old results. */
+  const findSavings = useCallback(async (shown: SearchResult) => {
+    if (!answered.current) return;
+    const { query, signal } = answered.current;
+    setSavings({ state: "loading" });
+    const cheapest = shown.itineraries.length ? Math.min(...shown.itineraries.map((it) => it.price)) : null;
+    try {
+      const data = await post<Savings>("/api/savings", { ...query, known: { cheapest, baseline: shown.baseline } }, signal);
+      if (!signal.aborted) setSavings({ state: "done", data });
+    } catch (err) {
+      // Back to the button: if the new search fails too, these results are gone anyway.
+      setSavings(signal.aborted ? { state: "idle" } : { state: "error", error: err instanceof ApiError ? err.message : "The extra searches failed. Try again." });
+    }
+  }, []);
 
   const adoptPreferences = useCallback((p: Preferences, fillForm: boolean) => {
     prefsRef.current = p;
@@ -369,8 +384,6 @@ export function App() {
 
   const focus = (id: string) => {
     setHighlight(id);
-    const it = result?.itineraries.find((i) => i.id === id);
-    if (it && !checks[id]) check(it);
     requestAnimationFrame(() => document.getElementById(`it-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }));
   };
 
@@ -399,7 +412,7 @@ export function App() {
   const provider: Provider | null = connected.codex ? "codex" : connected.grok ? "grok" : null;
   const alt = new Set([...(result?.airports.nearbyFrom ?? []), ...(result?.airports.nearbyTo ?? [])]);
   const dateHack = result && searched && calendar.days ? flexHack(calendar.days, searched.depart, searched.roundTrip ? searched.return : null, searched.bags ? null : result.baseline) : null;
-  const hacks = result ? [...result.hacks, ...(dateHack ? [dateHack] : [])].sort((a, b) => b.saving - a.saving) : [];
+  const hacks = result ? [...result.hacks, ...(dateHack ? [dateHack] : []), ...(savings.state === "done" ? savings.data.hacks : [])].sort((a, b) => b.saving - a.saving) : [];
   const split = result?.hacks.find((h) => h.kind === "split");
   const splitPair = split && result?.oneWays ? [result.oneWays.out.find((i) => i.id === split.itineraryIds[0]), result.oneWays.back.find((i) => i.id === split.itineraryIds[1])].filter((i): i is Itinerary => Boolean(i)) : [];
 
@@ -437,8 +450,8 @@ export function App() {
         <div hidden={mode !== "search"}>
           <section className={result ? "pb-8 pt-4" : "pb-10 pt-6 sm:pt-12"}>
             {!result && (
-              <Hero title="Lower fares." second="Sellers you can trust." art={<Bearing from={form.from[0] ?? ""} to={form.to[0] ?? ""} busy={busy} />}>
-                Live prices from Google Flights, checked seller by seller. Every search also tries nearby airports, nearby dates and two one-way tickets.
+              <Hero title="Lower fares." second="Less searching." art={<Bearing from={form.from[0] ?? ""} to={form.to[0] ?? ""} busy={busy} />}>
+                Live prices from Google Flights. Every search also tries nearby airports, nearby dates and two one-way tickets.
               </Hero>
             )}
             <SearchForm form={form} onChange={setForm} onSubmit={() => search(form)} busy={busy} filters={{ alliances: prefs.alliances, avoidAirlines: prefs.avoidedAirlines }} />
@@ -471,7 +484,7 @@ export function App() {
               <div className="space-y-8" aria-busy={busy}>
                 {busy && <BearingProgress label="Looking for fresh prices" />}
                 {result.warnings.length > 0 && <p className="text-xs text-mute">Some extra checks didn&apos;t finish: {result.warnings.join("; ")}</p>}
-                <HackCards hacks={hacks} onAction={onHack} />
+                {result.itineraries.length > 0 && <HackCards hacks={hacks} onAction={onHack} check={savings} busy={busy} onCheck={() => findSavings(result)} />}
                 <DateStrip
                   loading={calendar.loading}
                   days={calendar.days ?? []}
@@ -497,7 +510,7 @@ export function App() {
                   </section>
                 )}
                 {result.itineraries.length ? (
-                  <Results itineraries={result.itineraries} labels={result.labels} checks={checks} onCheck={check} alt={alt} highlight={highlight} trustedOnly={trustedOnly} setTrustedOnly={setTrustedOnly} />
+                  <Results itineraries={result.itineraries} labels={result.labels} checks={checks} onCheck={check} alt={alt} highlight={highlight} trustedOnly={trustedOnly} />
                 ) : (
                   <p className="rounded-xl bg-card p-6 text-[14px] text-mute">No flights found for these dates. Try nearby dates or other airports.</p>
                 )}

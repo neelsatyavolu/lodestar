@@ -4,6 +4,7 @@ import Foundation
 struct SearchService: Sendable {
     var search: @Sendable (SearchQuery) async throws -> SearchResult
     var calendar: @Sendable (SearchQuery) async throws -> [DayPrice]
+    var savings: @Sendable (SavingsQuery) async throws -> Savings
     var sellers: FlightSellerChecks.Sender
     /// `POST /api/trips`; returns the new trip's id.
     var saveTrip: @Sendable (SaveTripRequest) async throws -> String
@@ -12,9 +13,44 @@ struct SearchService: Sendable {
         SearchService(
             search: { try await api.send(API.Flights.search($0)) },
             calendar: { try await api.send(API.Flights.calendar($0)) },
+            savings: { try await api.send(API.Flights.savings($0)) },
             sellers: { try await api.send(API.Flights.sellers($0)) },
             saveTrip: { try await api.send(API.SavedTrips.save($0)).id }
         )
+    }
+}
+
+/// The deeper look for savings (`/api/savings`), run only when asked.
+enum SavingsState: Hashable, Sendable {
+    case idle
+    case loading
+    case done(Savings)
+    case failed(String)
+
+    var hacks: [Hack] {
+        if case .done(let found) = self { return found.hacks }
+        return []
+    }
+
+    /// "Look for more savings", then "Try again" while there may be more to find.
+    var buttonTitle: String? {
+        switch self {
+        case .idle: "Look for more savings"
+        case .failed: "Try again"
+        case .done(let found): found.complete ? nil : "Try again"
+        case .loading: nil
+        }
+    }
+
+    var note: String? {
+        switch self {
+        case .idle, .loading: nil
+        case .failed(let message): message
+        case .done(let found):
+            if !found.complete { "Some of the extra searches didn't finish, so there may be more to find." }
+            else if found.hacks.isEmpty { "Checked other cabins, airports and trip lengths. No more savings worth suggesting." }
+            else { nil }
+        }
     }
 }
 

@@ -6,7 +6,7 @@ import { PreviewArc, PreviewMark } from "@/components/preview-art";
 // The link preview (iMessage, Slack, social). Built at deploy time in the
 // app's own look (DESIGN.md): the headline, and the bearing line with its star.
 
-export const alt = "Lodestar: lower fares from sellers you can trust";
+export const alt = "Lodestar: lower fares, less searching";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -28,7 +28,7 @@ export default async function Image() {
         </div>
         <div style={{ display: "flex", flexDirection: "column", marginTop: 72, fontWeight: 600, fontSize: 88, lineHeight: 1.04, letterSpacing: "-0.035em" }}>
           <span style={{ color: INK }}>Lower fares.</span>
-          <span style={{ color: MUTE }}>Sellers you can trust.</span>
+          <span style={{ color: MUTE }}>Less searching.</span>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 20, marginTop: "auto", fontSize: 28, color: MUTE }}>
           Live Google Flights fares, travel hacks, and an AI that plans the trip

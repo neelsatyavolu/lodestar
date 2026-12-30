@@ -6,7 +6,7 @@ const searchFlights = vi.fn();
 const searchDates = vi.fn();
 vi.mock("./fares", async (orig) => ({ ...(await orig<typeof import("./fares")>()), searchFlights, searchDates }));
 
-const { runSearch, runCalendar, resolveCodes, applyAvoidances } = await import("./search");
+const { runSearch, findSavings, runCalendar, resolveCodes, applyAvoidances } = await import("./search");
 
 const future = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 
@@ -123,46 +123,66 @@ describe("applyAvoidances", () => {
   });
 });
 
-describe("automatic hack searches", () => {
+describe("findSavings", () => {
+  const known = { cheapest: 700, baseline: 700 };
+  const roundTrip = (price: number, id: string) => itin(price, [route("SFO", "JFK"), route("JFK", "SFO")], id);
+
   beforeEach(() => {
     searchFlights.mockReset();
     searchDates.mockReset();
   });
 
+  it("is left out of a normal search, which stays at three requests", async () => {
+    searchFlights.mockResolvedValue([itin(300)]);
+    await runSearch(SearchQuerySchema.parse({ from: ["SFO"], to: ["JFK"], depart: future(30), return: future(35), adults: 2 }));
+    expect(searchFlights).toHaveBeenCalledTimes(3);
+  });
+
   it("runs cabin, trip-length and group checks for a round trip with two adults", async () => {
-    searchFlights.mockImplementation(async (p: { cabin?: string; adults?: number; returnDate?: string | null; depart: string }) => {
-      if (p.cabin === "PREMIUM_ECONOMY") return [itin(760, [route("SFO", "JFK"), route("JFK", "SFO")], "pe")];
-      if (p.adults === 1) return [itin(300, [route("SFO", "JFK"), route("JFK", "SFO")], "one")];
-      return [itin(700, [route("SFO", "JFK"), route("JFK", "SFO")], "main")];
+    searchFlights.mockImplementation(async (p: { cabin?: string; adults?: number }) => {
+      if (p.cabin === "PREMIUM_ECONOMY") return [roundTrip(760, "pe")];
+      if (p.adults === 1) return [roundTrip(300, "one")];
+      return [roundTrip(650, "other-day")];
     });
-    const q = SearchQuerySchema.parse({ from: ["SFO"], to: ["JFK"], depart: future(30), return: future(35), adults: 2, nearby: false, split: false });
-    const result = await runSearch(q);
+    const q = SearchQuerySchema.parse({ from: ["SFO"], to: ["JFK"], depart: future(30), return: future(35), adults: 2, nearby: false });
+    const { hacks, complete } = await findSavings(q, known);
     const calls = searchFlights.mock.calls.map(([p]) => p);
-    expect(calls.some((p) => p.cabin === "PREMIUM_ECONOMY")).toBe(true);
     expect(calls.some((p) => p.returnDate === future(34))).toBe(true);
     expect(calls.some((p) => p.returnDate === future(36))).toBe(true);
-    expect(calls.some((p) => p.adults === 1)).toBe(true);
-    expect(calls.filter((p) => p.expand === 2).length).toBeGreaterThanOrEqual(4);
-    const kinds = result.hacks.map((h) => h.kind);
-    expect(kinds).toEqual(expect.arrayContaining(["cabin", "group"]));
+    expect(calls.every((p) => p.expand === 2)).toBe(true);
+    expect(hacks.map((h) => h.kind)).toEqual(expect.arrayContaining(["cabin", "group", "length"]));
+    expect(hacks[0].saving).toBeGreaterThanOrEqual(hacks.at(-1)!.saving);
+    expect(complete).toBe(true);
   });
 
   it("checks a round trip for one-way searches", async () => {
-    searchFlights.mockImplementation(async (p: { returnDate?: string | null }) =>
-      p.returnDate ? [itin(250, [route("SFO", "JFK"), route("JFK", "SFO")], "rt")] : [itin(400, [route("SFO", "JFK")], "ow")],
-    );
-    const result = await runSearch(SearchQuerySchema.parse({ from: ["SFO"], to: ["JFK"], depart: future(30), nearby: false }));
-    expect(result.hacks.find((h) => h.kind === "throwaway")?.saving).toBe(150);
+    searchFlights.mockResolvedValue([roundTrip(250, "rt")]);
+    const { hacks } = await findSavings(SearchQuerySchema.parse({ from: ["SFO"], to: ["JFK"], depart: future(30), nearby: false }), { cheapest: 400, baseline: 400 });
+    expect(hacks.find((h) => h.kind === "throwaway")?.saving).toBe(150);
   });
 
-  it("does not wait on a hung extra search", async () => {
+  it("keeps what it found when some searches fail, and says so", async () => {
+    searchFlights.mockImplementation(async (p: { cabin?: string }) => {
+      if (p.cabin === "PREMIUM_ECONOMY") return [roundTrip(710, "pe")];
+      throw new Error("no flights array");
+    });
+    const { hacks, complete } = await findSavings(SearchQuerySchema.parse({ from: ["SFO"], to: ["JFK"], depart: future(30), return: future(35), nearby: false }), known);
+    expect(hacks.map((h) => h.kind)).toEqual(["cabin"]);
+    expect(complete).toBe(false);
+  });
+
+  it("is an error when every search fails, not an empty answer", async () => {
+    searchFlights.mockRejectedValue(new Error("no flights array"));
+    await expect(findSavings(SearchQuerySchema.parse({ from: ["SFO"], to: ["JFK"], depart: future(30), return: future(35) }), known)).rejects.toThrow(/extra searches/);
+  });
+
+  it("does not wait on a hung search", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    searchFlights.mockImplementation((p: { expand?: number }) => (p.expand === 2 ? new Promise(() => {}) : Promise.resolve([itin(300)])));
-    const pending = runSearch(SearchQuerySchema.parse({ from: ["SFO"], to: ["JFK"], depart: future(30), nearby: false }));
-    await vi.advanceTimersByTimeAsync(10_500);
+    searchFlights.mockImplementation((p: { cabin?: string }) => (p.cabin === "PREMIUM_ECONOMY" ? Promise.resolve([roundTrip(710, "pe")]) : new Promise(() => {})));
+    const pending = findSavings(SearchQuerySchema.parse({ from: ["SFO"], to: ["JFK"], depart: future(30), return: future(35), nearby: false }), known);
+    await vi.advanceTimersByTimeAsync(20_500);
     const result = await pending;
     vi.useRealTimers();
-    expect(result.itineraries).toHaveLength(1);
-    expect(result.warnings).toEqual([]);
+    expect(result.complete).toBe(false);
   });
 });

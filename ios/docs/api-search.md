@@ -228,16 +228,15 @@ SearchResult {
 4. **Date strip** ("Nearby dates", "Lowest fare per departure day[, same trip length]") from `/api/calendar`, shown only with ≥ 2 days. Each bar shows its price, with the minimum in blue and the selected day in ink. Tapping a day re-searches with that `depart` (and `return` from the day, or the current return for a round trip). While it loads: "Checking prices three days either side…".
 5. **Results list**:
    - Sort tabs Best (server order) / Cheapest (by display price) / Fastest (total minutes, then display price).
-   - Toggles "Trusted sellers only" (default is the user's `trustedOnly` preference, true when signed out) and "Nonstop" (all slices `stops == 0`).
+   - Toggle "Nonstop" (all slices `stops == 0`). The `trustedOnly` preference (true when signed out) applies to checked sellers and Stays; flights have no toggle for it.
    - Airline chips: up to 10 carriers, ordered by the cheapest itinerary each appears on, each with its logo, name and "$min". Selecting chips keeps itineraries whose every leg is on a selected carrier.
    - Count "N flights" ("1 flight").
-   - "Trusted sellers only" also hides itineraries whose seller check finished with `lowestTrusted == null`.
    - Pages of **12**, then a "Show N more" button.
    - Empty after filters: "No flights match these filters." Empty search: "No flights found for these dates. Try nearby dates or other airports."
 6. **Badges** per card: "Best" (blue), "Cheapest", "Fastest" (from `labels`), "Nearby airport" (any slice starts or ends at a `nearbyFrom`/`nearbyTo` code; those codes also show in blue), and "Self-transfer" (yellow dot).
 7. **Itinerary card** (collapsed): per slice, logos (up to 2 airlines), "8:15am – 4:40pm" with "+1" when it lands a day later, "Out · " / "Back · " on round trips, the date and airline names, the duration, `FROM–TO` in mono, "Nonstop" or "N stops", and the via airports in mono. Right side: display price, "round trip"/"one way", and the seller line (see 2.3).
    - **Display price** = `lowestTrusted` when "trusted only" is on and the check is done and non-null; otherwise `price`.
-8. **Expanded card**: per slice "Outbound"/"Return"/"Flight" · date · duration · "N kg CO₂ (+X% vs typical)". Per leg: time, airport name and (code), duration · airline · `AA 1234` mono · "operated by X" when `operating.code != airline.code` · aircraft · "31 in legroom", Wi-Fi/Power. Layover rows read "2h 5m layover in <city or airport>" plus " · overnight", " · change airports" and " · tight connection" (< 60 min). A layover gets a yellow dot when it is < 60 min, overnight or a change of airport. Self-transfer note: "Self-transfer: separate tickets. You collect and re-check bags, and a missed connection is on you." Opening a card starts its seller check when none exists.
+8. **Expanded card**: per slice "Outbound"/"Return"/"Flight" · date · duration · "N kg CO₂ (+X% vs typical)". Per leg: time, airport name and (code), duration · airline · `AA 1234` mono · "operated by X" when `operating.code != airline.code` · aircraft · "31 in legroom", Wi-Fi/Power. Layover rows read "2h 5m layover in <city or airport>" plus " · overnight", " · change airports" and " · tight connection" (< 60 min). A layover gets a yellow dot when it is < 60 min, overnight or a change of airport. Self-transfer note: "Self-transfer: separate tickets. You collect and re-check bags, and a missed connection is on you." "Book on Google Flights" (`booking_url`) is the main action; "Check sellers here" is optional.
 9. **Booking**: Lodestar never sells tickets. "Book" opens `booking_url` (or the seller check's `bookingUrl`) in Safari. That is Google Flights, where the user continues to the seller.
 
 ### 2.2 `POST /api/calendar`
@@ -265,6 +264,9 @@ Hack(kind: flex,
      saving: round(saving), price: best.price, itineraryIds: [], apply: {depart: best.depart, return: newReturn})
 ```
 Merge it into `hacks` and re-sort by `saving` descending. The web fetches the calendar only when `flexible` is true, after the search results arrive, and drops a response that belongs to an older search.
+
+### 2.2b `POST /api/savings`: look for more savings
+Body: the search query plus `known: { cheapest: number | null, baseline: number | null }` (the lowest price shown, and `baseline` from the search). **Rate limit:** 10/min/IP. **Timeout:** 70 s. Returns `{ hacks: Hack[], complete: boolean }` with the kinds `cabin`, `position`, `length`, `group` and `throwaway`, which `/api/search` no longer returns. `complete: false` means some of the extra searches failed; all of them failing is a 503. It costs about a dozen Google pages, more than the search, so run it only when asked ("Look for more savings").
 
 ### 2.3 `POST /api/sellers`: seller check / booking details
 Who sells this exact itinerary, at which fares, and which sellers are trusted. **Auth:** none. **Rate limit:** 40/min/IP (`sellers`). **Timeout:** 70 s (the server reads Google's booking page in a headless browser, which takes up to 45 s). Error label: "seller check".
@@ -320,12 +322,12 @@ Fare {
 ```
 Decode the `policy` strings with an unknown fallback. They are typed as plain `string` on the wire.
 
-**When the web runs checks:** it checks the **first 4** results of every search automatically, at most **2 at a time** in a FIFO queue. Cards opened or focused by the user queue their own checks. A new search drops queued checks that haven't started. "Try again" re-queues a failed check.
+**When the web runs checks:** only when the traveller asks, at most **2 at a time** in a FIFO queue. Google often shows automated browsers its home page in place of the itinerary, so expect failures. A new search drops queued checks that haven't started. "Try again" re-queues a failed check.
 
-**Seller line on the collapsed card:** before the check, "Sellers not checked". While loading, a spinner and "Checking sellers". On failure, "Couldn't check sellers". With `lowestTrusted == null`, a yellow dot and "Only unvetted agencies". Otherwise a green dot and "Airline direct" (when an airline seller's `lowest == lowestTrusted`) or `trustedSeller`. When "trusted only" is on and `round(lowestTrusted) != round(price)`, the dot turns yellow, and when `lowestTrusted > price` it adds " · $<price> elsewhere".
+**Seller line on the collapsed card:** nothing before a check. While loading, a spinner and "Checking sellers". On failure, "Couldn't check sellers". With `lowestTrusted == null`, a yellow dot and "Only unvetted agencies". Otherwise a green dot and "Airline direct" (when an airline seller's `lowest == lowestTrusted`) or `trustedSeller`. When "trusted only" is on and `round(lowestTrusted) != round(price)`, the dot turns yellow, and when `lowestTrusted > price` it adds " · $<price> elsewhere".
 
 **Sellers panel (expanded card, "Who sells this"):**
-- While loading: 3 skeleton rows and "Reading the live booking page for this exact itinerary…". On error: the error text, a "Try again" button and an "Open on Google Flights" link (`booking_url`).
+- While loading: 3 skeleton rows and "Reading the live booking page for this exact itinerary…". On error: the error text and a "Try again" button.
 - **Insight box**, shown when `level` or `summary` is set. Dot: green for low, red for high, yellow otherwise. Text: "Price is {level}[, ${cheaper_than_usual_by} under usual]. " + "Similar trips usually cost $low–$high. " (when both are set) + "Google expects it won't drop below $X, so waiting is unlikely to help." (when set).
 - **Rows**: logo, name, tier label with dot, "$lowest" (with "from" underneath when there are several fares or a named fare), and a "Book" button that opens `bookingUrl`. When a seller has several fares or a named fare, each fare is a tile with name or "Standard", price and policy chips:
   - "Carry-on" (on `carry_on`)

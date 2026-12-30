@@ -2,7 +2,7 @@ import Foundation
 
 /// Every Stays sentence, built from values so tests can check them against the web's copy.
 enum StaysCopy {
-    static let hero = "Hotels too.\nSame trusted sellers."
+    static let hero = "Hotels too.\nSellers you can trust."
     static let heroBody = "Live prices from Google Hotels, checked seller by seller with taxes included."
     static let priceNote = "Prices are Google's lowest per night before taxes. Open a stay for every seller's price with taxes and fees."
     static let sellersTitle = "Who sells this stay, with taxes and fees"

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A collapsed itinerary: badges, one row per slice, price and the seller line.
+/// A collapsed itinerary: badges, one row per slice, price and, once checked, the seller line.
 /// Tapping it (wrapped in a NavigationLink) opens `ItineraryDetailView`.
 struct ItineraryCardView: View {
     let itinerary: Itinerary
@@ -27,7 +27,7 @@ struct ItineraryCardView: View {
         .motion(Motion.fast, value: highlighted)
         .contentShape(RoundedRectangle(cornerRadius: Radius.card))
         .accessibilityElement(children: .combine)
-        .accessibilityHint("Shows the flights and who sells them")
+        .accessibilityHint("Shows the flights and where to book")
     }
 
     private var badgeRow: some View {
@@ -39,12 +39,13 @@ struct ItineraryCardView: View {
         }
     }
 
-    /// Who sells it on the left, what it costs on the right.
+    /// Who sells it on the left, once checked, what it costs on the right.
     private var priceRow: some View {
-        let line = FlightSellerLine.make(state: state, googlePrice: itinerary.price, trustedOnly: trustedOnly)
         let price = FlightResults.displayPrice(itinerary, state: state, trustedOnly: trustedOnly)
         return HStack(alignment: .lastTextBaseline, spacing: Spacing.md) {
-            FlightSellerLineView(line: line)
+            if let state {
+                FlightSellerLineView(line: .make(state: state, googlePrice: itinerary.price, trustedOnly: trustedOnly))
+            }
             Spacer(minLength: 0)
             Text(FlightText.tripKind(itinerary)).textStyle(.caption).foregroundStyle(Color.mute).fixedSize()
             Text(Money.usd(price)).textStyle(.section).monospacedDigit().foregroundStyle(Color.ink)

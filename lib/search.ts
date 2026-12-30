@@ -25,7 +25,7 @@ import type { DayPrice, Itinerary, SearchQuery } from "./types";
 
 const MAX_AIRPORTS = 6;
 // Extra searches for hacks may take this long before their cards are dropped.
-const EXTRA_MS = 10_000;
+const EXTRA_MS = 20_000;
 // Extras only need the cheapest option, so they expand fewer outbound flights.
 const EXTRA_EXPAND = 2;
 const FLEX_DAYS = 3;
@@ -100,7 +100,30 @@ export function applyAvoidances(items: Itinerary[], q: Pick<SearchQuery, "avoidR
   return out;
 }
 
-type Airports = { from: string[]; to: string[]; allFrom: string[]; allTo: string[] };
+type Airports = { from: string[]; to: string[]; allFrom: string[]; allTo: string[]; nearbyFrom: string[]; nearbyTo: string[] };
+
+function airportsFor(q: SearchQuery): Airports {
+  const { from, to } = validated(q);
+  // On short trips (SFO→SJC, LHR→STN) the two sides share neighbours; an airport
+  // may only sit on one side or Google rejects the search.
+  const nearbyTo = q.nearby ? nearbyAirports(to).map((a) => a.code).filter((c) => !from.includes(c)) : [];
+  const nearbyFrom = q.nearby ? nearbyAirports(from).map((a) => a.code).filter((c) => !to.includes(c) && !nearbyTo.includes(c)) : [];
+  return { from, to, nearbyFrom, nearbyTo, allFrom: [...from, ...nearbyFrom].slice(0, MAX_AIRPORTS), allTo: [...to, ...nearbyTo].slice(0, MAX_AIRPORTS) };
+}
+
+function baseParams(q: SearchQuery): Omit<FlightsParams, "origins" | "destinations" | "depart"> {
+  return {
+    cabin: q.cabin,
+    maxStops: q.stops,
+    adults: q.adults,
+    children: q.children,
+    bags: q.bags,
+    alliances: q.alliances,
+    excludeAirlines: q.avoidAirlines,
+    excludeBasic: q.noBasicEconomy,
+  };
+}
+
 type Extras = {
   cabin: Promise<Itinerary[]> | null;
   position: Promise<Itinerary[]> | null;
@@ -130,32 +153,51 @@ function startExtras(q: SearchQuery, base: Omit<FlightsParams, "origins" | "dest
   };
 }
 
-async function settle(p: Promise<Itinerary[]> | null, q: SearchQuery): Promise<Itinerary[]> {
-  if (!p) return [];
+/** null when the search was slow or failed: that hack just doesn't show. */
+async function settle(p: Promise<Itinerary[]>, q: SearchQuery): Promise<Itinerary[] | null> {
   try {
     return applyAvoidances(await p, q, []);
   } catch {
-    return []; // slow or failed: that hack just doesn't show
+    return null;
   }
 }
 
-/** Waits (up to the deadline) for the extra searches and turns them into hacks. */
-async function finishExtras(x: Extras, q: SearchQuery, main: Itinerary[], baseline: number | null, from: string[]): Promise<(Hack | null)[]> {
-  const [cabin, position, single, lengths, roundTrip] = await Promise.all([
-    settle(x.cabin, q),
-    settle(x.position, q),
-    settle(x.single, q),
-    Promise.all(x.lengths.map(async (l) => ({ ret: l.ret, items: await settle(l.items, q) }))),
-    x.roundTrip ? settle(x.roundTrip.items, q) : Promise.resolve([]),
+/** What the traveller already has: the cheapest fare shown, and the cheapest between exactly their airports. */
+export type KnownPrices = { cheapest: number | null; baseline: number | null };
+export type Savings = {
+  hacks: Hack[];
+  /** False when some of the extra searches failed, so there may be more to find. */
+  complete: boolean;
+};
+
+/**
+ * More ways to pay less: other cabins, airports, trip lengths and ticket splits.
+ * About a dozen Google pages, more than the search itself, so it runs only when asked.
+ */
+export async function findSavings(q: SearchQuery, known: KnownPrices, signal?: AbortSignal): Promise<Savings> {
+  const a = airportsFor(q);
+  const x = startExtras(q, baseParams(q), a, signal);
+  const run = (p: Promise<Itinerary[]> | null) => (p ? settle(p, q) : Promise.resolve([]));
+  const [cabin, position, single, roundTrip, ...lengths] = await Promise.all([
+    run(x.cabin),
+    run(x.position),
+    run(x.single),
+    run(x.roundTrip?.items ?? null),
+    ...x.lengths.map((l) => run(l.items)),
   ]);
-  const cheapestMain = main.reduce<number | null>((m, it) => (m === null || it.price < m ? it.price : m), null);
-  return [
-    cabinHack(main, cabin, q.cabin),
-    positionHack(baseline, position, (c) => minKm(c, from)),
-    q.return ? lengthHack(cheapestMain, lengths, q.return) : null,
-    groupHack(main, single, q.adults),
-    x.roundTrip ? throwawayHack(main, roundTrip, x.roundTrip.ret) : null,
-  ];
+  // A search that never started settles as [], so null always means one that failed.
+  const failed = [cabin, position, single, roundTrip, ...lengths].filter((items) => items === null).length;
+  const total = [x.cabin, x.position, x.single, x.roundTrip, ...x.lengths].filter(Boolean).length;
+  if (failed === total) throw new FaresError("Google didn't answer the extra searches. Try again in a moment.", 503);
+  const main = known.cheapest === null ? [] : [{ price: known.cheapest }];
+  const hacks = [
+    cabinHack(main, cabin ?? [], q.cabin),
+    positionHack(known.baseline, position ?? [], (c) => minKm(c, a.from)),
+    q.return ? lengthHack(known.cheapest, x.lengths.map((l, i) => ({ ret: l.ret, items: lengths[i] ?? [] })), q.return) : null,
+    groupHack(main, single ?? [], q.adults),
+    x.roundTrip ? throwawayHack(main, roundTrip ?? [], x.roundTrip.ret) : null,
+  ].filter((h): h is Hack => h !== null);
+  return { hacks: hacks.sort((m, n) => n.saving - m.saving), complete: failed === 0 };
 }
 
 function withDeadline<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
@@ -193,30 +235,13 @@ export async function runCalendar(q: SearchQuery, signal?: AbortSignal, window?:
 }
 
 /**
- * Live fares plus hacks. The date calendar is slow and optional: the web app
+ * Live fares plus the hacks they show by themselves (findSavings looks further). The date calendar is slow and optional: the web app
  * fetches it separately (runCalendar); callers that want it inline pass
  * `calendarMs` and get whatever arrives within that time.
  */
 export async function runSearch(q: SearchQuery, signal?: AbortSignal, opts: { calendarMs?: number } = {}): Promise<SearchResult> {
-  const { from, to } = validated(q);
-
-  // On short trips (SFO→SJC, LHR→STN) the two sides share neighbours; an airport
-  // may only sit on one side or Google rejects the search.
-  const nearbyTo = q.nearby ? nearbyAirports(to).map((a) => a.code).filter((c) => !from.includes(c)) : [];
-  const nearbyFrom = q.nearby ? nearbyAirports(from).map((a) => a.code).filter((c) => !to.includes(c) && !nearbyTo.includes(c)) : [];
-  const allFrom = [...from, ...nearbyFrom].slice(0, MAX_AIRPORTS);
-  const allTo = [...to, ...nearbyTo].slice(0, MAX_AIRPORTS);
-
-  const base: Omit<FlightsParams, "origins" | "destinations" | "depart"> = {
-    cabin: q.cabin,
-    maxStops: q.stops,
-    adults: q.adults,
-    children: q.children,
-    bags: q.bags,
-    alliances: q.alliances,
-    excludeAirlines: q.avoidAirlines,
-    excludeBasic: q.noBasicEconomy,
-  };
+  const { from, to, allFrom, allTo, nearbyFrom, nearbyTo } = airportsFor(q);
+  const base = baseParams(q);
 
   const main = searchFlights({ ...base, origins: allFrom, destinations: allTo, depart: q.depart, returnDate: q.return }, signal);
   const dates = q.flexible && opts.calendarMs ? withDeadline(runCalendar(q, signal), opts.calendarMs, "Flexible dates") : null;
@@ -226,8 +251,6 @@ export async function runSearch(q: SearchQuery, signal?: AbortSignal, opts: { ca
         searchFlights({ ...base, origins: allTo, destinations: allFrom, depart: q.return }, signal),
       ]
     : null;
-
-  const extras = startExtras(q, base, { from, to, allFrom, allTo }, signal);
 
   const [mainR, datesR, outR, backR] = await Promise.allSettled([main, dates ?? Promise.resolve(null), ...(split ?? [])]);
   if (mainR.status === "rejected") throw mainR.reason;
@@ -251,7 +274,6 @@ export async function runSearch(q: SearchQuery, signal?: AbortSignal, opts: { ca
     ulccWarning(itineraries),
     timingHack(itineraries),
     stopoverHack(itineraries),
-    ...(await finishExtras(extras, q, itineraries, baseline, from)),
   ].filter((h): h is Hack => h !== null);
 
   return {

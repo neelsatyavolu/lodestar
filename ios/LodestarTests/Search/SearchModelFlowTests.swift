@@ -39,7 +39,7 @@ struct SearchModelFlowTests {
             return SearchBuild.check(lowestTrusted: request.price)
         }
         let list = its(4)
-        list.forEach { checks.check($0, retry: false) }
+        list.forEach { checks.check($0) }
         await settle()
         #expect(await gate.requested.count == 2)
         #expect(list.allSatisfy { checks.state(for: $0.id) == .loading })
@@ -49,9 +49,9 @@ struct SearchModelFlowTests {
         await settle()
         #expect(checks.state(for: "it0")?.check?.lowestTrusted == 300)
         #expect(await gate.requested.count == 2)
-        // A dropped one can be checked again; one already done isn't re-run without retry.
-        checks.check(list[0], retry: false)
-        checks.check(list[2], retry: false)
+        // A dropped one can be checked again, and asking twice queues it once.
+        checks.check(list[2])
+        checks.check(list[2])
         await settle()
         #expect(await gate.requested.count == 3)
         await gate.releaseAll()
@@ -66,10 +66,13 @@ struct SearchModelFlowTests {
         #expect(checks.state(for: "b") == nil)
     }
 
-    private func service(result: SearchResult, days: [DayPrice] = [], saved: @escaping @Sendable (SaveTripRequest) -> Void = { _ in }) -> SearchService {
+    private func service(result: SearchResult, days: [DayPrice] = [],
+                         savings: @escaping @Sendable (SavingsQuery) async throws -> Savings = { _ in Savings(hacks: [], complete: true) },
+                         saved: @escaping @Sendable (SaveTripRequest) -> Void = { _ in }) -> SearchService {
         SearchService(
             search: { _ in result },
             calendar: { _ in days },
+            savings: savings,
             sellers: { _ in SearchBuild.check(lowestTrusted: 100) },
             saveTrip: { saved($0); return "trip-1" }
         )
@@ -98,14 +101,49 @@ struct SearchModelFlowTests {
         #expect(model.calendar.days.count == 2)
         #expect(model.hacks.first?.kind == .flex)
         #expect(model.hacks.first?.saving == 70)
-        // The first 4 are checked automatically.
-        #expect(model.checks.states.count == 4)
+        // Sellers are checked only when asked.
+        #expect(model.checks.states.isEmpty)
+    }
+
+    @Test func savingsRunOnRequestAndJoinTheOthers() async throws {
+        let cabin = Hack(kind: .position, title: "Start from SMF", detail: "", saving: 90, price: 210, itineraryIds: [], apply: nil, caution: nil)
+        let sent = SavingsBox()
+        let model = readyModel(service(result: SearchBuild.result(its(2), baseline: 320), savings: { query in
+            sent.set(query)
+            return Savings(hacks: [cabin], complete: false)
+        }))
+        model.form.flexible = false
+        model.search(preferences: .default)
+        await settle()
+        #expect(sent.value == nil)
+        #expect(model.savings.buttonTitle == "Look for more savings")
+        await model.findSavings()
+        #expect(sent.value?.known == .init(cheapest: 300, baseline: 320))
+        #expect(model.hacks.map(\.kind) == [.position])
+        #expect(model.savings.buttonTitle == "Try again")
+        let body = try JSONSerialization.jsonObject(with: JSONEncoder().encode(#require(sent.value))) as? [String: Any]
+        #expect(body?["from"] as? [String] == ["SFO"] && body?["known"] != nil)
+        // A new search starts over.
+        model.search(preferences: .default)
+        await settle()
+        #expect(model.savings == .idle && model.hacks.isEmpty)
+    }
+
+    @Test func savingsFailureKeepsTheResults() async {
+        let model = readyModel(service(result: SearchBuild.result(its(1)), savings: { _ in
+            throw APIError.server(status: 503, message: "Google didn't answer.")
+        }))
+        model.search(preferences: .default)
+        await settle()
+        await model.findSavings()
+        #expect(model.savings == .failed("Google didn't answer."))
+        #expect(model.result?.itineraries.count == 1)
     }
 
     @Test func searchErrorIsShownAndClearsResult() async {
         let failing = SearchService(
             search: { _ in throw APIError.server(status: 400, message: "We don't know the airport XYZ.") },
-            calendar: { _ in [] }, sellers: { _ in SearchBuild.check(lowestTrusted: 1) }, saveTrip: { _ in "" })
+            calendar: { _ in [] }, savings: { _ in Savings(hacks: [], complete: true) }, sellers: { _ in SearchBuild.check(lowestTrusted: 1) }, saveTrip: { _ in "" })
         let model = readyModel(failing)
         model.search(preferences: .default)
         await settle()
@@ -169,4 +207,12 @@ final class RequestBox: @unchecked Sendable {
     private var stored: SaveTripRequest?
     var value: SaveTripRequest? { lock.withLock { stored } }
     func set(_ request: SaveTripRequest) { lock.withLock { stored = request } }
+}
+
+/// Thread-safe holder for the savings request a stub received.
+final class SavingsBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: SavingsQuery?
+    var value: SavingsQuery? { lock.withLock { stored } }
+    func set(_ query: SavingsQuery) { lock.withLock { stored = query } }
 }

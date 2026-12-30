@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The results list: sort tabs, the two toggles, airline chips, count, cards and "Show N more"
+/// The results list: sort tabs, the nonstop toggle, airline chips, count, cards and "Show N more"
 /// (web `components/results.tsx`).
 struct FlightResultsView: View {
     @Bindable var model: SearchModel
@@ -46,11 +46,7 @@ struct FlightResultsView: View {
                 Spacer()
             }
             Segmented(options: FlightSort.allCases.map { ($0, $0.label) }, selection: $model.filters.sort, fullWidth: true)
-            FlowLayout(spacing: Spacing.lg, lineSpacing: 0) {
-                ToggleChip(title: "Trusted sellers only", isOn: $model.filters.trustedOnly)
-                    .accessibilityHint("Show prices from airlines and established agencies only")
-                ToggleChip(title: "Nonstop", isOn: $model.filters.nonstop)
-            }
+            ToggleChip(title: "Nonstop", isOn: $model.filters.nonstop)
         }
     }
 

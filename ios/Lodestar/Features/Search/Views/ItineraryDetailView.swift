@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// One itinerary in full: every leg and layover, then "Who sells this" with the seller check.
-/// Opening it starts the seller check when none exists. `accessory` hosts Save to Trips.
+/// The check runs only when asked; booking goes through Google Flights. `accessory` hosts Save to Trips.
 struct ItineraryDetailView<Accessory: View>: View {
     let itinerary: Itinerary
     let checks: FlightSellerChecks
@@ -28,7 +28,6 @@ struct ItineraryDetailView<Accessory: View>: View {
         }
         .canvasBackground()
         .pageBar(title)
-        .onAppear { checks.checkIfNeeded(itinerary) }
     }
 
     private var title: String {
@@ -47,7 +46,7 @@ struct ItineraryDetailView<Accessory: View>: View {
                 Label("Book on Google Flights", systemImage: "arrow.up.right")
             }
             .buttonStyle(.lodestar(.primary, fullWidth: true))
-            Text("Lodestar never sells tickets. Google Flights opens this exact itinerary and sends you to the seller.")
+            Text("Lodestar never sells tickets. Google Flights opens this exact itinerary with every seller and fare.")
                 .textStyle(.caption).foregroundStyle(Color.mute)
             accessory()
         }
@@ -56,12 +55,15 @@ struct ItineraryDetailView<Accessory: View>: View {
     @ViewBuilder private var sellers: some View {
         switch checks.state(for: itinerary.id) {
         case nil:
-            if itinerary.tfs == nil {
-                Text("Google didn't give a booking token for this fare, so its sellers can't be checked.")
-                    .textStyle(.body).foregroundStyle(Color.mute)
-                Button("Open on Google Flights") { open(itinerary.bookingURL) }.buttonStyle(.lodestar(.link))
-            } else {
-                Button("Check sellers") { checks.check(itinerary) }.buttonStyle(.lodestar(.ghost, small: true))
+            VStack(alignment: .leading, spacing: Spacing.sm) {
+                if itinerary.tfs == nil {
+                    Text("Google didn't give a booking token for this fare, so its sellers can't be checked.")
+                        .textStyle(.body).foregroundStyle(Color.mute)
+                } else {
+                    Text("See sellers and fare rules here. Google doesn't always allow this check.")
+                        .textStyle(.body).foregroundStyle(Color.mute)
+                    Button("Check sellers here") { checks.check(itinerary) }.buttonStyle(.lodestar(.ghost, small: true))
+                }
             }
         case .loading:
             VStack(alignment: .leading, spacing: Spacing.sm) {
@@ -71,10 +73,7 @@ struct ItineraryDetailView<Accessory: View>: View {
         case .failed(let message):
             VStack(alignment: .leading, spacing: Spacing.sm) {
                 Text(message).textStyle(.body).foregroundStyle(Color.mute)
-                HStack(spacing: Spacing.sm) {
-                    Button("Try again") { checks.check(itinerary) }.buttonStyle(.lodestar(.ghost, small: true))
-                    Button("Open on Google Flights") { open(itinerary.bookingURL) }.buttonStyle(.lodestar(.link))
-                }
+                Button("Try again") { checks.check(itinerary) }.buttonStyle(.lodestar(.ghost, small: true))
             }
         case .done(let check):
             SellersPanelView(check: check, trustedOnly: trustedOnly)

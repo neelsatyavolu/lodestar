@@ -19,6 +19,7 @@ final class SearchModel {
     private(set) var isSearching = false
     private(set) var error: String?
     private(set) var calendar: SearchCalendarState = .off
+    private(set) var savings: SavingsState = .idle
     /// Save states keyed by "" (the whole search) or an itinerary id (saved from its detail).
     private(set) var saves: [String: TripSaveState] = [:]
 
@@ -28,6 +29,8 @@ final class SearchModel {
     @ObservationIgnored private let handle: @MainActor (any Error) -> String?
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     @ObservationIgnored private var generation = 0
+    /// The query behind `result`, so the savings check asks about the same trip.
+    @ObservationIgnored private var answered: SearchQuery?
 
     private let today: () -> LocalDate
 
@@ -51,7 +54,7 @@ final class SearchModel {
                              baseline: searched.bags > 0 ? nil : result.baseline)
     }
 
-    var hacks: [Hack] { result.map { FlightResults.hacks($0, flex: flexHack) } ?? [] }
+    var hacks: [Hack] { result.map { FlightResults.hacks($0, extra: savings.hacks + [flexHack].compactMap { $0 }) } ?? [] }
 
     var shown: [Itinerary] {
         guard let result else { return [] }
@@ -81,6 +84,8 @@ final class SearchModel {
         generation += 1
         let token = generation
         isSearching = true
+        // Anything still looking for savings was about the old results.
+        if savings == .loading { savings = .idle }
         error = nil
         isSplitOpen = false
         highlight = nil
@@ -95,11 +100,12 @@ final class SearchModel {
             guard token == generation else { return }
             result = found
             searched = submitted
+            answered = query
+            savings = .idle
             limit = FlightResults.pageSize
             filters.airlines = []
             saves = [:]
             checks.dropQueued()
-            for it in found.itineraries.prefix(FlightSellerChecks.autoCheckCount) { checks.check(it, retry: false) }
             if submitted.flexible { loadCalendar(query, token: token) } else { calendar = .off }
         } catch {
             guard token == generation, let message = handle(error) else { return }
@@ -119,6 +125,21 @@ final class SearchModel {
     }
 
     // MARK: - Hacks and the date strip
+
+    /// Other cabins, airports and trip lengths. A dozen more Google pages, so only on request.
+    func findSavings() async {
+        guard let result, let answered, savings != .loading else { return }
+        let token = generation
+        savings = .loading
+        let known = SavingsQuery.KnownPrices(cheapest: result.itineraries.map(\.price).min(), baseline: result.baseline)
+        do {
+            let found = try await service.savings(SavingsQuery(query: answered, known: known))
+            if token == generation { savings = .done(found) }
+        } catch {
+            guard token == generation else { return }
+            savings = handle(error).map(SavingsState.failed) ?? .idle
+        }
+    }
 
     enum HackOutcome: Equatable {
         case searched
@@ -141,7 +162,6 @@ final class SearchModel {
         guard let id = hack.itineraryIds.first,
               let it = result?.itineraries.first(where: { $0.id == id }) else { return .none }
         highlight = id
-        checks.checkIfNeeded(it)
         return .focus(it)
     }
 

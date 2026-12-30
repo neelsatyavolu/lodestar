@@ -3,8 +3,8 @@ import type { Metadata, Viewport } from "next";
 import { Figtree } from "next/font/google";
 import "./globals.css";
 
-const TITLE = "Lodestar — lower fares from sellers you can trust";
-const DESCRIPTION = "Live flight prices, travel hacks that actually save money, and an AI that compares the options for you. Only airlines and trusted agencies by default.";
+const TITLE = "Lodestar — lower fares, less searching";
+const DESCRIPTION = "Live flight prices, travel hacks that actually save money, and an AI that compares the options for you.";
 
 const figtree = Figtree({ subsets: ["latin", "latin-ext"], variable: "--font-figtree", display: "swap" });
 

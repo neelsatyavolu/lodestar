@@ -17,6 +17,11 @@ extension API {
             Endpoint(method: .post, path: "/api/calendar", body: CalendarQuery(query: query, window: window), timeout: Timeouts.live)
         }
 
+        /// 10/min/IP. The deeper look for savings; run it only when the traveller asks.
+        static func savings(_ query: SavingsQuery) -> Endpoint<Savings> {
+            Endpoint(method: .post, path: "/api/savings", body: query, timeout: Timeouts.live)
+        }
+
         /// 40/min/IP. Skip when `itinerary.tfs` is nil.
         static func sellers(_ request: SellerCheckRequest) -> Endpoint<SellerCheck> {
             Endpoint(method: .post, path: "/api/sellers", body: request, timeout: Timeouts.live)
