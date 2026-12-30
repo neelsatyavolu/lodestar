@@ -11,7 +11,9 @@ export function ok<T>(data: T, init?: ResponseInit): NextResponse {
 }
 
 export function fail(error: string, status: number): NextResponse {
-  return NextResponse.json({ ok: false, error }, { status, headers: { "cache-control": "no-store" } });
+  // Cloudflare replaces the body of a 502 or 504 with its own page, which would hide our message.
+  const sent = status === 502 || status === 504 ? 503 : status;
+  return NextResponse.json({ ok: false, error }, { status: sent, headers: { "cache-control": "no-store" } });
 }
 
 /** Browsers send Origin on POST; refuse requests another site started. */
