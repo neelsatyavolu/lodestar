@@ -17,7 +17,7 @@ final class AccountTour {
         guard window == nil, let scene = Self.activeScene() else { return }
         let model = TourModel(steps: TourStep.steps(signedIn: app.isSignedIn))
         guard !model.isFinished else { return }
-        let overlay = TourOverlayView(model: model, locator: TabBarLocator(scene: scene)) { [weak self] in
+        let overlay = TourOverlayView(model: model) { [weak self] in
             self?.stop()
         }
         .environment(app)
@@ -49,51 +49,5 @@ final class AccountTour {
         case .light: return .light
         case .dark: return .dark
         }
-    }
-}
-
-/// Finds the tab bar item frames in the app's main window (window coordinates).
-@MainActor
-struct TabBarLocator {
-    let scene: UIWindowScene
-
-    func frame(of tab: AppTab, signedIn: Bool) -> CGRect? {
-        let tabs = TourLayout.visibleTabs(signedIn: signedIn)
-        guard let index = tabs.firstIndex(of: tab), let mainWindow, let bar = Self.findTabBar(in: mainWindow),
-              !bar.isHidden, bar.window != nil else { return nil }
-        let buttons = TourLayout.uniqueFrames(Self.itemViews(in: bar).map { $0.convert($0.bounds, to: mainWindow) })
-        if buttons.count == tabs.count { return buttons[index] }
-        let barFrame = bar.convert(bar.bounds, to: mainWindow)
-        return TourLayout.evenItemFrames(in: barFrame, count: tabs.count)[index]
-    }
-
-    private var mainWindow: UIWindow? {
-        scene.windows.first { $0.windowLevel == .normal && !$0.isHidden }
-    }
-
-    private static func findTabBar(in view: UIView) -> UITabBar? {
-        if let bar = view as? UITabBar { return bar }
-        for sub in view.subviews {
-            if let bar = findTabBar(in: sub) { return bar }
-        }
-        return nil
-    }
-
-    /// Views inside the bar that look like tab buttons. iOS 26 draws each button twice (a normal
-    /// and a selected layer), so callers dedupe the frames.
-    private static func itemViews(in bar: UITabBar) -> [UIView] {
-        var found: [UIView] = []
-        func walk(_ view: UIView) {
-            for sub in view.subviews where !sub.isHidden && sub.alpha > 0.01 {
-                let name = String(describing: type(of: sub))
-                if name.contains("TabButton") || name.contains("TabBarButton") {
-                    found.append(sub)
-                } else {
-                    walk(sub)
-                }
-            }
-        }
-        walk(bar)
-        return found.filter { $0.bounds.width > 1 && $0.bounds.height > 1 }
     }
 }

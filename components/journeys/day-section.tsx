@@ -106,15 +106,15 @@ export function DaySection({ journey, date, active, selectedId, onFocusDay, onOp
     (firm.slice(0, k).some((i) => i.kind !== "note") || morning.some((s) => stops[0]?.id === s.id)) && firm.slice(k + 1).some((i) => i.kind !== "note");
 
   return (
-    <li id={`day-${date}`} className="scroll-mt-32">
+    <li id={`day-${date}`} className="scroll-mt-36">
       <Collapsible
         open={open}
         onToggle={() => (setOpen(!open), onFocusDay())}
         menuLabel={`Actions for ${longDay(date)}`}
         title={
-          <span className="flex items-center gap-3">
+          <span className="flex items-center gap-2.5">
             <span className="size-2.5 shrink-0 rounded-full" style={{ background: color.fill }} aria-hidden />
-            <span className={active ? "text-ink" : "text-ink/90"}>{longDay(date)}</span>
+            <span className={active ? "text-ink" : "text-body"}>{longDay(date)}</span>
           </span>
         }
         sub={
@@ -125,7 +125,7 @@ export function DaySection({ journey, date, active, selectedId, onFocusDay, onOp
         }
         aside={
           drive && (
-            <span className="tnum hidden items-center gap-2 text-[12px] text-mute sm:inline-flex" title="Driving between stops">
+            <span className="tnum hidden items-center gap-1.5 text-[13px] text-mute sm:inline-flex" title="Driving between stops">
               <Car size={13} aria-hidden /> {drive}
             </span>
           )
@@ -135,7 +135,7 @@ export function DaySection({ journey, date, active, selectedId, onFocusDay, onOp
           { label: "Show this day on the map", onSelect: onFocusDay },
         ]}
       >
-        <ul className="space-y-2">
+        <ul>
           {morning.map((s) => (
             <Fragment key={s.id}>
               <StayRow stay={s} date={date} onOpen={() => onOpen(s.id)} />
@@ -161,7 +161,7 @@ export function DaySection({ journey, date, active, selectedId, onFocusDay, onOp
             <StayRow key={s.id} stay={s} date={date} onOpen={() => onOpen(s.id)} />
           ))}
           {night && <StayRow key={`night-${night.id}`} stay={night} date={date} onOpen={() => onOpen(night.id)} />}
-          {ideas.length > 0 && <li className="pt-2 text-[12px] font-medium text-mute">Ideas for this day</li>}
+          {ideas.length > 0 && <li className="pb-2 pt-4 text-[14px] font-medium text-ink">Ideas for this day</li>}
           {ideas.map((i) => (
             <StopCard key={i.id} item={i} pin={pins.get(i.id)} selected={i.id === selectedId} onOpen={() => onOpen(i.id)} onChanged={onReplace} onRemoved={() => onDrop(i.id)} />
           ))}
@@ -169,7 +169,7 @@ export function DaySection({ journey, date, active, selectedId, onFocusDay, onOp
         {adding ? (
           <AddPlace journeyId={journey.id} date={date} near={near} onAdded={onAdded} />
         ) : (
-          <button type="button" onClick={() => setAdding(true)} className={`mt-2 inline-flex h-9 pointer-coarse:h-11 cursor-pointer items-center gap-2 rounded-md px-2 text-[13px] text-mute hover:bg-hover hover:text-ink ${empty ? "" : "-ml-2"}`}>
+          <button type="button" onClick={() => setAdding(true)} className="-ml-3 mt-2 inline-flex h-9 cursor-pointer items-center gap-2 rounded-md px-3 text-[14px] text-mute hover:bg-elevated hover:text-ink pointer-coarse:h-11">
             <Plus size={14} aria-hidden /> {empty ? "Nothing planned yet. Add a place" : "Add a place"}
           </button>
         )}

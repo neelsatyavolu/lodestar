@@ -16,7 +16,7 @@ export function ResetForm() {
 
   if (done) {
     return (
-      <p className="mt-6 text-[15px] text-body">
+      <p className="mt-4 text-[15px] leading-relaxed text-body">
         Your password is changed and you&apos;re signed in. Every other session was signed out.{" "}
         <Link href="/" className="text-accent hover:underline">
           Back to Lodestar
@@ -27,7 +27,7 @@ export function ResetForm() {
 
   return (
     <form
-      className="mt-8 space-y-4"
+      className="mt-6 space-y-5"
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
@@ -47,7 +47,7 @@ export function ResetForm() {
         <input type="password" required minLength={8} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} />
       </Field>
       {error && <p className="text-[13px] text-danger">{error}</p>}
-      <Button type="submit" variant="primary" disabled={busy || !token} className="w-full">
+      <Button type="submit" size="lg" variant="primary" disabled={busy || !token} className="w-full">
         {busy ? "Saving…" : "Set new password"}
       </Button>
     </form>

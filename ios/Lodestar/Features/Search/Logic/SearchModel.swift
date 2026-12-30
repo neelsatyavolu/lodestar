@@ -29,11 +29,14 @@ final class SearchModel {
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     @ObservationIgnored private var generation = 0
 
-    init(service: SearchService, today: LocalDate = .today(),
+    private let today: () -> LocalDate
+
+    init(service: SearchService, today: @escaping () -> LocalDate = { .today() },
          handle: @escaping @MainActor (any Error) -> String? = { $0.isCancellation ? nil : $0.userMessage }) {
         self.service = service
         self.handle = handle
-        self.form = .initial(today: today)
+        self.today = today
+        self.form = .initial(today: today())
         self.checks = FlightSellerChecks(send: service.sellers)
     }
 
@@ -73,7 +76,7 @@ final class SearchModel {
     func search(_ next: SearchForm? = nil, preferences: Preferences) {
         if let next { form = next }
         let submitted = form
-        guard submitted.isReady() else { return }
+        guard submitted.isReady(today: today()) else { return }
         searchTask?.cancel()
         generation += 1
         let token = generation

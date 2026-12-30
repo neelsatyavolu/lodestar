@@ -35,7 +35,10 @@ struct TripDetailScreen: View {
     @State private var sheet: TripsTripSheet?
     @State private var confirmDelete = false
     @State private var confirmLeave = false
+    @State private var coverHeight: CGFloat = .infinity
+    @State private var isPastCover = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isTabShowing) private var isTabShowing
     private let route: TripsRoute
 
     init(app: AppState, journey: JourneyWithItems, route: TripsRoute, onChange: @escaping (TripDetail?) -> Void) {
@@ -48,16 +51,23 @@ struct TripDetailScreen: View {
     var body: some View {
         ScrollViewReader { proxy in
         ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.lg) {
-                TripCoverView(model: model, present: present, delete: { confirmDelete = true }, leave: { confirmLeave = true })
-                TripTabBar(model: model).id("tabs")
-                if let line = model.drafter.runningLine { LoadingStateView(message: line) }
-                if model.drafter.isFullDraft || model.drafter.parts.count == 5 { TripsDraftProgress(runner: model.drafter) { part in Task { await model.draft(part) } } }
-                TripsMessages(error: model.error ?? model.loadError, notice: model.notice)
-                tabContent
+            LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
+                TripCoverView(model: model) { confirmLeave = true }
+                    .padding(.horizontal, Spacing.gutter)
+                    .padding(.top, Spacing.xs)
+                    .padding(.bottom, Spacing.md)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { coverHeight = $0 }
+                Section {
+                    page.scrollAnchor("tabs")
+                } header: {
+                    TripTabBar(model: model)
+                }
             }
-            .padding(Spacing.gutter)
-            .padding(.bottom, Spacing.xxl)
+        }
+        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > coverHeight } action: { _, past in isPastCover = past }
+        // A new tab starts at its top, unless the cover is still in view.
+        .onChange(of: model.tab) {
+            if isPastCover { proxy.scrollTo("tabs", anchor: .top) }
         }
         #if DEBUG
         // `-LodestarScrollTo tabs|<item id>|<YYYY-MM-DD>` scrolls the page once loaded, for simulator screenshots.
@@ -74,11 +84,10 @@ struct TripDetailScreen: View {
         }
         }
         .canvasBackground()
-        .navigationTitle(model.journey.title)
-        .navigationBarTitleDisplayMode(.inline)
+        .pageBar("Trips") { actions }
         .refreshable { await model.reload() }
         // Live flight status for the Flights tab and the itinerary's flight cards alike.
-        .task(id: flightSignature) { await model.pollFlights() }
+        .task(id: "\(isTabShowing)|\(flightSignature)") { if isTabShowing { await model.pollFlights() } }
         .task {
             // Once per screen: coming back from a pushed page keeps what's here (pull to refresh reloads).
             guard !model.hasFullTrip else { return }
@@ -89,7 +98,6 @@ struct TripDetailScreen: View {
         }
         .sheet(item: $sheet) { which in
             TripSheetContent(model: model, sheet: which, present: present)
-                .presentationBackground(Color.card)
         }
         .confirmationDialog("Delete \(model.journey.title)?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete trip", role: .destructive) {
@@ -108,6 +116,44 @@ struct TripDetailScreen: View {
         .onChange(of: model.isDeleted) { _, gone in if gone && model.loadError != nil { dismiss() } }
     }
 
+    private var page: some View {
+        VStack(alignment: .leading, spacing: Spacing.xl) {
+            if let line = model.drafter.runningLine { LoadingStateView(message: line) }
+            if model.drafter.isFullDraft || model.drafter.parts.count == 5 {
+                TripsDraftProgress(runner: model.drafter) { part in Task { await model.draft(part) } }
+            }
+            TripsMessages(error: model.error ?? model.loadError, notice: model.notice)
+            tabContent
+                .id(model.tab)
+                .transition(.arrive(isForward: model.isForward))
+        }
+        .padding(.horizontal, Spacing.gutter)
+        .padding(.top, Spacing.md)
+        .padding(.bottom, Spacing.xxxl)
+    }
+
+    /// Editing is anyone's who can change the trip; sharing and deleting are the owner's alone.
+    @ViewBuilder private var actions: some View {
+        let j = model.journey
+        if j.isOwned {
+            Button { present(.share) } label: {
+                Label(j.shareToken == nil ? "Share" : "Shared", systemImage: "square.and.arrow.up")
+            }
+            .buttonStyle(.lodestar(.ghost, small: true))
+        }
+        if j.canEdit {
+            Menu {
+                Button { present(.edit) } label: { Label("Edit trip", systemImage: "pencil") }
+                if j.isOwned {
+                    Button(role: .destructive) { confirmDelete = true } label: { Label("Delete trip", systemImage: "trash") }
+                }
+            } label: {
+                IconGlyph(systemName: "ellipsis")
+            }
+            .accessibilityLabel("Trip actions")
+        }
+    }
+
     private var flightSignature: String {
         model.trip.items.filter { $0.kind == .flight }
             .map { "\($0.id):\($0.startDate.string):\($0.details.flightNumber ?? $0.title)" }.joined(separator: "|")
@@ -122,7 +168,7 @@ struct TripDetailScreen: View {
         guard !Task.isCancelled else { return }
         let now = Calendar.current.dateComponents([.hour, .minute], from: .now)
         let clock = String(format: "%02d:%02d", now.hour ?? 0, now.minute ?? 0)
-        withAnimation(Motion.fast) {
+        withMotion {
             proxy.scrollTo(today.string, anchor: .top)
             // A stop folded into a flight's card has no anchor of its own; the day heading stays.
             if let id = TripsPlan.nowStop(model.trip.items, date: today, clock: clock) {
@@ -163,21 +209,47 @@ struct TripDetailScreen: View {
     }
 }
 
-/// The tab strip with the web's badges.
+/// The tab strip with the web's badges: the highlight glides to the chosen tab and the strip follows it.
 struct TripTabBar: View {
     let model: TripDetailModel
+    @Namespace private var glide
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: Spacing.sm) {
-                ForEach(model.visibleTabs) { tab in
-                    Chip(title: title(tab), isOn: model.tab == tab) {
-                        withAnimation(Motion.fast) { model.tab = tab }
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 0) {
+                    ForEach(model.visibleTabs) { tab in
+                        button(tab).id(tab)
                     }
                 }
+                .padding(.horizontal, Spacing.gutter)
+            }
+            .padding(.vertical, Spacing.xs)
+            .background(Color.canvas)
+            .onChange(of: model.tab, initial: true) { _, tab in
+                withMotion { proxy.scrollTo(tab, anchor: .center) }
             }
         }
-        .scrollClipDisabled()
+    }
+
+    private func button(_ tab: TripsTab) -> some View {
+        let isOn = model.tab == tab
+        return Button { withMotion { model.tab = tab } } label: {
+            Text(title(tab))
+                .textStyle(.chip)
+                .fontWeight(.medium)
+                .monospacedDigit()
+                .foregroundStyle(isOn ? Color.primaryOn : Color.mute)
+                .padding(.horizontal, 14)
+                .frame(minHeight: Sizes.chip)
+                .background {
+                    if isOn { Capsule().fill(Color.primaryFill).matchedGeometryEffect(id: "on", in: glide) }
+                }
+                .frame(minHeight: Sizes.minTap)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     private func title(_ tab: TripsTab) -> String {
@@ -199,7 +271,7 @@ struct TripTabBar: View {
     }
 }
 
-/// Five segments for the full draft: done = accent, running = pulsing, failed = red with retry.
+/// Five segments for the full draft: done = ink, running = pulsing, failed = red with retry.
 struct TripsDraftProgress: View {
     let runner: TripsDraftRunner
     let retry: (PlanPart) -> Void
@@ -222,22 +294,20 @@ struct TripsDraftProgress: View {
         HStack(spacing: Spacing.xs) {
             ForEach(PlanPart.draftOrder, id: \.self) { part in
                 let state = runner.parts[part] ?? .waiting
-                Capsule()
-                    .fill(color(state))
-                    .frame(height: 4)
-                    .opacity(state == .running ? 0.6 : 1)
-                    .animation(state == .running ? .easeInOut(duration: 0.8).repeatForever() : nil, value: state)
+                TripsDraftSegment(fill: color(state), isRunning: state == .running)
+                    .accessibilityElement()
                     .accessibilityLabel("\(part.draftLabel): \(label(state))")
             }
         }
+        .motion(Motion.fast, value: runner.parts)
     }
 
     private func color(_ s: TripsDraftRunner.PartState) -> Color {
         switch s {
-        case .done: .accent
+        case .done: .ink
         case .running: .accent
         case .failed: .danger
-        case .waiting: .stone
+        case .waiting: .hairlineStrong
         }
     }
 
@@ -247,6 +317,31 @@ struct TripsDraftProgress: View {
         case .running: "running"
         case .failed: "failed"
         case .waiting: "waiting"
+        }
+    }
+}
+
+private struct TripsDraftSegment: View {
+    let fill: Color
+    let isRunning: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Capsule().fill(fill).frame(height: 4)
+            .phaseAnimator(isRunning && !reduceMotion ? [1, 0.35] : [1]) { content, opacity in
+                content.opacity(opacity)
+            } animation: { _ in Motion.ease(0.8) }
+    }
+}
+
+/// The height a pinned tab strip covers at the top of the trip page.
+private let tabStripHeight: CGFloat = 56
+
+extension View {
+    /// Where `scrollTo(id, anchor: .top)` stops: above the view by what the pinned tab strip covers.
+    func scrollAnchor(_ id: String, clearing: CGFloat? = nil) -> some View {
+        background(alignment: .top) {
+            Color.clear.frame(height: 1).alignmentGuide(.top) { _ in clearing ?? tabStripHeight }.id(id)
         }
     }
 }

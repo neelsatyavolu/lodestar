@@ -14,42 +14,38 @@ struct TripsAddItemSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Spacing.lg) {
-                    Picker("What", selection: $form.choice) {
-                        ForEach(TripsAddItemForm.Choice.allCases) { Text($0.label).tag($0) }
-                    }
-                    .tint(Color.ink)
-                    .onChange(of: form.choice) { _, choice in
-                        if choice == .stay, form.endDate == nil { form.endDate = form.startDate.adding(days: 1) }
-                        if choice == .rentalCar, form.title.isEmpty { form.title = "Rental car" }
-                    }
-                    LodestarField(label: "Name", text: $form.title, placeholder: placeholder)
-                    DatePicker(form.choice == .stay ? "Check in" : "Day", selection: $form.startDate.asDate, displayedComponents: .date)
-                        .textStyle(.bodySM)
-                    if form.choice == .stay {
-                        TripsOptionalDateField(label: "Check out", date: $form.endDate, placeholder: "Set", fallback: form.startDate.adding(days: 1))
-                    } else {
-                        Toggle("Time", isOn: $form.hasTime).textStyle(.bodySM).tint(Color.accent)
-                        if form.hasTime {
-                            DatePicker("Starts at", selection: timeBinding, displayedComponents: .hourAndMinute).textStyle(.bodySM)
-                        }
-                    }
-                    LodestarField(label: "City or area (optional)", text: $form.place, placeholder: "Lisbon")
-                    LodestarField(label: "Confirmation number (optional)", text: $form.confirmation, mono: true, autocapitalization: .characters)
-                    Toggle("Already booked", isOn: $form.booked).textStyle(.bodySM).tint(Color.accent)
-                    if let error { InlineError(message: error) }
+        SheetScaffold(title: "Add to the trip") {
+            MenuField(label: "What", selection: $form.choice, options: TripsAddItemForm.Choice.allCases) { $0.label }
+                .onChange(of: form.choice) { _, choice in
+                    if choice == .stay, form.endDate == nil { form.endDate = form.startDate.adding(days: 1) }
+                    if choice == .rentalCar, form.title.isEmpty { form.title = "Rental car" }
                 }
-                .padding(Sizes.sheetPadding)
+            LodestarField(label: "Name", text: $form.title, placeholder: placeholder)
+            if form.choice == .stay {
+                HStack(spacing: Spacing.sm) {
+                    DateField(label: "Check in", date: form.startDate) { day in
+                        form.startDate = day
+                        if let end = form.endDate, end <= day { form.endDate = day.adding(days: 1) }
+                    }
+                    DateField(label: "Check out", date: form.endDate, placeholder: "Not set", minimum: form.startDate.adding(days: 1)) { form.endDate = $0 }
+                }
+            } else {
+                DateField(label: "Day", date: form.startDate) { form.startDate = $0 }
+                VStack(spacing: Spacing.xs) {
+                    TripsToggleRow(title: "Set a time", isOn: $form.hasTime)
+                    if form.hasTime {
+                        DatePicker("Starts at", selection: timeBinding, displayedComponents: .hourAndMinute)
+                            .textStyle(.bodyLG).foregroundStyle(Color.ink).tint(Color.accent)
+                    }
+                }
+                .motion(value: form.hasTime)
             }
-            .canvasBackground()
-            .navigationTitle("Add to the trip")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Add", action: save).disabled(busy) }
-            }
+            LodestarField(label: "City or area (optional)", text: $form.place, placeholder: "Lisbon")
+            LodestarField(label: "Confirmation number (optional)", text: $form.confirmation, mono: true, autocapitalization: .characters)
+            TripsToggleRow(title: "Already booked", isOn: $form.booked)
+        } footer: {
+            if let error { InlineError(message: error) }
+            Button("Add to trip", action: save).buttonStyle(.lodestar(.primary, fullWidth: true, isLoading: busy)).disabled(busy)
         }
     }
 
@@ -98,24 +94,15 @@ struct TripsAddPlaceSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Spacing.md) {
-                    Text(DateText.long(day)).textStyle(.bodySM).foregroundStyle(Color.mute)
-                    TripsPlaceSearchList(search: search, busy: busy) { picked in add(picked) }
-                    if search.trimmed.count >= 2 {
-                        Button("Add \u{201C}\(search.trimmed)\u{201D} as a note") { addNote() }
-                            .buttonStyle(.lodestar(.ghost, small: true))
-                            .disabled(busy)
-                    }
-                    if let error { InlineError(message: error) }
-                }
-                .padding(Sizes.sheetPadding)
+        SheetScaffold(title: "Add a place") {
+            Text(DateText.long(day)).textStyle(.body).foregroundStyle(Color.mute)
+            TripsPlaceSearchList(search: search, busy: busy) { picked in add(picked) }
+            if search.trimmed.count >= 2 {
+                Button("Add \u{201C}\(search.trimmed)\u{201D} as a note") { addNote() }
+                    .buttonStyle(.lodestar(.ghost, small: true))
+                    .disabled(busy)
             }
-            .canvasBackground()
-            .navigationTitle("Add a place")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            if let error { InlineError(message: error) }
         }
     }
 
@@ -148,22 +135,26 @@ struct TripsPlaceSearchList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             LodestarField(label: "Search places", text: $search.query, placeholder: "A restaurant, museum, beach…",
-                          autocapitalization: .words, submitLabel: .search)
-            if search.isSearching || busy { Spinner() }
+                          autocapitalization: .words, submitLabel: .search, autofocus: true)
+            if search.isSearching || busy { BearingProgress(label: busy ? "Adding…" : "Searching…") }
             if let error = search.error { InlineError(message: error) }
-            ForEach(search.suggestions) { s in
-                Button { pick(s) } label: {
-                    VStack(alignment: .leading, spacing: Spacing.xxs) {
-                        Text(s.name).textStyle(.bodySM).foregroundStyle(Color.ink)
-                        Text([s.category, s.secondary].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
-                            .textStyle(.caption).foregroundStyle(Color.mute).lineLimit(1)
+            VStack(spacing: 0) {
+                ForEach(search.suggestions) { s in
+                    Button { pick(s) } label: {
+                        VStack(alignment: .leading, spacing: Spacing.xxs) {
+                            Text(s.name).textStyle(.row).foregroundStyle(Color.ink)
+                            Text([s.category, s.secondary].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\u{00A0}· "))
+                                .textStyle(.caption).foregroundStyle(Color.mute).lineLimit(2)
+                        }
+                        .multilineTextAlignment(.leading)
+                        .padding(.vertical, Spacing.md)
+                        .frame(maxWidth: .infinity, minHeight: Sizes.minTap, alignment: .leading)
+                        .contentShape(Rectangle())
                     }
-                    .frame(maxWidth: .infinity, minHeight: Sizes.button, alignment: .leading)
-                    .contentShape(Rectangle())
+                    .buttonStyle(RowPressStyle())
+                    .disabled(busy)
+                    if s.id != search.suggestions.last?.id { Hairline() }
                 }
-                .buttonStyle(.plain)
-                .disabled(busy)
-                Hairline()
             }
         }
     }

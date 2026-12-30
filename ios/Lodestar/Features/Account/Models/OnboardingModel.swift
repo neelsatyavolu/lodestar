@@ -43,7 +43,9 @@ final class OnboardingModel {
     static let pageCount = questionCount + 1
 
     let draft: PreferencesDraft
-    private(set) var step = 0
+    private(set) var step = 0 { didSet { isForward = step > oldValue } }
+    /// Which way the last move went, so the page slides that way.
+    private(set) var isForward = true
     private(set) var hasSaved = false
 
     init(preferences: Preferences) {

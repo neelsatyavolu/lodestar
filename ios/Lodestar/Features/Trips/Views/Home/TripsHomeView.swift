@@ -13,31 +13,33 @@ struct TripsHomeView: View {
     let model: TripsListModel
     let open: (TripsRoute) -> Void
 
+    @Environment(\.isTabShowing) private var isTabShowing
     @State private var sheet: TripsHomeSheet?
     @State private var showPast = false
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: Spacing.xl) {
-                    HeroTitle(line1: "Trips", paragraph: Self.heroParagraph)
-                    actions
-                    TripsMessages(error: model.error, notice: model.notice)
+                VStack(alignment: .leading, spacing: Spacing.xxl) {
+                    VStack(alignment: .leading, spacing: Spacing.xl) {
+                        HeroTitle(title: "Trips", paragraph: Self.heroParagraph)
+                        actions
+                        TripsMessages(error: model.error, notice: model.notice)
+                    }
                     content
                 }
                 .padding(.horizontal, Spacing.gutter)
                 .padding(.top, Spacing.screenTop)
-                .padding(.bottom, Spacing.xxl + Spacing.gutter)
+                .padding(.bottom, Spacing.xxxl)
             }
             .task(id: model.app.focusedSavedTripID) { await focusSavedTrip(proxy) }
         }
         .canvasBackground()
+        .statusBarPlane()
         .toolbar(.hidden, for: .navigationBar)
         .refreshable { await model.load() }
-        .task { await model.load() }
-        .sheet(item: $sheet) { which in
-            sheetView(which).presentationBackground(Color.card)
-        }
+        .task(id: isTabShowing) { if isTabShowing { await model.load() } }
+        .sheet(item: $sheet, content: sheetView)
     }
 
     /// "Set alerts" after a save in Search or Plan: reload so the new watch is listed, then scroll to it.
@@ -47,25 +49,28 @@ struct TripsHomeView: View {
         guard !Task.isCancelled else { return }
         model.app.focusedSavedTripID = nil
         guard model.fares.trips.contains(where: { $0.id == id }) else { return }
-        withAnimation(Motion.fast) { proxy.scrollTo(id, anchor: .top) }
+        withMotion { proxy.scrollTo(id, anchor: .top) }
     }
 
     private var actions: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: Spacing.sm) {
-                Button("Plan a trip") { sheet = .newTrip }.buttonStyle(.lodestar(.primary, small: true))
-                Button("Add by email") { sheet = .email }.buttonStyle(.lodestar(.ghost, small: true))
-                Button("Connect Flint") { sheet = .flint }.buttonStyle(.lodestar(.ghost, small: true))
-                Button("Wanderlog") { sheet = .wanderlog }.buttonStyle(.lodestar(.ghost, small: true))
+        FlowLayout(spacing: Spacing.sm) {
+            Button { sheet = .newTrip } label: { Label("Plan a trip", systemImage: "plus") }
+                .buttonStyle(.lodestar(.primary))
+            Menu {
+                Button("Forward by email") { sheet = .email }
+                Button("Connect Flint") { sheet = .flint }
+                Button("Import from Wanderlog") { sheet = .wanderlog }
+            } label: {
+                Label("Bring in trips", systemImage: "square.and.arrow.down")
             }
+            .buttonStyle(.lodestar(.ghost))
         }
-        .scrollClipDisabled()
     }
 
     @ViewBuilder private var content: some View {
         switch model.state {
         case .idle, .loading:
-            SkeletonList(count: 3, height: 120)
+            SkeletonList(count: 2, height: 320)
         case .failed(let message):
             ErrorStateView(message: message) { Task { await model.load() } }
         case .loaded(let list):
@@ -85,11 +90,12 @@ struct TripsHomeView: View {
         }
         let upcoming = model.upcoming()
         if !upcoming.isEmpty {
-            VStack(alignment: .leading, spacing: Spacing.md) {
+            LazyVStack(alignment: .leading, spacing: Spacing.lg) {
                 SectionHeader(title: "Upcoming")
-                ForEach(upcoming) { journey in
-                    Button { open(TripsRoute(id: journey.id)) } label: { TripsJourneyCard(journey: journey) }
-                        .buttonStyle(.plain)
+                ForEach(Array(upcoming.enumerated()), id: \.element.id) { index, journey in
+                    Button { open(TripsRoute(id: journey.id)) } label: { TripsJourneyCard(journey: journey, places: model.places) }
+                        .buttonStyle(PressStyle())
+                        .rise(delay: Motion.cascade(index))
                 }
             }
         }
@@ -101,40 +107,32 @@ struct TripsHomeView: View {
         let past = model.past()
         if !past.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.sm) {
-                Button {
-                    withAnimation(Motion.fast) { showPast.toggle() }
-                } label: {
-                    HStack {
-                        Text("Past trips (\(past.count))").textStyle(.headingSM).foregroundStyle(Color.ink)
-                        Spacer()
-                        Image(systemName: showPast ? "chevron.up" : "chevron.down").foregroundStyle(Color.ash)
-                    }
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(.isHeader)
+                TripsDisclosureHeader(title: "Past trips", detail: "\(past.count)", isOpen: $showPast)
                 if showPast {
                     VStack(spacing: 0) {
                         ForEach(past) { journey in
-                            Button { open(TripsRoute(id: journey.id)) } label: { pastRow(journey) }.buttonStyle(.plain)
-                            if journey.id != past.last?.id { Hairline() }
+                            Button { open(TripsRoute(id: journey.id)) } label: { pastRow(journey) }.buttonStyle(RowPressStyle())
+                            if journey.id != past.last?.id { Hairline().padding(.leading, Sizes.cardPadding) }
                         }
                     }
                     .card(padding: 0)
+                    .transition(.unfold)
                 }
             }
+            .clipped()
         }
     }
 
     private func pastRow(_ journey: JourneyWithItems) -> some View {
-        HStack {
-            Text(journey.journey.title).textStyle(.bodySM).foregroundStyle(Color.ink).lineLimit(1)
-            Spacer()
+        VStack(alignment: .leading, spacing: 3) {
+            Text(journey.journey.title).textStyle(.row).foregroundStyle(Color.ink)
             Text(DateText.tripRange(journey.journey.startDate, journey.journey.endDate))
-                .textStyle(.caption).foregroundStyle(Color.ash)
-                .layoutPriority(1)
+                .textStyle(.caption).monospacedDigit().foregroundStyle(Color.mute)
         }
-        .padding(.horizontal, Spacing.lg)
-        .frame(minHeight: Sizes.button)
+        .multilineTextAlignment(.leading)
+        .padding(.horizontal, Sizes.cardPadding)
+        .padding(.vertical, Spacing.md)
+        .frame(maxWidth: .infinity, minHeight: Sizes.minTap, alignment: .leading)
         .contentShape(Rectangle())
     }
 

@@ -20,7 +20,7 @@ struct SignInSheet: View {
     }
 
     var body: some View {
-        AccountSheetScaffold(title: model.title, onClose: { dismiss() }) {
+        SheetScaffold(title: model.title) {
             if model.mode == .reset {
                 ResetPasswordForm(model: model, submit: submit, onDone: { dismiss() })
             } else {
@@ -64,7 +64,7 @@ private struct AccountCredentialsForm: View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
             if model.mode == .register {
                 Text("An account saves your travel preferences (home airports, alliances, airlines to prefer or avoid) and applies them to every search, on any device.")
-                    .textStyle(.chip).foregroundStyle(Color.mute)
+                    .textStyle(.body).foregroundStyle(Color.mute)
             }
             if model.mode != .forgot {
                 Button("Continue with Xanom", action: continueWithXanom)
@@ -87,7 +87,7 @@ private struct AccountCredentialsForm: View {
             if let error = model.error { InlineError(message: error) }
             if let notice = model.notice { InlineNotice(message: notice) }
             Button(model.primaryTitle, action: submit)
-                .buttonStyle(.lodestar(model.mode == .forgot ? .primary : .outline, fullWidth: true, isLoading: model.isBusy))
+                .buttonStyle(.lodestar(model.mode == .forgot ? .primary : .ghost, fullWidth: true, isLoading: model.isBusy))
                 .disabled(model.isBusy || xanom.busy != nil)
             links
         }
@@ -101,21 +101,19 @@ private struct AccountCredentialsForm: View {
         HStack {
             switch model.mode {
             case .signIn:
-                Button("Create an account") { model.switchTo(.register) }.buttonStyle(.lodestar(.link))
+                Button("Create an account") { model.switchTo(.register) }.buttonStyle(.lodestar(.link, small: true))
                 Spacer()
-                Button("Forgot password?") { model.switchTo(.forgot) }.buttonStyle(.lodestar(.quiet))
+                Button("Forgot password?") { model.switchTo(.forgot) }.buttonStyle(.lodestar(.quiet, small: true))
             case .register:
-                Button("Have an account? Sign in") { model.switchTo(.signIn) }.buttonStyle(.lodestar(.link))
+                Button("Have an account? Sign in") { model.switchTo(.signIn) }.buttonStyle(.lodestar(.link, small: true))
             case .forgot:
-                Button("Back to sign in") { model.switchTo(.signIn) }.buttonStyle(.lodestar(.link))
+                Button("Back to sign in") { model.switchTo(.signIn) }.buttonStyle(.lodestar(.link, small: true))
                 Spacer()
-                Button("I have a reset link") { model.switchTo(.reset) }.buttonStyle(.lodestar(.quiet))
+                Button("I have a reset link") { model.switchTo(.reset) }.buttonStyle(.lodestar(.quiet, small: true))
             case .reset:
                 EmptyView()
             }
         }
-        .textStyle(.chip)
-        .frame(minHeight: Sizes.button)
     }
 }
 
@@ -124,7 +122,7 @@ struct OrWithEmail: View {
     var body: some View {
         HStack(spacing: Spacing.md) {
             Hairline()
-            Text("or with email").textStyle(.caption).foregroundStyle(Color.ash).fixedSize()
+            Text("or with email").textStyle(.caption).foregroundStyle(Color.mute).fixedSize()
             Hairline()
         }
         .accessibilityHidden(true)

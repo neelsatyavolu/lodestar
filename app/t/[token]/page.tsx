@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { ShareCover } from "@/components/share/share-map";
 import { SharedTripView } from "@/components/share/shared-trip";
 import { sharedTrip, tripSummary } from "./trip";
 
@@ -30,7 +31,7 @@ async function Shared({ params }: { params: Promise<{ token: string }> }) {
   await connection();
   const trip = await sharedTrip((await params).token);
   if (!trip) notFound();
-  return <SharedTripView trip={trip} today={new Date().toISOString().slice(0, 10)} />;
+  return <SharedTripView trip={trip} today={new Date().toISOString().slice(0, 10)} art={<ShareCover items={trip.items} />} />;
 }
 
 export default function SharedTripPage({ params }: PageProps<"/t/[token]">) {

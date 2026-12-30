@@ -10,12 +10,10 @@ struct TripChecklistTab: View {
         let tasks = model.trip.tasks.filter { !$0.isPacking }
         let done = tasks.filter(\.done).count
         let sections = Self.sections(tasks)
-        VStack(alignment: .leading, spacing: Spacing.lg) {
+        VStack(alignment: .leading, spacing: Spacing.xl) {
             SectionHeader(title: "Checklist", detail: tasks.isEmpty ? nil : "\(done) of \(tasks.count) done")
             if !tasks.isEmpty {
-                ProgressView(value: Double(done), total: Double(tasks.count))
-                    .tint(Color.accent)
-                    .accessibilityLabel("\(done) of \(tasks.count) done")
+                TripsListProgress(done: done, total: tasks.count)
             }
             if tasks.isEmpty {
                 EmptyStateView(title: "Nothing on the checklist",
@@ -27,9 +25,9 @@ struct TripChecklistTab: View {
                 }
             }
             ForEach(sections, id: \.self) { name in
-                VStack(alignment: .leading, spacing: Spacing.xs) {
+                VStack(alignment: .leading, spacing: Spacing.sm) {
                     Text(name).textStyle(.label).foregroundStyle(Color.charcoal)
-                    ForEach(tasks.filter { $0.section == name }) { TripTaskRow(model: model, task: $0) }
+                    TripTaskList(model: model, tasks: tasks.filter { $0.section == name })
                 }
             }
             if model.journey.canEdit {
@@ -39,9 +37,9 @@ struct TripChecklistTab: View {
                             Button(name) { section = name }
                         }
                     } label: {
-                        Label(section, systemImage: "folder")
+                        Text("In \(section)")
                     }
-                    .buttonStyle(.lodestar(.ghost, small: true))
+                    .buttonStyle(.lodestar(.link, small: true))
                 }
             }
         }
@@ -62,18 +60,14 @@ struct TripPackingTab: View {
     var body: some View {
         let items = model.trip.tasks.filter(\.isPacking)
         let packed = items.filter(\.done).count
-        VStack(alignment: .leading, spacing: Spacing.lg) {
+        VStack(alignment: .leading, spacing: Spacing.xl) {
             SectionHeader(title: "Packing", detail: items.isEmpty ? nil : "\(packed) of \(items.count) packed")
             if items.isEmpty {
                 EmptyStateView(title: "Nothing to pack yet",
                                message: "Add what to bring below, or ask your AI to fill in the packing list for this trip.")
             } else {
-                ProgressView(value: Double(packed), total: Double(items.count))
-                    .tint(Color.accent)
-                    .accessibilityLabel("\(packed) of \(items.count) packed")
-                VStack(alignment: .leading, spacing: Spacing.xs) {
-                    ForEach(items) { TripTaskRow(model: model, task: $0) }
-                }
+                TripsListProgress(done: packed, total: items.count)
+                TripTaskList(model: model, tasks: items)
             }
             if model.journey.canEdit {
                 TripTaskAddForm(model: model, label: "Add to the packing list", placeholder: "Phone charger", section: TripTask.packingSection) { EmptyView() }
@@ -82,30 +76,75 @@ struct TripPackingTab: View {
     }
 }
 
-/// A checklist or packing row: tick, title, due date, delete.
+/// How far along a list is.
+private struct TripsListProgress: View {
+    let done: Int
+    let total: Int
+
+    var body: some View {
+        GeometryReader { proxy in
+            Capsule().fill(Color.elevated).overlay(alignment: .leading) {
+                Capsule().fill(Color.ink).frame(width: proxy.size.width * CGFloat(done) / CGFloat(max(total, 1)))
+            }
+        }
+        .frame(height: 6)
+        .motion(value: done)
+        .accessibilityElement()
+        .accessibilityLabel("\(done) of \(total) done")
+    }
+}
+
+/// Checklist or packing rows on one card.
+private struct TripTaskList: View {
+    let model: TripDetailModel
+    let tasks: [TripTask]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(tasks) { task in
+                TripTaskRow(model: model, task: task)
+                if task.id != tasks.last?.id { Hairline().padding(.leading, 54) }
+            }
+        }
+        .card(padding: 0)
+        .motion(value: tasks.map(\.id))
+    }
+}
+
+/// A checklist or packing row: tick, title, due date, delete. Tapping the title ticks it too.
 private struct TripTaskRow: View {
     let model: TripDetailModel
     let task: TripTask
 
     var body: some View {
-        HStack(spacing: Spacing.sm) {
-            TripsCheckbox(isOn: task.done, label: task.title) { Task { await model.setDone(task, !task.done) } }
+        HStack(spacing: Spacing.xs) {
+            TripsCheckbox(isOn: task.done, label: task.title, action: toggle)
                 .disabled(!model.journey.canEdit)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(task.title)
-                    .textStyle(.bodySM)
-                    .foregroundStyle(task.done ? Color.ash : Color.ink)
+                    .textStyle(.bodyLG)
+                    .foregroundStyle(task.done ? Color.mute : Color.ink)
                     .strikethrough(task.done)
                 if !task.done, let due = task.due {
                     let deadline = TripsText.deadline(due, today: .today())
                     Text("by \(DateText.monthDay(due))").textStyle(.caption).foregroundStyle(deadline?.tone?.color ?? Color.mute)
                 }
             }
-            Spacer()
+            .padding(.vertical, Spacing.sm)
+            .frame(maxWidth: .infinity, minHeight: Sizes.minTap, alignment: .leading)
+            .contentShape(Rectangle())
+            .onTapGesture { if model.journey.canEdit { toggle() } }
             if model.journey.canEdit {
                 IconButton(systemName: "trash", accessibilityLabel: "Delete \(task.title)") { Task { await model.deleteTask(task.id) } }
             }
         }
+        .padding(.horizontal, Spacing.xs)
+        .padding(.vertical, Spacing.xs)
+        .motion(Motion.fast, value: task.done)
+    }
+
+    private func toggle() {
+        Task { await model.setDone(task, !task.done) }
     }
 }
 
@@ -133,6 +172,7 @@ private struct TripTaskAddForm<Accessory: View>: View {
             }
             if let error { InlineError(message: error) }
         }
+        .card()
     }
 
     private func add() {

@@ -4,7 +4,9 @@ import { api, post } from "@/lib/client";
 import type { ConnectorLink } from "@/lib/db/inbound";
 import type { WanderlogTrip } from "@/lib/journeys/wanderlog";
 import { Dialog, Field, inputClass } from "../dialog";
+import { Step } from "../connect-ai";
 import { Button, Spinner } from "../ui";
+import { Tick } from "./tick";
 import { dateRange, errorText } from "./shared";
 import { askConfirm } from "../confirm";
 
@@ -56,20 +58,20 @@ export function EmailDialog({ open, onClose }: { open: boolean; onClose: () => v
   };
   return (
     <Dialog open={open} onClose={onClose} title="Add trips by email">
-      <div className="space-y-4 p-5 text-[14px] text-body">
+      <div className="space-y-5 px-6 pb-6 pt-2 text-[15px] leading-relaxed text-body">
         <p>Forward any flight, hotel, restaurant or tour confirmation to your private address. Lodestar files it in the right trip, or starts one. A table you already planned, say dinner at Penca on the 21st, becomes that booking instead of a second stop.</p>
         {!data && !error && <Spinner />}
         {data?.address && (
-          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-hairline-strong bg-deep p-3">
+          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-deep p-3 pl-4">
             <code className="min-w-0 flex-1 break-all font-mono text-[13px] text-ink">{data.address}</code>
             <CopyButton text={data.address} />
           </div>
         )}
         {data && !data.address && <p className="text-mute">Forwarding isn&apos;t set up on this server yet.</p>}
-        <p className="text-[13px] text-mute">Confirmations with booking details built in, and Resy, OpenTable and Yelp tables, are filed at once. Others are read by your ChatGPT or Grok the next time you open Trips. The address is private: anyone who has it can add to your trips.</p>
+        <p className="text-[14px] text-mute">Confirmations with booking details built in, and Resy, OpenTable and Yelp tables, are filed at once. Others are read by your ChatGPT or Grok the next time you open Trips. The address is private: anyone who has it can add to your trips.</p>
         {error && <p className="text-[13px] text-danger">{error}</p>}
         {data?.address && (
-          <button type="button" onClick={rotate} className="cursor-pointer text-[13px] text-charcoal hover:text-ink">
+          <button type="button" onClick={rotate} className="cursor-pointer text-[14px] text-accent hover:underline">
             Make a new address
           </button>
         )}
@@ -115,43 +117,37 @@ export function FlintDialog({ open, onClose, fromFlint = false }: { open: boolea
 
   return (
     <Dialog open={open} onClose={onClose} title="Connect Flint">
-      <div className="space-y-5 p-5 text-[14px] text-body">
+      <div className="space-y-5 px-6 pb-6 pt-2 text-[15px] leading-relaxed text-body">
         <p>Flint sends your travel confirmations here as they arrive, and the last year&apos;s when you connect. Only mail from travel companies, or mail with booking details built in, leaves your Mac. Flint shows you how many messages match before anything is sent.</p>
-        <ol className="space-y-4">
-          <li className="flex gap-3">
-            <span className="font-mono text-[12px] text-ash">1</span>
-            <div className="min-w-0 flex-1 space-y-2">
+        <ol className="space-y-6">
+          <Step n={1}>
               <p>In Flint, open Settings › Connected apps › Add app and paste:</p>
-              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-hairline-strong bg-deep p-3">
+              <div className="flex flex-wrap items-center gap-2 rounded-lg bg-deep p-3 pl-4">
                 <code className="min-w-0 flex-1 break-all font-mono text-[13px] text-ink">{appUrl}</code>
                 <CopyButton text={appUrl} />
               </div>
-            </div>
-          </li>
-          <li className="flex gap-3">
-            <span className="font-mono text-[12px] text-ash">2</span>
-            <div className="min-w-0 flex-1 space-y-2">
+          </Step>
+          <Step n={2}>
               <p>When Flint asks for a code, type this one. It works once, for 10 minutes.</p>
               {code ? (
-                <p className="font-mono text-[28px] tracking-[0.06em] text-ink">{code.code}</p>
+                <p className="pop-chip w-fit font-mono text-[30px] font-medium text-ink">{code.code}</p>
               ) : (
                 <Button variant="primary" disabled={busy} onClick={getCode}>
                   {busy && <Spinner />} Get a code
                 </Button>
               )}
-            </div>
-          </li>
+          </Step>
         </ol>
         {error && <p className="text-[13px] text-danger">{error}</p>}
         {data && data.flint.length > 0 && (
-          <div className="border-t border-hairline pt-4">
-            <h3 className="mb-2 text-[13px] font-medium text-ink">Connected</h3>
+          <div className="pt-1">
+            <h3 className="mb-1 text-[15px] font-semibold text-ink">Connected</h3>
             <ul className="space-y-2">
               {data.flint.map((l) => (
-                <li key={l.id} className="flex items-center justify-between gap-3 text-[13px]">
+                <li key={l.id} className="flex items-center justify-between gap-3 text-[14px]">
                   <span>
                     {l.deviceName}
-                    <span className="text-ash"> · {l.lastDeliveryAt ? `last sent ${new Date(l.lastDeliveryAt).toLocaleDateString()}` : "nothing sent yet"}</span>
+                    <span className="text-mute"> · {l.lastDeliveryAt ? `last sent ${new Date(l.lastDeliveryAt).toLocaleDateString()}` : "nothing sent yet"}</span>
                   </span>
                   <Button size="sm" variant="quiet" onClick={() => disconnect(l.id)}>
                     Disconnect
@@ -224,11 +220,11 @@ export function WanderlogDialog({ open, onClose, onImported }: { open: boolean; 
         </div>
       }
     >
-      <div className="space-y-4 p-5 text-[14px] text-body">
+      <div className="space-y-5 px-6 pb-6 pt-2 text-[15px] leading-relaxed text-body">
         {!trips ? (
           <>
             <p>Wanderlog doesn&apos;t let other apps sign in for you, so Lodestar borrows your signed-in session once to read your trips. It isn&apos;t saved.</p>
-            <ol className="list-decimal space-y-1 pl-5 text-[13px] text-mute">
+            <ol className="list-decimal space-y-1.5 pl-5 text-[14px]">
               <li>Open wanderlog.com in this browser and sign in.</li>
               <li>Open developer tools (⌥⌘I on a Mac), then Application › Cookies › wanderlog.com.</li>
               <li>Copy the value of <code className="font-mono text-ink">connect.sid</code> and paste it below.</li>
@@ -242,13 +238,13 @@ export function WanderlogDialog({ open, onClose, onImported }: { open: boolean; 
         ) : (
           <>
             <p className="text-[13px] text-mute">Flights, hotels and places you put on a day come across. Lists and notes stay in Wanderlog. Importing again updates the same trips.</p>
-            <ul className="divide-y divide-hairline rounded-lg border border-hairline-strong">
+            <ul className="-mx-3">
               {trips.map((t) => (
                 <li key={t.key}>
-                  <label className="flex cursor-pointer items-center gap-3 px-3 py-3">
-                    <input type="checkbox" checked={picked.has(t.key)} onChange={() => toggle(t.key)} className="size-4 accent-[var(--accent)]" />
+                  <label className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-hover">
+                    <Tick checked={picked.has(t.key)} onChange={() => toggle(t.key)} />
                     <span className="min-w-0 flex-1 truncate text-ink">{t.title}</span>
-                    <span className="shrink-0 text-[12px] text-ash">{dateRange(t.startDate, t.endDate)}</span>
+                    <span className="shrink-0 text-[13px] text-mute">{dateRange(t.startDate, t.endDate)}</span>
                   </label>
                 </li>
               ))}

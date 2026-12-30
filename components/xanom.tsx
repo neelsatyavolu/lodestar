@@ -12,7 +12,7 @@ export function xanomStart(intent: Intent, returnTo: string | null): void {
 
 export function ContinueWithXanom({ returnTo }: { returnTo: () => string | null }) {
   return (
-    <Button type="button" variant="primary" className="w-full" onClick={() => xanomStart("signin", returnTo())}>
+    <Button type="button" size="lg" variant="primary" className="w-full" onClick={() => xanomStart("signin", returnTo())}>
       Continue with Xanom
     </Button>
   );
@@ -20,7 +20,7 @@ export function ContinueWithXanom({ returnTo }: { returnTo: () => string | null 
 
 export function OrDivider() {
   return (
-    <div className="flex items-center gap-3 text-[12px] text-ash" aria-hidden>
+    <div className="flex items-center gap-3 text-[13px] text-mute" aria-hidden>
       <span className="h-px flex-1 bg-hairline" />
       or with email
       <span className="h-px flex-1 bg-hairline" />
@@ -34,9 +34,9 @@ const linkClass = "cursor-pointer text-accent hover:underline pointer-coarse:min
 export function XanomAccountRow({ xanomEmail }: { xanomEmail: string | null }) {
   if (xanomEmail) {
     return (
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-charcoal">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-body">
         <span>
-          Signed in with Xanom · <span className="font-mono text-ink">{xanomEmail}</span>
+          Signed in with Xanom as <span className="text-ink">{xanomEmail}</span>
         </span>
         <a href="https://accounts.xanom.co" target="_blank" rel="noreferrer" className={linkClass}>
           Manage at accounts.xanom.co
@@ -46,9 +46,9 @@ export function XanomAccountRow({ xanomEmail }: { xanomEmail: string | null }) {
   }
   return (
     <div className="space-y-2">
-      <p className="text-[13px] leading-relaxed text-mute">One Xanom account signs you in to Lodestar and the other Xanom apps. Your email and password keep working.</p>
+      <p className="text-[14px] leading-relaxed text-body">One Xanom account signs you in to Lodestar and the other Xanom apps. Your email and password keep working.</p>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Button type="button" variant="outline" size="sm" onClick={() => xanomStart("convert", "/")}>
+        <Button type="button" size="sm" onClick={() => xanomStart("convert", "/")}>
           Convert to Xanom account
         </Button>
         <button type="button" className={`text-[13px] ${linkClass}`} onClick={() => xanomStart("link", "/")}>

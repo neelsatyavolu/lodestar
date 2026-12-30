@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, post } from "@/lib/client";
 import { byItinerary, lookupsFor, searchCenter } from "@/lib/journeys/locate";
@@ -7,6 +8,8 @@ import { isPacking, toBook } from "@/lib/journeys/plan";
 import type { Item, TripDetail } from "@/lib/journeys/types";
 import type { Provider } from "../connect-ai";
 import { Dialog } from "../dialog";
+import { Slide } from "../motion";
+import { Button } from "../ui";
 import { useGenerate } from "./ai-draft";
 import { BookingsTab } from "./bookings-tab";
 import { BudgetTab } from "./budget-tab";
@@ -24,6 +27,7 @@ import { daysOf, errorText, fullTrip, today, type PlanTrip } from "./shared";
 import { readLocation, TabBar, TABS, writeLocation, type Tab } from "./tabs";
 import { ToBookTab } from "./to-book-tab";
 import { TripCover } from "./trip-cover";
+import { TripChart } from "./trip-chart";
 import { TripMap } from "./trip-map";
 import { useFlights } from "./use-flights";
 import { SplitHandle, useMapWidth } from "./split-handle";
@@ -224,7 +228,7 @@ export function JourneyDetail({ journey, provider, onConnectAi, onBack, onChange
       <span>
         Shared by {shared.owner || "a friend"} · {shared.role === "editor" ? "you can edit" : "view only"}
       </span>
-      <button type="button" onClick={leave} className="cursor-pointer text-charcoal hover:text-ink">
+      <button type="button" onClick={leave} className="cursor-pointer text-accent hover:underline">
         Leave trip
       </button>
     </p>
@@ -232,13 +236,13 @@ export function JourneyDetail({ journey, provider, onConnectAi, onBack, onChange
 
   if (shared?.role === "viewer") {
     const back = (
-      <button type="button" onClick={() => (writeLocation(null, null), onBack())} className="mb-4 inline-flex h-9 cursor-pointer items-center gap-2 text-[13px] text-charcoal hover:text-ink pointer-coarse:h-11">
-        ← All trips
-      </button>
+      <Button size="sm" variant="quiet" onClick={() => (writeLocation(null, null), onBack())} className="-ml-3 mb-2">
+        <ArrowLeft size={15} /> All trips
+      </Button>
     );
     return (
       <>
-        <SharedTripView trip={publicTrip(trip)} today={today()} embedded top={back} label={`Shared by ${shared.owner || "a friend"} · view only`} />
+        <SharedTripView trip={publicTrip(trip)} today={today()} embedded top={back} art={<TripChart items={trip.items} className="size-full" />} label={`Shared by ${shared.owner || "a friend"}, view only`} />
         <div className="mx-auto max-w-3xl">{sharedLine}</div>
       </>
     );
@@ -258,9 +262,9 @@ export function JourneyDetail({ journey, provider, onConnectAi, onBack, onChange
 
   return (
     // Wide screens break out of the page column: plan left, map right.
-    <section className="pt-6 sm:pt-12 lg:relative lg:left-1/2 lg:-ml-[50vw] lg:w-screen lg:pt-0">
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(380px,36%)]" style={wide && mapWidth ? { gridTemplateColumns: `minmax(0,1fr) ${mapWidth}px` } : undefined}>
-        <div className="w-full lg:ml-auto lg:max-w-[860px] lg:px-6 lg:pb-24 lg:pt-8">
+    <section data-wide className="pt-3 lg:relative lg:left-1/2 lg:-ml-[50vw] lg:w-screen lg:pt-0">
+      <div className="lg:grid lg:grid-cols-[minmax(0,max(56%,min(64%,900px)))_minmax(360px,1fr)]" style={wide && mapWidth ? { gridTemplateColumns: `minmax(0,1fr) ${mapWidth}px` } : undefined}>
+        <div className="w-full lg:px-8 lg:pb-24 lg:pt-4">
           <TripCover
             journey={trip}
             onBack={() => (writeLocation(null, null), onBack())}
@@ -274,11 +278,11 @@ export function JourneyDetail({ journey, provider, onConnectAi, onBack, onChange
               <DraftProgress run={draft} gen={gen} />
             </div>
           )}
-          <div className="mt-6">
+          <div className="mt-5">
             <TabBar tab={tab} onChange={goTab} counts={counts} />
           </div>
-          {error && <p className="mt-4 text-[13px] text-danger">{error}</p>}
-          <div className="mt-6">
+          {error && <p role="alert" className="mt-4 text-[14px] text-danger">{error}</p>}
+          <Slide index={TABS.findIndex((t) => t.id === tab)} className="mt-5">
             {tab === "overview" && (
               <OverviewTab trip={trip} gen={gen} selectedId={selectedId} onOpenItem={open} onTab={goTab} onAdd={(p) => openDialog("add", p)} onNotes={(u) => change((t) => ({ ...t, notes: u(t.notes) }))} onReplace={replace} onDrop={drop} />
             )}
@@ -309,15 +313,17 @@ export function JourneyDetail({ journey, provider, onConnectAi, onBack, onChange
             {tab === "budget" && <BudgetTab trip={trip} gen={gen} onOpenItem={open} onCosts={(u) => change((t) => ({ ...t, costs: u(t.costs) }))} />}
             {tab === "checklist" && <ChecklistTab trip={trip} gen={gen} onTasks={(u) => change((t) => ({ ...t, tasks: u(t.tasks) }))} />}
             {tab === "packing" && <PackingTab trip={trip} onTasks={(u) => change((t) => ({ ...t, tasks: u(t.tasks) }))} />}
-          </div>
-          {gen.notice && !gen.running && <p className="mt-6 text-[12px] text-mute">{gen.notice}</p>}
+          </Slide>
+          {gen.notice && !gen.running && <p className="mt-6 text-[14px] text-mute">{gen.notice}</p>}
         </div>
 
         {wide && (
-          <aside className="sticky top-16 hidden h-[calc(100dvh-64px)] overflow-hidden [contain:paint] lg:block">
+          <aside className="sticky top-(--bar) hidden h-[calc(100dvh-var(--bar))] p-3 pl-0 lg:block">
             <SplitHandle onWidth={setMapWidth} />
+            <div className="relative size-full overflow-hidden rounded-2xl [contain:paint]">
             <TripMap items={trip.items} selectedId={selectedId} day={tab === "itinerary" ? activeDay : null} onSelect={fromMap} panelOpen={Boolean(panel)} />
-            {panel && <div className="absolute inset-x-3 bottom-3 z-10 max-h-[66%] overflow-hidden rounded-xl border border-hairline-strong bg-card">{panel}</div>}
+            {panel && <div className="rise absolute inset-x-3 bottom-3 z-10 flex max-h-[66%] flex-col overflow-hidden rounded-xl bg-card shadow-float">{panel}</div>}
+            </div>
           </aside>
         )}
       </div>

@@ -1,7 +1,8 @@
-import { BedDouble, Building2, CalendarDays, Map as MapIcon, Plus, UtensilsCrossed } from "lucide-react";
+import { Building2, CalendarDays, Map as MapIcon, Plus, UtensilsCrossed } from "lucide-react";
 import { useEffect } from "react";
 import { nowStop } from "@/lib/journeys/plan";
 import type { Item, TripDetail } from "@/lib/journeys/types";
+import { BearingProgress } from "../bearing";
 import { Button, Spinner } from "../ui";
 import { AiButton, AiStatus, EmptyState, TabHead, type Generator } from "./ai-draft";
 import { DaySection } from "./day-section";
@@ -44,27 +45,25 @@ export function ItineraryTab(p: Props) {
           <Plus size={14} /> Add
         </Button>
         <AiButton gen={gen} part="itinerary" label={planned ? "Fill gaps with AI" : "Draft the days"} />
+        <Button size="sm" variant="quiet" disabled={!hasDates || p.suggesting !== null} onClick={() => p.onSuggest("dining")}>
+          {p.suggesting === "dining" ? <Spinner /> : <UtensilsCrossed size={14} aria-hidden />} Plan meals
+        </Button>
+        <Button size="sm" variant="quiet" disabled={!hasDates || !trip.destination || p.suggesting !== null} onClick={() => p.onSuggest("hotels")}>
+          {p.suggesting === "hotels" ? <Spinner /> : <Building2 size={14} aria-hidden />} Find hotels
+        </Button>
         <Button size="sm" variant="ghost" onClick={p.onMap} className="lg:hidden">
           <MapIcon size={14} /> Map
         </Button>
       </TabHead>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <button type="button" disabled={!hasDates || p.suggesting !== null} onClick={() => p.onSuggest("dining")} className="inline-flex h-8 pointer-coarse:h-11 cursor-pointer items-center gap-2 text-[13px] text-charcoal hover:text-ink disabled:cursor-default disabled:text-stone">
-          {p.suggesting === "dining" ? <Spinner /> : <UtensilsCrossed size={14} aria-hidden />} Plan meals
-        </button>
-        <button type="button" disabled={!hasDates || !trip.destination || p.suggesting !== null} onClick={() => p.onSuggest("hotels")} className="inline-flex h-8 pointer-coarse:h-11 cursor-pointer items-center gap-2 text-[13px] text-charcoal hover:text-ink disabled:cursor-default disabled:text-stone">
-          {p.suggesting === "hotels" ? <Spinner /> : <Building2 size={14} aria-hidden />} Find hotels
-        </button>
-        {p.suggesting && <span className="text-[12px] text-mute">{p.suggesting === "dining" ? "Planning meals around your days…" : "Searching live hotel prices…"}</span>}
-      </div>
+      {p.suggesting && <BearingProgress label={p.suggesting === "dining" ? "Planning meals around your days…" : "Searching live hotel prices…"} />}
       <AiStatus gen={gen} parts={["itinerary"]} />
 
       {hotelIdeas.length > 0 && (
         <section aria-labelledby="hotel-ideas">
-          <h3 id="hotel-ideas" className="mb-2 flex items-center gap-2 text-[13px] font-medium text-ink">
-            <BedDouble size={14} className="text-accent" aria-hidden /> Hotel ideas
+          <h3 id="hotel-ideas" className="mb-3 text-[17px] font-semibold tracking-[-0.015em] text-ink">
+            Hotel ideas
           </h3>
-          <ul className="space-y-1">
+          <ul className="space-y-2">
             {hotelIdeas.map((i) => (
               <ItemRow key={i.id} item={i} selected={i.id === p.selectedId} onOpen={() => p.onOpen(i.id)} onChanged={p.onReplace} onRemoved={() => p.onDrop(i.id)} />
             ))}
@@ -85,14 +84,14 @@ export function ItineraryTab(p: Props) {
               <AiButton gen={gen} part="itinerary" variant="primary" />
             </EmptyState>
           )}
-          <ol className="space-y-12">
+          <ol className="space-y-11">
             {days.map((d) => (
               <DaySection key={d} journey={trip} date={d} active={d === p.activeDay} selectedId={p.selectedId} onFocusDay={() => p.onFocusDay(d)} onOpen={p.onOpen} flights={p.flights} onReplace={p.onReplace} onDrop={p.onDrop} onAdded={p.onAdded} />
             ))}
           </ol>
         </>
       )}
-      {trip.items.some((i) => i.kind === "dining" && i.status === "suggested") && <p className="text-[12px] text-ash">Meal ideas come from the AI&apos;s knowledge, not live listings. Check hours and book ahead.</p>}
+      {trip.items.some((i) => i.kind === "dining" && i.status === "suggested") && <p className="text-[13px] text-mute">Meal ideas come from the AI&apos;s knowledge, not live listings. Check hours and book ahead.</p>}
     </div>
   );
 }

@@ -8,7 +8,7 @@ export function Logo({ src, name, size = 28, className = "" }: { src: string; na
   const style = { width: size, height: size };
   if (failed) {
     return (
-      <span style={style} className={`inline-flex shrink-0 items-center justify-center rounded-md border border-hairline-strong bg-elevated text-[10px] font-medium text-ink ${className}`} aria-label={name}>
+      <span style={style} className={`inline-flex shrink-0 items-center justify-center rounded-sm bg-elevated text-[12px] font-medium text-ink ${className}`} aria-label={name}>
         {name.slice(0, 2).toUpperCase()}
       </span>
     );
@@ -24,7 +24,7 @@ export function Logo({ src, name, size = 28, className = "" }: { src: string; na
       loading="lazy"
       onError={() => setFailed(true)}
       style={style}
-      className={`shrink-0 rounded-md bg-white object-contain p-1 ${className}`}
+      className={`shrink-0 rounded-sm bg-white object-contain p-0.5 outline outline-1 -outline-offset-1 outline-hairline ${className}`}
     />
   );
 }

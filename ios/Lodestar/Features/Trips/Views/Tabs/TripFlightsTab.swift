@@ -11,12 +11,12 @@ struct TripFlightsTab: View {
         let list = TripsPlan.byItinerary(items.filter { $0.kind == .flight && $0.status != .suggested })
         let day = model.activeDay ?? model.journey.startDate ?? .today()
         VStack(alignment: .leading, spacing: Spacing.lg) {
-            HStack(alignment: .bottom) {
+            HStack(alignment: .top, spacing: Spacing.md) {
                 SectionHeader(title: "Flights", detail: list.isEmpty ? nil
                               : (model.flights.live ? "Live status, gates and delays refresh every few minutes on travel day." : "Times as booked."))
                 if model.journey.canEdit && !list.isEmpty {
                     Button { present(.addItem(.flight, day)) } label: { Label("Add flight", systemImage: "plus") }
-                        .buttonStyle(.lodestar(.ghost, small: true))
+                        .buttonStyle(.lodestar(.ghost, small: true)).fixedSize()
                 }
             }
             if list.isEmpty {
@@ -29,7 +29,7 @@ struct TripFlightsTab: View {
                 let status = model.flightStatus(flight.id)
                 TripsFlightCard(item: flight, view: TripsFlightView(group: group, status: status), travelers: model.journey.travelers,
                                 checkedAt: status?.checkedAt, liveOn: model.flights.live) { present(.place(flight.id)) }
-                    .id(flight.id)
+                    .scrollAnchor(flight.id)
             }
         }
     }

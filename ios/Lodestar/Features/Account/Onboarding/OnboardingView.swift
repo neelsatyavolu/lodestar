@@ -8,11 +8,14 @@ struct OnboardingView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var model: OnboardingModel?
     @State private var isConnectingAI = false
+    /// Short questions sit in a short sheet; it grows for the pages full of choices.
+    @State private var detent = Self.short
+    private static let short = PresentationDetent.height(440)
 
     var body: some View {
         Group {
             if let model {
-                AccountSheetScaffold(title: "Set up Lodestar", onClose: { dismiss() }) {
+                SheetScaffold(title: "Set up Lodestar") {
                     OnboardingPageContent(model: model, aiConnected: app.aiStatus.anyConnected)
                 } footer: {
                     OnboardingFooter(model: model, aiConnected: app.aiStatus.anyConnected,
@@ -22,9 +25,11 @@ struct OnboardingView: View {
                 Color.card
             }
         }
+        .presentationDetents([Self.short, .large], selection: $detent)
+        .onChange(of: model?.page) { _, page in withMotion { detent = page == .dining || page == .doing ? .large : Self.short } }
         .onAppear { if model == nil { model = OnboardingModel(preferences: app.preferences) } }
         .sheet(isPresented: $isConnectingAI, onDismiss: aiSheetClosed) {
-            AIConnectSheet().presentationBackground(Color.card)
+            AIConnectSheet()
         }
         .onDisappear { AccountTour.shared.start(app: app) }
     }
@@ -38,7 +43,7 @@ struct OnboardingView: View {
     }
 }
 
-/// Progress bar, then the page's title, hint and controls; each page rises in.
+/// Progress bar, then the page's title, hint and controls; pages slide the way you're going.
 private struct OnboardingPageContent: View {
     let model: OnboardingModel
     let aiConnected: Bool
@@ -46,21 +51,21 @@ private struct OnboardingPageContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xl) {
             SegmentedProgress(total: OnboardingModel.pageCount, current: model.step)
-                .animation(Motion.ease(0.2), value: model.step)
             VStack(alignment: .leading, spacing: Spacing.sm) {
                 Text(title)
-                    .font(Font.geist(.sans, size: 22, relativeTo: .title2))
+                    .textStyle(.title)
                     .foregroundStyle(Color.ink)
                     .accessibilityAddTraits(.isHeader)
-                Text(hint).textStyle(.bodySM).foregroundStyle(Color.mute)
+                Text(hint).textStyle(.body).foregroundStyle(Color.mute)
                 if let page = model.page {
                     OnboardingControls(page: page, draft: model.draft).padding(.top, Spacing.lg)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 220, alignment: .topLeading)
-            .rise()
+            .frame(maxWidth: .infinity, alignment: .topLeading)
             .id(model.step)
+            .transition(.arrive(isForward: model.isForward))
         }
+        .motion(value: model.step)
     }
 
     private var title: String {
@@ -113,8 +118,7 @@ private struct OnboardingFooter: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             if let error = model.draft.error { InlineError(message: error) }
-            // One row when it fits; on narrow phones or large text (Back, Maybe later and
-            // Connect ChatGPT or Grok don't fit in 335 pt) Back drops to its own row.
+            // One row when it fits; with large text Back drops to its own row.
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: Spacing.sm) {
                     backButton
@@ -147,7 +151,7 @@ private struct OnboardingFooter: View {
             Button("Continue", action: onDone).buttonStyle(.lodestar(.primary))
         } else {
             Button("Maybe later", action: onDone).buttonStyle(.lodestar(.ghost))
-            Button("Connect ChatGPT or Grok", action: onConnect).buttonStyle(.lodestar(.primary))
+            Button("Connect", action: onConnect).buttonStyle(.lodestar(.primary))
         }
     }
 

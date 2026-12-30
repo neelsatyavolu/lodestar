@@ -1,101 +1,59 @@
 @import "tailwindcss";
 
-/* Ink & Instrument (~/DESIGN.md v3): warm off-black / paper canvas, Newsreader
-   for what people read, Geist Mono for numbers and labels, Geist for controls.
-   Blue is the only color; depth from luminance steps and hairlines.
-   Legacy alias names (charcoal, ash, elev) map onto the four v3 text/surface steps.
-   Lodestar has no code wells, so --deep is an inset panel and goes light in light mode. */
+/* "Bearing" (DESIGN.md): cool slate planes, ink for the primary action, one rare blue.
+   Each color is light-dark(light, dark), so the two themes can't drift apart; color-scheme picks the side. */
 :root {
-  --canvas: #0e0e0d;
-  --card: #141413;
-  --elev: #1a1a18;
-  --deep: #090908;
-  --ink: #f2f0ea;
-  --body: rgba(242, 240, 234, 0.86);
-  --charcoal: rgba(242, 240, 234, 0.86);
-  --mute: rgba(242, 240, 234, 0.55);
-  --ash: rgba(242, 240, 234, 0.55);
-  --stone: rgba(242, 240, 234, 0.28);
-  --line: rgba(242, 240, 234, 0.08);
-  --line-2: rgba(242, 240, 234, 0.18);
-  --line-3: rgba(242, 240, 234, 0.42);
-  --hover: #1a1a18;
-  --primary: #f2f0ea;
-  --primary-on: #0e0e0d;
-  --primary-hover: #e4e1d9;
-  --accent: #4c8dff;
-  --accent-hover: #6fa3ff;
-  --accent-on: #0e0e0d;
-  --tint: rgba(76, 141, 255, 0.1);
-  --selection: rgba(76, 141, 255, 0.35);
-  --ok: #4fbf85;
-  --danger: #ee5a4b;
-  --warn: #d9a23a;
-  --scrim: rgba(9, 9, 8, 0.7);
+  color-scheme: light dark;
+
+  --canvas: light-dark(#f4f6f8, #0e1013);
+  --card: light-dark(#ffffff, #16191d);
+  --elev: light-dark(#e9edf1, #20242a);
+  --deep: light-dark(#f0f3f6, #121518);
+  --hover: light-dark(#f7f9fa, #1b1f24);
+  /* The chosen segment: a step above the track it sits in, in both themes. */
+  --raised: light-dark(#ffffff, #39404a);
+
+  --ink: light-dark(#14181d, #f1f4f7);
+  --body: light-dark(#3a424c, #c6cdd5);
+  --charcoal: light-dark(#454e59, #b4bcc6);
+  --mute: light-dark(#5c6671, #929ba6);
+  --ash: light-dark(#5c6671, #929ba6);
+  --stone: light-dark(#a3acb6, #59616b);
+
+  --line: light-dark(rgb(20 32 46 / 0.08), rgb(220 232 246 / 0.08));
+  --line-2: light-dark(rgb(20 32 46 / 0.14), rgb(220 232 246 / 0.14));
+  --line-3: light-dark(rgb(20 32 46 / 0.3), rgb(220 232 246 / 0.3));
+
+  --primary: light-dark(#14181d, #f1f4f7);
+  --primary-on: light-dark(#ffffff, #0e1013);
+  --primary-hover: light-dark(#2b323a, #ffffff);
+
+  --accent: light-dark(#2559db, #86a9ff);
+  --accent-hover: light-dark(#1b46b4, #a5bfff);
+  --accent-on: light-dark(#ffffff, #0c1220);
+  --tint: light-dark(#e6edfd, #1b2540);
+  --selection: light-dark(rgb(37 89 219 / 0.2), rgb(134 169 255 / 0.32));
+
+  --ok: light-dark(#17714a, #5fcb93);
+  --danger: light-dark(#b9302a, #f58478);
+  --warn: light-dark(#8a5a0b, #e3b257);
+  --scrim: light-dark(rgb(20 26 34 / 0.36), rgb(4 6 8 / 0.62));
+  --float: light-dark(0 16px 40px -12px rgb(20 32 46 / 0.22), 0 20px 48px -12px rgb(0 0 0 / 0.6));
+
   --ease: cubic-bezier(0.2, 0, 0, 1);
-  color-scheme: dark;
-}
+  --leave: cubic-bezier(0.4, 0, 1, 1);
+  /* A real spring (420ms, 1.5% overshoot) for anything that travels or changes size. Same curve as components/motion.tsx. */
+  --spring: linear(0, 0.0503, 0.1665, 0.3098, 0.4554, 0.5889, 0.7032, 0.796, 0.868, 0.9213, 0.9591, 0.9846, 1.0005, 1.0096, 1.014, 1.0152, 1.0145, 1.0127, 1.0105, 1.0083, 1.0063, 1.0046, 1.0031, 1.002, 1.0012, 1.0006, 1.0002, 1, 1);
+  --spring-ms: 420ms;
 
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
-    --canvas: #f7f5ef;
-    --card: #fbfaf6;
-    --elev: #efece4;
-    --deep: #efece4;
-    --ink: #16161a;
-    --body: rgba(22, 22, 26, 0.86);
-    --charcoal: rgba(22, 22, 26, 0.86);
-    --mute: rgba(22, 22, 26, 0.64);
-    --ash: rgba(22, 22, 26, 0.64);
-    --stone: rgba(22, 22, 26, 0.28);
-    --line: rgba(22, 22, 26, 0.1);
-    --line-2: rgba(22, 22, 26, 0.22);
-    --line-3: rgba(22, 22, 26, 0.5);
-    --hover: #efece4;
-    --primary: #16161a;
-    --primary-on: #f7f5ef;
-    --primary-hover: #2a2a2f;
-    --accent: #2a63cc;
-    --accent-hover: #1f4fa8;
-    --accent-on: #ffffff;
-    --tint: rgba(42, 99, 204, 0.09);
-    --selection: rgba(42, 99, 204, 0.25);
-    --ok: #1a7048;
-    --danger: #bc2e23;
-    --warn: #8a5e12;
-    --scrim: rgba(22, 22, 26, 0.4);
-    color-scheme: light;
-  }
+  /* Height of the sticky top bar; anything that sticks below it uses this. */
+  --bar: 64px;
 }
-
 :root[data-theme="light"] {
-  --canvas: #f7f5ef;
-  --card: #fbfaf6;
-  --elev: #efece4;
-  --deep: #efece4;
-  --ink: #16161a;
-  --body: rgba(22, 22, 26, 0.86);
-  --charcoal: rgba(22, 22, 26, 0.86);
-  --mute: rgba(22, 22, 26, 0.64);
-  --ash: rgba(22, 22, 26, 0.64);
-  --stone: rgba(22, 22, 26, 0.28);
-  --line: rgba(22, 22, 26, 0.1);
-  --line-2: rgba(22, 22, 26, 0.22);
-  --line-3: rgba(22, 22, 26, 0.5);
-  --hover: #efece4;
-  --primary: #16161a;
-  --primary-on: #f7f5ef;
-  --primary-hover: #2a2a2f;
-  --accent: #2a63cc;
-  --accent-hover: #1f4fa8;
-  --accent-on: #ffffff;
-  --tint: rgba(42, 99, 204, 0.09);
-  --selection: rgba(42, 99, 204, 0.25);
-  --ok: #1a7048;
-  --danger: #bc2e23;
-  --warn: #8a5e12;
-  --scrim: rgba(22, 22, 26, 0.4);
   color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -124,38 +82,39 @@
   --color-danger: var(--danger);
   --color-warn: var(--warn);
   --color-scrim: var(--scrim);
-  --font-serif: var(--font-newsreader), Georgia, serif;
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, Menlo, monospace;
-  --radius-sm: 2px;
-  --radius: 4px;
-  --radius-md: 4px;
-  --radius-lg: 4px;
-  --radius-xl: 6px;
-  --radius-2xl: 6px;
-  --radius-3xl: 6px;
+  --shadow-float: var(--float);
+  --ease-spring: var(--spring);
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-3xl: 24px;
 }
 
 html {
   background: var(--canvas);
   /* The trip page's map spans 100vw, which includes a classic scrollbar's width. clip (not hidden) keeps sticky working. */
   overflow-x: clip;
+  scrollbar-color: var(--line-3) transparent;
 }
 
 body {
   background: var(--canvas);
   color: var(--ink);
   font-family: var(--font-sans);
+  caret-color: var(--accent);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Newsreader display: hero and section openers. opsz follows size automatically. */
 .font-display {
-  font-family: var(--font-serif);
-  font-weight: 400;
-  line-height: 1.04;
-  letter-spacing: -0.015em;
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.028em;
   text-wrap: balance;
 }
 
@@ -169,28 +128,25 @@ h3 {
   font-variant-numeric: tabular-nums;
 }
 
-input[type="date"]::-webkit-calendar-picker-indicator {
-  opacity: 0.55;
-  cursor: pointer;
-}
-:root:not([data-theme="light"]) input[type="date"]::-webkit-calendar-picker-indicator {
-  filter: invert(1);
-}
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) input[type="date"]::-webkit-calendar-picker-indicator {
-    filter: none;
-  }
-}
-
-button,
 a,
+button,
 input,
 select,
 textarea {
   transition:
     color 150ms var(--ease),
     background-color 150ms var(--ease),
-    border-color 150ms var(--ease);
+    border-color 150ms var(--ease),
+    scale var(--spring-ms) var(--spring);
+}
+a {
+  text-underline-offset: 3px;
+}
+
+/* Filled buttons give a little under the finger. */
+.press:active:not(:disabled) {
+  scale: 0.97;
+  transition-duration: 150ms, 150ms, 150ms, 80ms;
 }
 
 :focus-visible {
@@ -202,38 +158,210 @@ textarea {
   background: var(--selection);
 }
 
+/* A selection drawn once and moved between choices: the marker is ::before on the chosen one (useGlide). */
+.glide {
+  isolation: isolate;
+}
+.glide > * {
+  position: relative;
+}
+.glide > [data-on]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--glide, var(--raised));
+}
+.glide-line > [data-on]::before {
+  inset: auto 0 0;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--ink);
+}
+
+/* Unfolds between nothing and its own height; what is below slides with it. */
+.reveal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--spring-ms) var(--spring),
+    opacity 200ms var(--ease),
+    visibility 0s var(--spring-ms);
+}
+.reveal[data-open] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+.reveal > * {
+  min-height: 0;
+  overflow: hidden;
+}
+/* Once open, let menus and focus rings inside reach past the edge. */
+.reveal[data-settled] > * {
+  overflow: visible;
+}
+
+/* Menus, pickers and suggestion lists grow from the control that opened them. */
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.95;
+    translate: 0 -6px;
+  }
+  45% {
+    opacity: 1;
+  }
+}
+.pop {
+  transform-origin: var(--from, top left);
+  animation: pop var(--spring-ms) var(--spring) backwards;
+  box-shadow: var(--float);
+}
+.pop[data-leaving] {
+  opacity: 0;
+  scale: 0.97;
+  transition:
+    opacity 130ms var(--leave),
+    scale 130ms var(--leave);
+  pointer-events: none;
+}
+
+/* A code picked in a field lands with a little weight. */
+@keyframes chip {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+}
+.pop-chip {
+  animation: chip var(--spring-ms) var(--spring) backwards;
+}
+
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    translate: 0 12px;
   }
-  to {
+  50% {
     opacity: 1;
-    transform: none;
   }
 }
 .rise {
-  animation: rise 200ms var(--ease) both;
+  animation: rise var(--spring-ms) var(--spring) backwards;
 }
 
-/* Loading placeholder: a flat surface that breathes while a live request runs. */
+/* A chart bar growing from its base. */
+@keyframes grow {
+  from {
+    scale: 1 0;
+  }
+}
+.bar {
+  transform-origin: bottom;
+  animation: grow var(--spring-ms) var(--spring) backwards;
+}
+
+/* A stop on the bearing line: the star runs from one end to the other. */
+@keyframes travel {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+
+/* Dialogs rise in and sink away; on a phone they are sheets from the bottom edge. */
+dialog.sheet {
+  opacity: 0;
+  scale: 0.97;
+  translate: 0 14px;
+  box-shadow: var(--float);
+  transition:
+    opacity 160ms var(--leave),
+    scale 160ms var(--leave),
+    translate 160ms var(--leave),
+    overlay 160ms allow-discrete,
+    display 160ms allow-discrete;
+}
+dialog.sheet[open] {
+  opacity: 1;
+  scale: 1;
+  translate: 0 0;
+  transition:
+    opacity 180ms var(--ease),
+    scale var(--spring-ms) var(--spring),
+    translate var(--spring-ms) var(--spring),
+    overlay var(--spring-ms) allow-discrete,
+    display var(--spring-ms) allow-discrete;
+}
+dialog.sheet::backdrop {
+  background: var(--scrim);
+  opacity: 0;
+  transition:
+    opacity 200ms var(--ease),
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+}
+dialog.sheet[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  dialog.sheet[open] {
+    opacity: 0;
+    scale: 0.97;
+    translate: 0 14px;
+  }
+  dialog.sheet[open]::backdrop {
+    opacity: 0;
+  }
+}
+@media (width < 40rem) {
+  dialog.sheet,
+  dialog.sheet[open] {
+    scale: 1;
+  }
+  dialog.sheet {
+    opacity: 1;
+    translate: 0 100%;
+    transition-duration: 220ms;
+  }
+  @starting-style {
+    dialog.sheet[open] {
+      opacity: 1;
+      scale: 1;
+      translate: 0 100%;
+    }
+  }
+}
+html:has(dialog.sheet[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+/* Loading placeholder: the size of what replaces it, with light passing over. */
 @keyframes breathe {
   50% {
-    opacity: 0.55;
+    opacity: 0.5;
   }
 }
 .skeleton {
   background: var(--elev);
-  border: 1px solid var(--line);
-  animation: breathe 1.6s var(--ease) infinite;
+  animation: breathe 1.6s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .skeleton,
-  .rise {
-    animation: none;
-  }
-  * {
+  *,
+  *::before,
+  *::after,
+  ::backdrop {
+    animation: none !important;
     transition: none !important;
   }
 }

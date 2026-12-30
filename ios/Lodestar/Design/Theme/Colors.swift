@@ -1,55 +1,65 @@
 import SwiftUI
 import UIKit
 
-/// Ink & Instrument color tokens (app/globals.css, v3). Each resolves per appearance: dark is the
-/// warm off-black canvas, light is paper, following the system setting or the in-app override
-/// (`ThemePreference`). Blue (`accent`) is the only color; `ok`, `warn`, `danger` are for status
-/// (dots, the flight status line, error text). Never use them as buttons.
+/// Bearing color tokens (DESIGN.md; the same values as `app/globals.css`). Each resolves per appearance,
+/// following the system setting or the in-app override (`ThemePreference`). Ink is the primary action and
+/// `accent` the one rare color; `ok`, `warn` and `danger` mean status and always sit beside words.
 extension Color {
-    static let canvas = Color(dark: 0x0E0E0D, light: 0xF7F5EF)
-    static let card = Color(dark: 0x141413, light: 0xFBFAF6)
-    static let elevated = Color(dark: 0x1A1A18, light: 0xEFECE4)
-    /// Inset panels.
-    static let deep = Color(dark: 0x090908, light: 0xEFECE4)
+    /// The page.
+    static let canvas = Color(dark: 0x0E1013, light: 0xF4F6F8)
+    /// Content on the page.
+    static let card = Color(dark: 0x16191D, light: 0xFFFFFF)
+    /// Chips, secondary buttons and selections.
+    static let elevated = Color(dark: 0x20242A, light: 0xE9EDF1)
+    /// Wells and inputs inside a card.
+    static let deep = Color(dark: 0x121518, light: 0xF0F3F6)
+    /// The chosen segment, on `elevated`.
+    static let raised = Color(dark: 0x39404A, light: 0xFFFFFF)
 
-    static let ink = Color(dark: 0xF2F0EA, light: 0x16161A)
-    /// Body text (long prose uses this, not ink).
-    static let bodyText = Color(dark: 0xF2F0EA, darkAlpha: 0.86, light: 0x16161A, lightAlpha: 0.86)
-    /// Field labels, secondary icons.
-    static let charcoal = Color(dark: 0xF2F0EA, darkAlpha: 0.86, light: 0x16161A, lightAlpha: 0.86)
-    static let mute = Color(dark: 0xF2F0EA, darkAlpha: 0.55, light: 0x16161A, lightAlpha: 0.64)
-    /// Captions, counters.
-    static let ash = Color(dark: 0xF2F0EA, darkAlpha: 0.55, light: 0x16161A, lightAlpha: 0.64)
-    /// Disabled.
-    static let stone = Color(dark: 0xF2F0EA, darkAlpha: 0.28, light: 0x16161A, lightAlpha: 0.28)
+    /// Titles, prices.
+    static let ink = Color(dark: 0xF1F4F7, light: 0x14181D)
+    /// Prose.
+    static let bodyText = Color(dark: 0xC6CDD5, light: 0x3A424C)
+    /// Field labels, icons.
+    static let charcoal = Color(dark: 0xB4BCC6, light: 0x454E59)
+    /// Secondary text.
+    static let mute = Color(dark: 0x929BA6, light: 0x5C6671)
+    /// Disabled only.
+    static let stone = Color(dark: 0x59616B, light: 0xA3ACB6)
 
-    static let hairline = Color(dark: 0xF2F0EA, darkAlpha: 0.08, light: 0x16161A, lightAlpha: 0.10)
-    static let hairlineStrong = Color(dark: 0xF2F0EA, darkAlpha: 0.18, light: 0x16161A, lightAlpha: 0.22)
-    static let hairlineHover = Color(dark: 0xF2F0EA, darkAlpha: 0.42, light: 0x16161A, lightAlpha: 0.50)
-    /// Pressed row / selected segment fill (the web's `hover`).
-    static let pressedFill = Color(dark: 0x1A1A18, light: 0xEFECE4)
+    static let hairline = Color(dark: 0xDCE8F6, darkAlpha: 0.08, light: 0x14202E, lightAlpha: 0.08)
+    static let hairlineStrong = Color(dark: 0xDCE8F6, darkAlpha: 0.14, light: 0x14202E, lightAlpha: 0.14)
+    /// Lines that have to be seen: the bearing line, a switch that is off.
+    static let hairlineHover = Color(dark: 0xDCE8F6, darkAlpha: 0.30, light: 0x14202E, lightAlpha: 0.30)
+    /// A pressed row.
+    static let pressedFill = Color(dark: 0x20242A, light: 0xE9EDF1)
 
-    /// Primary button fill: ink on canvas, inverted in light mode.
-    static let primaryFill = Color(dark: 0xF2F0EA, light: 0x16161A)
-    static let primaryOn = Color(dark: 0x0E0E0D, light: 0xF7F5EF)
-    static let primaryPressed = Color(dark: 0xE4E1D9, light: 0x2A2A2F)
+    /// Primary button fill: ink, inverted in dark mode.
+    static let primaryFill = Color(dark: 0xF1F4F7, light: 0x14181D)
+    static let primaryOn = Color(dark: 0x0E1013, light: 0xFFFFFF)
+    static let primaryPressed = Color(dark: 0xFFFFFF, light: 0x2B323A)
 
-    /// The one color: links, focus, toggles on, progress, selected state.
-    static let accent = Color(dark: 0x4C8DFF, light: 0x2A63CC)
-    static let accentPressed = Color(dark: 0x6FA3FF, light: 0x1F4FA8)
-    static let accentOn = Color(dark: 0x0E0E0D, light: 0xFFFFFF)
-    /// Accent badge background.
-    static let accentTint = Color(dark: 0x4C8DFF, darkAlpha: 0.10, light: 0x2A63CC, lightAlpha: 0.09)
-    static let ring = Color(dark: 0x4C8DFF, darkAlpha: 0.55, light: 0x2A63CC, lightAlpha: 0.45)
+    /// The one color: links, focus, switches that are on, the star.
+    static let accent = Color(dark: 0x86A9FF, light: 0x2559DB)
+    static let accentPressed = Color(dark: 0xA5BFFF, light: 0x1B46B4)
+    static let accentOn = Color(dark: 0x0C1220, light: 0xFFFFFF)
+    /// Behind the star, the chart and the one badge to notice.
+    static let accentTint = Color(dark: 0x1B2540, light: 0xE6EDFD)
 
-    static let ok = Color(dark: 0x4FBF85, light: 0x1A7048)
-    static let warn = Color(dark: 0xD9A23A, light: 0x8A5E12)
-    static let danger = Color(dark: 0xEE5A4B, light: 0xBC2E23)
-    static let scrim = Color(dark: 0x090908, darkAlpha: 0.70, light: 0x16161A, lightAlpha: 0.40)
+    static let ok = Color(dark: 0x5FCB93, light: 0x17714A)
+    static let warn = Color(dark: 0xE3B257, light: 0x8A5A0B)
+    static let danger = Color(dark: 0xF58478, light: 0xB9302A)
 
-    /// Trip day colours (cycle per distinct day). Map pins and day dots only.
-    static let dayColors: [Color] = [0x4C8DFF, 0xF59E0B, 0x16A34A, 0xE5484D, 0x8B5CF6, 0x06B6D4, 0xEC4899, 0x84CC16]
+    /// Trip day colors (cycle per distinct day). Map pins and day markers only.
+    static let dayColors: [Color] = [0x3565E0, 0xE39A2D, 0x23804F, 0xC9403C, 0x7654D6, 0x35A9BC, 0xC0417F, 0x8DB13C]
         .map { Color(hex: $0) }
+    /// The text color that reads on each day color.
+    static let dayTextColors: [Color] = [0xFFFFFF, 0x1D1303, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x04191D, 0xFFFFFF, 0x141D04]
+        .map { Color(hex: $0) }
+
+    static func dayTextColor(_ index: Int) -> Color {
+        dayTextColors[((index % dayTextColors.count) + dayTextColors.count) % dayTextColors.count]
+    }
 
     static func dayColor(_ index: Int) -> Color {
         dayColors[((index % dayColors.count) + dayColors.count) % dayColors.count]

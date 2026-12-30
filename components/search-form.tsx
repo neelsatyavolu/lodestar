@@ -1,10 +1,10 @@
-import { ArrowLeftRight, Search } from "lucide-react";
-import { useSyncExternalStore } from "react";
+import { ArrowLeftRight, ArrowUpDown, Search } from "lucide-react";
+import { useState, useSyncExternalStore } from "react";
 import { addDays } from "@/lib/format";
 import type { Cabin, MaxStops } from "@/lib/types";
 import { AirportField } from "./airport-field";
 import { DateRangeField } from "./date-picker";
-import { Button, Toggle } from "./ui";
+import { Button, Segmented, Select, Toggle } from "./ui";
 
 export type FormState = {
   from: string[];
@@ -64,26 +64,6 @@ export function toQuery(f: FormState) {
 const CABIN_LABEL: Record<Cabin, string> = { ECONOMY: "Economy", PREMIUM_ECONOMY: "Premium economy", BUSINESS: "Business", FIRST: "First" };
 const STOP_LABEL: Record<MaxStops, string> = { ANY: "Any stops", "0": "Nonstop only", "1": "1 stop or fewer", "2": "2 stops or fewer" };
 
-function Select<T extends string | number>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) {
-  return (
-    <label className="relative inline-flex">
-      <span className="sr-only">{label}</span>
-      <select
-        value={String(value)}
-        onChange={(e) => onChange(options.find(([v]) => String(v) === e.target.value)![0])}
-        className="h-8 cursor-pointer appearance-none rounded-md border border-hairline-hover bg-card pl-3 pr-8 text-[13px] text-ink outline-none hover:border-hairline-hover pointer-coarse:h-11"
-      >
-        {options.map(([v, l]) => (
-          <option key={String(v)} value={String(v)}>
-            {l}
-          </option>
-        ))}
-      </select>
-      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-ash">▾</span>
-    </label>
-  );
-}
-
 export function SearchForm({
   form,
   onChange,
@@ -100,6 +80,8 @@ export function SearchForm({
 }) {
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => onChange({ ...form, [k]: v });
   const today = useToday();
+  /** Half turns the swap arrow has made. */
+  const [turns, setTurns] = useState(0);
   const ready = form.from.length > 0 && form.to.length > 0 && form.depart >= today && (!form.roundTrip || (form.return && form.return >= form.depart));
 
   return (
@@ -108,43 +90,44 @@ export function SearchForm({
         e.preventDefault();
         if (ready && !busy) onSubmit();
       }}
-      className="rounded-xl border border-hairline-strong bg-card"
+      className="rounded-2xl bg-card p-2"
     >
-      <div className="flex flex-wrap items-center gap-2 border-b border-hairline px-3 py-3">
-        <div className="inline-flex rounded-md border border-hairline-strong p-1 pointer-coarse:p-0">
-          {[true, false].map((rt) => (
-            <button
-              key={String(rt)}
-              type="button"
-              onClick={() => onChange({ ...form, roundTrip: rt, return: rt ? (form.return ?? addDays(form.depart, 5)) : form.return })}
-              className={`h-7 cursor-pointer rounded-sm px-3 text-[13px] pointer-coarse:h-11 ${form.roundTrip === rt ? "bg-elevated text-ink" : "text-mute hover:text-charcoal"}`}
-            >
-              {rt ? "Round trip" : "One way"}
-            </button>
-          ))}
+      <div className="flex items-center gap-1 px-1 pb-2 pt-1 max-sm:flex-col max-sm:items-stretch">
+        <Segmented
+          label="Trip"
+          className="sm:mr-1"
+          value={form.roundTrip ? "round" : "one"}
+          onChange={(v) => onChange({ ...form, roundTrip: v === "round", return: v === "round" ? (form.return ?? addDays(form.depart, 5)) : form.return })}
+          options={[
+            ["round", "Round trip"],
+            ["one", "One way"],
+          ]}
+        />
+        <div className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] max-sm:-mx-3 max-sm:px-2">
+        <Select look="pill" label="Travellers" value={form.adults} onChange={(v) => set("adults", v)} options={[1, 2, 3, 4, 5, 6].map((n) => [n, `${n} adult${n > 1 ? "s" : ""}`])} />
+        <Select look="pill" label="Cabin" value={form.cabin} onChange={(v) => set("cabin", v)} options={Object.entries(CABIN_LABEL) as [Cabin, string][]} />
+        <Select look="pill" label="Stops" value={form.stops} onChange={(v) => set("stops", v)} options={Object.entries(STOP_LABEL) as [MaxStops, string][]} />
+        <Select look="pill" label="Checked bags" value={form.bags} onChange={(v) => set("bags", v)} options={[[0, "No checked bag"], [1, "1 checked bag"], [2, "2 checked bags"]]} />
         </div>
-        <Select label="Travellers" value={form.adults} onChange={(v) => set("adults", v)} options={[1, 2, 3, 4, 5, 6].map((n) => [n, `${n} adult${n > 1 ? "s" : ""}`])} />
-        <Select label="Cabin" value={form.cabin} onChange={(v) => set("cabin", v)} options={Object.entries(CABIN_LABEL) as [Cabin, string][]} />
-        <Select label="Stops" value={form.stops} onChange={(v) => set("stops", v)} options={Object.entries(STOP_LABEL) as [MaxStops, string][]} />
-        <Select label="Checked bags" value={form.bags} onChange={(v) => set("bags", v)} options={[[0, "No checked bag"], [1, "1 checked bag"], [2, "2 checked bags"]]} />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr_minmax(0,0.9fr)]">
-        <div className="flex items-stretch border-b border-hairline lg:border-b-0 lg:border-r">
+      <div className="grid gap-2 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        <div className="relative grid gap-2 sm:grid-cols-2">
           <AirportField label="From" value={form.from} onChange={(v) => set("from", v)} placeholder="City or airport" />
-        </div>
-        <div className="flex items-center justify-center max-lg:absolute max-lg:hidden">
+          <AirportField label="To" value={form.to} onChange={(v) => set("to", v)} placeholder="City or airport" />
           <button
             type="button"
             aria-label="Swap from and to"
-            onClick={() => onChange({ ...form, from: form.to, to: form.from })}
-            className="mx-1 flex size-8 pointer-coarse:size-11 cursor-pointer items-center justify-center rounded-full border border-hairline-strong bg-elevated text-charcoal hover:text-ink"
+            title="Swap"
+            onClick={() => {
+              setTurns((n) => n + 1);
+              onChange({ ...form, from: form.to, to: form.from });
+            }}
+            className="absolute left-1/2 top-1/2 z-10 flex size-9 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-card text-mute hover:text-ink pointer-coarse:size-11 max-sm:left-auto max-sm:right-3 max-sm:translate-x-0"
           >
-            <ArrowLeftRight size={14} />
+            <ArrowLeftRight size={15} className="transition-transform duration-(--spring-ms) ease-spring max-sm:hidden" style={{ transform: `rotate(${turns * 180}deg)` }} />
+            <ArrowUpDown size={15} className="transition-transform duration-(--spring-ms) ease-spring sm:hidden" style={{ transform: `rotate(${turns * 180}deg)` }} />
           </button>
-        </div>
-        <div className="flex items-stretch border-b border-hairline lg:border-b-0 lg:border-l lg:border-r">
-          <AirportField label="To" value={form.to} onChange={(v) => set("to", v)} placeholder="City or airport" />
         </div>
         <DateRangeField
           depart={form.depart}
@@ -157,13 +140,12 @@ export function SearchForm({
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-hairline px-3 py-3">
-        <span className="mr-1 text-xs text-ash">Hacks</span>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 px-2 pb-1 pt-3 max-sm:grid max-sm:grid-cols-2">
         <Toggle checked={form.nearby} onChange={(v) => set("nearby", v)} label="Nearby airports" hint="Also search airports within 150 km of yours" />
         <Toggle checked={form.flexible} onChange={(v) => set("flexible", v)} label="±3 days" hint="Check prices three days either side" />
         <Toggle checked={form.split} onChange={(v) => set("split", v)} label="Two one-ways" hint="Compare round trips with two separate one-way tickets" />
-        <Button type="submit" variant="primary" disabled={!ready || busy} className="ml-auto max-sm:w-full">
-          <Search size={15} />
+        <Button type="submit" size="lg" variant="primary" disabled={!ready || busy} className="ml-auto max-sm:col-span-2 max-sm:mt-2 max-sm:w-full">
+          <Search size={17} />
           {busy ? "Searching…" : "Search flights"}
         </Button>
       </div>

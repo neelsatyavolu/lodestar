@@ -32,10 +32,10 @@ export function CopyCode({ code }: { code: string }) {
         });
       }}
       aria-label={`Copy confirmation ${code}`}
-      className="inline-flex h-8 pointer-coarse:h-11 cursor-pointer items-center gap-2 rounded-md border border-hairline-hover bg-card px-3 font-mono text-[13px] text-ink hover:border-hairline-hover"
+      className="press -my-1 inline-flex h-8 cursor-pointer items-center gap-2 rounded-md bg-elevated px-2.5 font-mono text-[13px] text-ink hover:bg-hover pointer-coarse:h-11"
     >
       {code}
-      {copied ? <Check size={12} className="text-ok" aria-hidden /> : <Copy size={12} className="text-ash" aria-hidden />}
+      {copied ? <Check size={13} className="pop-chip text-ok" aria-hidden /> : <Copy size={12} className="text-mute" aria-hidden />}
     </button>
   );
 }
@@ -54,7 +54,7 @@ export function BookingsTab({ trip, onOpenItem, onAdd }: { trip: TripDetail; onO
   const groups = bookings(trip.items);
   const count = groups.reduce((n, g) => n + g.items.filter((i) => i.status === "booked").length, 0);
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       <TabHead title="Bookings" sub={count ? `${count} confirmed. Forward a confirmation email and it lands here.` : undefined}>
         <Button size="sm" variant="ghost" onClick={onAdd}>
           <Plus size={14} /> Add booking
@@ -71,23 +71,23 @@ export function BookingsTab({ trip, onOpenItem, onAdd }: { trip: TripDetail; onO
         const Icon = GROUP[g.kind].icon;
         return (
           <section key={g.kind} aria-label={GROUP[g.kind].label}>
-            <h3 className="flex items-center gap-2 text-[13px] font-medium text-charcoal">
-              <Icon size={14} aria-hidden /> {GROUP[g.kind].label}
+            <h3 className="flex items-center gap-2 px-1 text-[15px] font-semibold text-ink">
+              <Icon size={16} className="text-mute" aria-hidden /> {GROUP[g.kind].label}
             </h3>
-            <ul className="mt-2 divide-y divide-hairline overflow-hidden rounded-xl border border-hairline-strong bg-card">
+            <ul className="mt-2 divide-y divide-hairline overflow-hidden rounded-xl bg-card">
               {g.items.map((i) => {
                 const cancelled = i.status === "cancelled";
                 return (
-                  <li key={i.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-4 sm:flex-nowrap">
+                  <li key={i.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5 sm:flex-nowrap">
                     <button type="button" onClick={() => onOpenItem(i.id)} className="min-w-0 flex-1 cursor-pointer text-left pointer-coarse:min-h-11">
-                      <span className={`block truncate text-[14px] ${cancelled ? "text-ash line-through" : "text-ink"}`}>{i.title}</span>
-                      <span className="tnum block truncate text-[12px] text-mute">
+                      <span className={`block truncate text-[15px] font-medium ${cancelled ? "text-mute line-through" : "text-ink"}`}>{i.title}</span>
+                      <span className="tnum block truncate text-[14px] text-mute">
                         {[when(i), i.details.provider ?? i.details.airline, cancelled ? "Cancelled" : null].filter(Boolean).join(" · ")}
                       </span>
                     </button>
                     <div className="flex shrink-0 items-center gap-3">
-                      {i.details.price !== undefined && <span className="tnum text-[13px] text-body">{amount(i.details.price, i.details.currency)}</span>}
-                      {i.confirmation ? <CopyCode code={i.confirmation} /> : <span className="text-[12px] text-ash">No number</span>}
+                      {i.details.price !== undefined && <span className="tnum text-[14px] text-ink">{amount(i.details.price, i.details.currency)}</span>}
+                      {i.confirmation ? <CopyCode code={i.confirmation} /> : <span className="text-[13px] text-mute">No number</span>}
                     </div>
                   </li>
                 );

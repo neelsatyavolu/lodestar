@@ -24,7 +24,7 @@ struct StayOffersPanel: View {
                 }
                 if list.shown.isEmpty {
                     Text(StaysCopy.onlyUnvetted)
-                        .textStyle(.bodySM)
+                        .textStyle(.body)
                         .foregroundStyle(Color.mute)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.vertical, Spacing.md)
@@ -43,7 +43,7 @@ struct StayOffersPanel: View {
                 Text(text.rest).foregroundStyle(value == .none ? Color.mute : Color.bodyText)
             }
         }
-        .textStyle(.chip)
+        .textStyle(.body)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -57,7 +57,7 @@ struct StayOffersPanel: View {
     @ViewBuilder private func footerItems(_ list: StaysOfferList) -> some View {
         if !list.hidden.isEmpty {
             Button(StaysCopy.unvettedToggle(list, showingAll: showAll)) {
-                withAnimation(Motion.fast) { showAll.toggle() }
+                withMotion { showAll.toggle() }
             }
             .buttonStyle(.lodestar(.link, small: true))
             .multilineTextAlignment(.leading)
@@ -74,7 +74,7 @@ struct StayOffersPanel: View {
     }
 }
 
-/// Logo, seller, tier, free cancellation; total and nightly; Book.
+/// Logo, seller, tier, nightly rate, free cancellation; total; Book.
 struct StayOfferRow: View {
     let offer: StayOffer
     let nights: Int
@@ -82,21 +82,17 @@ struct StayOfferRow: View {
 
     var body: some View {
         HStack(spacing: Spacing.md) {
-            LogoView(path: offer.logo, name: offer.seller, size: 28)
+            LogoView(path: offer.logo, name: offer.seller, size: 32)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(offer.seller).textStyle(.bodySM).foregroundStyle(Color.ink).lineLimit(1)
+                Text(offer.seller).textStyle(.row).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.8)
                 StatusLabel(text: offer.tier.stayLabel, tone: StatusDot.Tone(tier: offer.tier))
+                Text(StaysCopy.nightly(offer, nights: nights)).textStyle(.hint).foregroundStyle(Color.mute).monospacedDigit()
                 if let until = offer.freeCancelUntil {
                     Text(StaysCopy.freeCancel(until)).textStyle(.hint).foregroundStyle(Color.bodyText)
                 }
             }
             Spacer(minLength: Spacing.xs)
-            VStack(alignment: .trailing, spacing: 0) {
-                Text(Money.usd(offer.total)).textStyle(.bodyMD).foregroundStyle(Color.ink).monospacedDigit()
-                Text(StaysCopy.nightly(offer, nights: nights)).textStyle(.hint).foregroundStyle(Color.ash).monospacedDigit()
-            }
-            .fixedSize()
-            .accessibilityElement(children: .combine)
+            Text(Money.usd(offer.total)).textStyle(.row).foregroundStyle(Color.ink).monospacedDigit().fixedSize()
             if let link = offer.url.flatMap(URL.init(string:)) {
                 Button {
                     openURL(link)

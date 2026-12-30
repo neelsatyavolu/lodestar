@@ -4,6 +4,7 @@ import { ApiError, post } from "@/lib/client";
 import type { PlanPart } from "@/lib/journeys/input";
 import type { TripDetail } from "@/lib/journeys/types";
 import { PROVIDER_NAME, type Provider } from "../connect-ai";
+import { BearingProgress } from "../bearing";
 import { Button, Spinner } from "../ui";
 import { errorText } from "./shared";
 
@@ -91,16 +92,10 @@ export function AiButton({ gen, part, label, variant = "ghost" }: { gen: Generat
 
 /** What the AI is doing for this tab's parts, or what went wrong. */
 export function AiStatus({ gen, parts }: { gen: Generator; parts: PlanPart[] }) {
-  if (gen.running && parts.includes(gen.running))
-    return (
-      <p className="text-[13px] text-mute" role="status">
-        {partInfo(gen.running).doing}… <span className="tnum">{gen.elapsed}s</span>
-        {gen.elapsed > 20 && <span className="text-ash"> · this usually takes under a minute</span>}
-      </p>
-    );
+  if (gen.running && parts.includes(gen.running)) return <BearingProgress label={`${partInfo(gen.running).doing}… ${gen.elapsed}s${gen.elapsed > 20 ? ". This usually takes under a minute" : ""}`} />;
   if (gen.error && parts.includes(gen.error.part))
     return (
-      <p className="text-[13px] text-danger" role="alert">
+      <p className="text-[14px] text-danger" role="alert">
         {gen.error.text}
       </p>
     );
@@ -110,11 +105,13 @@ export function AiStatus({ gen, parts }: { gen: Generator; parts: PlanPart[] }) 
 /** A tab with nothing in it yet: what goes here, and two ways to fill it. */
 export function EmptyState({ icon, title, body, children }: { icon: ReactNode; title: string; body: string; children?: ReactNode }) {
   return (
-    <div className="rounded-xl border border-dashed border-hairline-strong px-6 py-12 text-center">
-      <div className="mx-auto flex size-10 items-center justify-center rounded-full bg-elevated text-charcoal">{icon}</div>
-      <h3 className="mt-4 text-[15px] font-medium text-ink">{title}</h3>
-      <p className="mx-auto mt-2 max-w-sm text-[13px] text-mute [text-wrap:pretty]">{body}</p>
-      {children && <div className="mt-5 flex flex-wrap items-center justify-center gap-2">{children}</div>}
+    <div className="flex flex-col gap-4 rounded-2xl bg-card p-6 sm:flex-row sm:gap-5 sm:p-7">
+      <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-tint text-accent">{icon}</div>
+      <div className="min-w-0">
+        <h3 className="text-[17px] font-semibold tracking-[-0.015em] text-ink">{title}</h3>
+        <p className="mt-1 max-w-[52ch] text-[15px] leading-relaxed text-body [text-wrap:pretty]">{body}</p>
+        {children && <div className="mt-5 flex flex-wrap items-center gap-2">{children}</div>}
+      </div>
     </div>
   );
 }
@@ -122,12 +119,12 @@ export function EmptyState({ icon, title, body, children }: { icon: ReactNode; t
 /** A tab's heading row: a title, a short line under it, and actions on the right. */
 export function TabHead({ title, sub, children }: { title: string; sub?: ReactNode; children?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
-        <h2 className="text-[20px] font-medium tracking-[-0.01em] text-ink">{title}</h2>
-        {sub && <p className="mt-1 text-[13px] text-mute">{sub}</p>}
+        <h2 className="text-[24px] font-semibold leading-8 tracking-[-0.022em] text-ink">{title}</h2>
+        {sub && <p className="mt-0.5 max-w-[60ch] text-[14px] leading-relaxed text-mute">{sub}</p>}
       </div>
-      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+      {children && <div className="flex items-center gap-2 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:[scrollbar-width:none]">{children}</div>}
     </div>
   );
 }

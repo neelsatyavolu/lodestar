@@ -22,22 +22,22 @@ struct PlanRootView: View {
 private struct PlanScreen: View {
     @Bindable var model: PlanModel
     @Environment(AppState.self) private var app
+    @State private var path: [Itinerary] = []
 
     private var inputs: PlanInputs {
         PlanInputs(status: app.aiStatus, preferences: app.preferences, flightForm: app.flightForm)
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: Spacing.xl) {
-                        PlanConnectionRow()
                         if !model.hasStarted {
-                            HeroTitle(line1: "Say the trip.", line2: "Get the shortlist.", paragraph: PlanCopy.hero)
+                            HeroTitle(title: "Say the trip.\nGet the shortlist.", paragraph: PlanCopy.hero).rise()
                         }
                         ForEach(Array(model.turns.enumerated()), id: \.element.id) { index, turn in
-                            if index > 0 { Hairline() }
+                            if index > 0 { Hairline().padding(.vertical, Spacing.sm) }
                             turnView(turn, isLatest: index == model.turns.count - 1).id(turn.id)
                         }
                         PlanComposerView(model: model, inputs: inputs, onConnect: { app.present(.connectAI) })
@@ -46,12 +46,14 @@ private struct PlanScreen: View {
                     }
                     .padding(.horizontal, Spacing.gutter)
                     .padding(.top, Spacing.screenTop)
-                    .padding(.bottom, Spacing.xl)
+                    .padding(.bottom, Spacing.xxxl)
+                    .motion(value: model.turns.count)
                 }
                 .scrollDismissesKeyboard(.interactively)
+                .statusBarPlane()
                 .onChange(of: model.turns.last?.id) { _, id in
                     guard let id else { return }
-                    withAnimation(Motion.enter) { proxy.scrollTo(id, anchor: .top) }
+                    withMotion { proxy.scrollTo(id, anchor: .top) }
                 }
             }
             .canvasBackground()
@@ -60,6 +62,7 @@ private struct PlanScreen: View {
                 ItineraryDetailView(itinerary: it, checks: model.checks, trustedOnly: app.trustedOnly)
             }
         }
+        .onChange(of: app.tabReselections) { if app.selectedTab == .plan { path = [] } }
     }
 
     private func turnView(_ turn: PlanTurn, isLatest: Bool) -> some View {
@@ -88,26 +91,36 @@ private struct PlanScreen: View {
     }
 
     private var examples: some View {
-        VStack(spacing: Spacing.sm) {
-            ForEach(PlanLogic.examples, id: \.self) { example in
-                Button {
-                    if PlanLogic.provider(picked: model.pickedProvider, status: app.aiStatus) != nil {
-                        model.run(example, inputs: inputs)
-                    } else {
-                        model.prompt = example
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            Text("Or start from one of these").textStyle(.body).foregroundStyle(Color.mute)
+            VStack(spacing: 0) {
+                ForEach(PlanLogic.examples, id: \.self) { example in
+                    Button { use(example) } label: {
+                        HStack(spacing: Spacing.md) {
+                            Text(example).textStyle(.body).foregroundStyle(Color.bodyText).multilineTextAlignment(.leading)
+                            Spacer(minLength: 0)
+                            Image(systemName: "arrow.up.left").font(.system(size: 13, weight: .medium)).foregroundStyle(Color.stone)
+                                .accessibilityHidden(true)
+                        }
+                        .padding(.horizontal, Sizes.cardPadding)
+                        .padding(.vertical, 14)
+                        .contentShape(Rectangle())
                     }
-                } label: {
-                    Text(example)
-                        .textStyle(.chip)
-                        .foregroundStyle(Color.mute)
-                        .multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(Spacing.lg)
-                        .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.lg))
-                        .overlay(RoundedRectangle(cornerRadius: Radius.lg).strokeBorder(Color.hairline, lineWidth: Sizes.hairline))
+                    .buttonStyle(RowPressStyle())
+                    if example != PlanLogic.examples.last { Hairline().padding(.leading, Sizes.cardPadding) }
                 }
-                .buttonStyle(.plain)
             }
+            .card(padding: 0)
+        }
+        .rise(delay: Motion.stagger * 3)
+    }
+
+    /// Runs the example when an AI is connected; otherwise it waits in the message box.
+    private func use(_ example: String) {
+        if PlanLogic.provider(picked: model.pickedProvider, status: app.aiStatus) != nil {
+            model.run(example, inputs: inputs)
+        } else {
+            model.prompt = example
         }
     }
 
@@ -125,24 +138,7 @@ private struct PlanScreen: View {
     }
 }
 
-/// The Connect button while no AI is connected. Once one is, the row goes away (as the web's
-/// header badge did); disconnecting lives in Account.
-private struct PlanConnectionRow: View {
-    @Environment(AppState.self) private var app
-
-    var body: some View {
-        if !app.aiStatus.anyConnected {
-            HStack(spacing: Spacing.sm) {
-                Pill(text: "No AI connected", dot: .neutral)
-                Button("Connect AI") { app.present(.connectAI) }.buttonStyle(.lodestar(.link)).textStyle(.caption)
-                    .frame(minHeight: Sizes.button)
-                Spacer()
-            }
-        }
-    }
-}
-
 enum PlanCopy {
-    static let hero = "Your ChatGPT or Grok account plans several live searches at once (other airports, other days, other cabins), then lays the best options out with the reasons and the catches."
+    static let hero = "Your ChatGPT or Grok account plans several live searches at once, then lays out the best options with the reasons and the catches."
     static let composerAnchor = "plan-composer"
 }

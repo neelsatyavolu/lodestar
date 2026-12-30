@@ -11,26 +11,21 @@ struct ItineraryCardView: View {
     var highlighted = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.md) {
+        VStack(alignment: .leading, spacing: Spacing.lg) {
             if !badges.isEmpty { badgeRow }
-            HStack(alignment: .top, spacing: Spacing.md) {
-                VStack(alignment: .leading, spacing: Spacing.md) {
-                    ForEach(Array(itinerary.slices.enumerated()), id: \.offset) { index, slice in
-                        FlightSliceRow(slice: slice, label: FlightText.shortLabel(index: index, of: itinerary), nearby: nearby)
-                    }
-                }
-                Spacer(minLength: 0)
-                priceColumn
+            ForEach(Array(itinerary.slices.enumerated()), id: \.offset) { index, slice in
+                FlightSliceRow(slice: slice, label: FlightText.shortLabel(index: index, of: itinerary), nearby: nearby)
             }
+            priceRow
         }
-        .padding(Sizes.cardPadding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.lg))
-        .overlay(
-            RoundedRectangle(cornerRadius: Radius.lg)
-                .strokeBorder(highlighted ? Color.hairlineHover : Color.hairlineStrong, lineWidth: Sizes.hairline)
-        )
-        .contentShape(RoundedRectangle(cornerRadius: Radius.lg))
+        .card()
+        .overlay {
+            RoundedRectangle(cornerRadius: Radius.card)
+                .strokeBorder(Color.accent, lineWidth: 2)
+                .opacity(highlighted ? 1 : 0)
+        }
+        .motion(Motion.fast, value: highlighted)
+        .contentShape(RoundedRectangle(cornerRadius: Radius.card))
         .accessibilityElement(children: .combine)
         .accessibilityHint("Shows the flights and who sells them")
     }
@@ -44,70 +39,87 @@ struct ItineraryCardView: View {
         }
     }
 
-    private var priceColumn: some View {
+    /// Who sells it on the left, what it costs on the right.
+    private var priceRow: some View {
         let line = FlightSellerLine.make(state: state, googlePrice: itinerary.price, trustedOnly: trustedOnly)
-        return VStack(alignment: .trailing, spacing: 2) {
-            Text(Money.usd(FlightResults.displayPrice(itinerary, state: state, trustedOnly: trustedOnly)))
-                .textStyle(.headingMD).monospacedDigit().foregroundStyle(Color.ink)
+        let price = FlightResults.displayPrice(itinerary, state: state, trustedOnly: trustedOnly)
+        return HStack(alignment: .lastTextBaseline, spacing: Spacing.md) {
+            FlightSellerLineView(line: line)
+            Spacer(minLength: 0)
+            Text(FlightText.tripKind(itinerary)).textStyle(.caption).foregroundStyle(Color.mute).fixedSize()
+            Text(Money.usd(price)).textStyle(.section).monospacedDigit().foregroundStyle(Color.ink)
+                .rolls(price)
                 .fixedSize()
-            Text(FlightText.tripKind(itinerary)).textStyle(.hint).foregroundStyle(Color.ash)
-            FlightSellerLineView(line: line).padding(.top, Spacing.xs)
         }
-        .frame(minWidth: 96, alignment: .trailing)
     }
 }
 
-/// One slice: logos, times with "+1", label · date · airlines, duration, route and stops.
+/// One slice: who flies it and when, then the flight as a line from one airport to the other.
 struct FlightSliceRow: View {
     let slice: FlightSlice
     let label: String?
     let nearby: Set<String>
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(alignment: .top, spacing: Spacing.md) {
-            logos
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    Text(FlightText.times(slice)).textStyle(.bodyMD).monospacedDigit().foregroundStyle(Color.ink)
-                    let shift = FlightText.dayShift(slice)
-                    if shift > 0 {
-                        Text("+\(shift)").textStyle(.hint).foregroundStyle(Color.mute).baselineOffset(6)
-                    }
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: Spacing.sm) {
+                logos
+                Text(FlightText.subtitle(slice, label: label)).textStyle(.caption).foregroundStyle(Color.mute).lineLimit(1)
+            }
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Spacing.sm) {
+                    end(slice.depart, slice.origin)
+                    middle.fixedSize(horizontal: false, vertical: true)
+                    end(slice.arrive, slice.destination, shift: FlightText.dayShift(slice))
                 }
-                Text(FlightText.subtitle(slice, label: label))
-                    .textStyle(.caption).foregroundStyle(Color.ash).lineLimit(1)
-                HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
-                    Text("\(FlightText.stops(slice)) · \(DurationText.minutes(slice.minutes)) ·")
-                        .textStyle(.caption).foregroundStyle(Color.bodyText)
-                    route
-                }
-                let via = FlightText.via(slice)
-                if !via.isEmpty {
-                    Text(via).textStyle(.codeSmall).foregroundStyle(Color.ash).lineLimit(1)
+            } else {
+                HStack(alignment: .center, spacing: Spacing.md) {
+                    end(slice.depart, slice.origin).fixedSize()
+                    middle
+                    end(slice.arrive, slice.destination, shift: FlightText.dayShift(slice), alignment: .trailing).fixedSize()
                 }
             }
         }
+    }
+
+    private func end(_ time: String?, _ code: String?, shift: Int = 0, alignment: HorizontalAlignment = .leading) -> some View {
+        VStack(alignment: alignment, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
+                Text(time.map(ClockText.flightClock) ?? "").textStyle(.headline).fontWeight(.medium).monospacedDigit()
+                    .foregroundStyle(Color.ink)
+                if shift > 0 {
+                    Text("+\(shift)").textStyle(.hint).foregroundStyle(Color.mute).baselineOffset(6)
+                }
+            }
+            Text(code ?? "").textStyle(.label).fontWeight(.semibold)
+                .foregroundStyle(code.map(nearby.contains) == true ? Color.accent : Color.mute)
+        }
+    }
+
+    private var middle: some View {
+        VStack(spacing: 3) {
+            Text(DurationText.minutes(slice.minutes)).monospacedDigit()
+            RouteLine(stops: slice.stops)
+            Text(stops)
+        }
+        .textStyle(.hint)
+        .foregroundStyle(Color.mute)
+        .lineLimit(1)
+        .frame(maxWidth: .infinity)
+    }
+
+    private var stops: String {
+        let via = slice.layovers.compactMap(\.airport).joined(separator: ", ")
+        return via.isEmpty ? FlightText.stops(slice) : "\(FlightText.stops(slice)) \(via)"
     }
 
     private var logos: some View {
-        let airlines = Array(FlightText.airlines(slice).prefix(2))
-        let size: CGFloat = airlines.count > 1 ? 22 : 28
-        return ZStack(alignment: .topLeading) {
-            ForEach(Array(airlines.enumerated()), id: \.offset) { index, airline in
-                LogoView(airline: airline, size: size).offset(x: CGFloat(index) * 10, y: CGFloat(index) * 8)
+        HStack(spacing: -6) {
+            ForEach(Array(FlightText.airlines(slice).prefix(2).enumerated()), id: \.offset) { _, airline in
+                LogoView(airline: airline, size: 22)
             }
         }
-        .frame(width: 32, height: 32, alignment: .topLeading)
-    }
-
-    private var route: some View {
-        let from = slice.origin ?? ""
-        let to = slice.destination ?? ""
-        let fromText = Text(from).foregroundStyle(nearby.contains(from) ? Color.accent : Color.ash)
-        let toText = Text(to).foregroundStyle(nearby.contains(to) ? Color.accent : Color.ash)
-        return Text("\(fromText)\(Text("–").foregroundStyle(Color.ash))\(toText)")
-            .textStyle(.codeSmall)
-            .fixedSize()
     }
 }
 
@@ -123,9 +135,9 @@ struct FlightSellerLineView: View {
             case .warn: StatusDot(tone: .warn, size: 6)
             case .none: EmptyView()
             }
-            Text("\(Text(line.text).foregroundStyle(line.tone == .none ? Color.ash : Color.charcoal))\(Text(line.suffix ?? "").foregroundStyle(Color.ash))")
-                .textStyle(.hint)
-                .multilineTextAlignment(.trailing)
+            Text("\(Text(line.text).foregroundStyle(line.tone == .none ? Color.mute : Color.charcoal))\(Text(line.suffix ?? "").foregroundStyle(Color.mute))")
+                .textStyle(.caption)
+                .lineLimit(2)
         }
         .accessibilityElement(children: .combine)
     }

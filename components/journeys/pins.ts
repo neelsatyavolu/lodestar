@@ -6,14 +6,14 @@ import type { Item } from "@/lib/journeys/types";
 
 /** Distinct on light and dark maps; `ink` is the number's colour on that fill. */
 export const DAY_COLORS = [
-  { fill: "#4C8DFF", ink: "#ffffff" },
-  { fill: "#F59E0B", ink: "#1a1205" },
-  { fill: "#16A34A", ink: "#ffffff" },
-  { fill: "#E5484D", ink: "#ffffff" },
-  { fill: "#8B5CF6", ink: "#ffffff" },
-  { fill: "#06B6D4", ink: "#04191d" },
-  { fill: "#EC4899", ink: "#ffffff" },
-  { fill: "#84CC16", ink: "#141d04" },
+  { fill: "#3565E0", ink: "#ffffff" },
+  { fill: "#E39A2D", ink: "#1d1303" },
+  { fill: "#23804F", ink: "#ffffff" },
+  { fill: "#C9403C", ink: "#ffffff" },
+  { fill: "#7654D6", ink: "#ffffff" },
+  { fill: "#35A9BC", ink: "#04191d" },
+  { fill: "#C0417F", ink: "#ffffff" },
+  { fill: "#8DB13C", ink: "#141d04" },
 ] as const;
 
 export type Pin = { item: Item; n: number; color: (typeof DAY_COLORS)[number] };

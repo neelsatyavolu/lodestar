@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { safeReturnPath } from "@/lib/account/return-path";
 import { xanomErrorMessage } from "@/lib/xanom/messages";
@@ -11,15 +10,17 @@ import { ALLIANCE_LABEL, DEFAULT_PREFERENCES, displayName, type Preferences } fr
 import type { SearchResult } from "@/lib/search";
 import type { DayPrice, Itinerary } from "@/lib/types";
 import type { Verified } from "@/lib/verify";
-import { Bot, SlidersHorizontal } from "lucide-react";
+import { CircleAlert, X } from "lucide-react";
 import { AccountDialog, type Account } from "./account-dialog";
 import { AgentAccess } from "./agent-access";
 import { AiCanvas } from "./ai-canvas";
 import { ConfirmHost } from "./confirm";
 import { ConnectAI, PROVIDER_NAME, type Provider } from "./connect-ai";
-import { GitHubLink, GitHubMark, REPO_URL } from "./github-link";
+import { Bearing, BearingProgress } from "./bearing";
 import { PreferencesDialog } from "./preferences-dialog";
-import { ThemeToggle } from "./theme-toggle";
+import { MODES, TopBar, type Mode } from "./top-bar";
+import { Slide } from "./motion";
+import { Hero } from "./hero";
 import { Onboarding } from "./onboarding";
 import { Tour, type TourStep } from "./tour";
 import { Stays } from "./stays";
@@ -29,19 +30,17 @@ import { DateStrip, HackCards } from "./hacks";
 import { ItineraryCard, allAirlines, type SellerCheck } from "./itinerary-card";
 import { Results } from "./results";
 import { SearchForm, defaultForm, toQuery, type FormState } from "./search-form";
-import { Button, Pill, Spinner } from "./ui";
+import { Button, IconButton, Pill, Spinner } from "./ui";
 
-type Mode = "search" | "stays" | "ai" | "trips";
-const MODE_LABEL: Record<Mode, string> = { search: "Search", stays: "Stays", ai: "Plan", trips: "Trips" };
 
 function tourSteps(showPlan: () => void): TourStep[] {
   return [
     { target: '[data-tour="ai"]', title: "Plan", body: "Start here. Plan finds flights from a plain sentence instead of a form.", before: showPlan },
     { target: '[data-tour="plan-box"]', title: "Say the trip", body: "Type where and roughly when, like “Chennai Dec 7 to 20, nonstop if it's close”. Plan runs several live searches with your preferences and shortlists the best options. Reply to change anything." },
-    { target: '[data-tour="search"]', title: "Search", body: "Prefer a form? Search shows live fares and also tries nearby airports, a few days either side, and two one-way tickets." },
+    { target: '[data-tour="search"]', title: "Flights", body: "Prefer a form? This one shows live fares and also tries nearby airports, a few days either side, and two one-way tickets." },
     { target: '[data-tour="trips"]', title: "Trips", body: "All your trips, day by day. Forward a confirmation or connect Flint and it files itself. Saved Plan shortlists are watched here too, with an email when the fare drops." },
     { target: '[data-tour="prefs"]', title: "Your preferences", body: "Everything you just set lives here. Change it any time." },
-    { target: '[data-tour="account"]', title: "Your account", body: "Click your name for preferences, your AI connection and sign out." },
+    { target: '[data-tour="account"]', title: "Your account", body: "Preferences, agents, the theme and signing out are all in here." },
   ];
 }
 type AiStatus = { connected: Record<Provider, boolean>; models: Record<Provider, { id: string; label: string }[]> };
@@ -406,6 +405,14 @@ export function App() {
 
   const onPairShown = useCallback(() => setPairFlint(false), []);
 
+  const openPrefs = () => setPrefsDialog((d) => ({ open: true, key: d.key + 1 }));
+  const openAccount = (m: "signin" | "register") => setAccountDialog((d) => ({ open: true, mode: m, key: d.key + 1 }));
+  /** Each place starts at its top; the page doesn't keep the last one's scroll. */
+  const goTo = (m: Mode) => {
+    if (m !== mode) window.scrollTo({ top: 0 });
+    setMode(m);
+  };
+
   const disconnect = async (p: Provider) => {
     await post(`/api/ai/${p}/logout`, {}).catch(() => {});
     refreshAi();
@@ -413,116 +420,60 @@ export function App() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-hairline bg-canvas">
-        <div className="mx-auto flex h-16 max-w-[1120px] items-center gap-1 px-4 sm:gap-4 sm:px-6">
-          <Link href="/" className="flex shrink-0 items-center gap-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11" aria-label="Lodestar home">
-            <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden>
-              <path d="M11 1.5 L12.6 9.4 L20.5 11 L12.6 12.6 L11 20.5 L9.4 12.6 L1.5 11 L9.4 9.4 Z" fill="currentColor" />
-            </svg>
-            <span className="text-[18px] font-medium tracking-[-0.02em] max-md:sr-only">Lodestar</span>
-          </Link>
-          <nav className="inline-flex min-w-0 overflow-x-auto rounded-full bg-elevated p-1 text-[13px] [scrollbar-width:none] pointer-coarse:p-0 sm:ml-2" aria-label="Mode">
-            {(["search", "stays", "ai", "trips"] as Mode[]).map((m) => (
-              <button key={m} type="button" onClick={() => setMode(m)} aria-current={mode === m} data-tour={m} className={`h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-full px-1.5 pointer-coarse:h-11 sm:px-2 md:px-4 ${mode === m ? "bg-hover text-ink" : "text-mute hover:text-charcoal"}`}>
-                {MODE_LABEL[m]}
-              </button>
-            ))}
-          </nav>
-          <div className="ml-auto flex shrink-0 items-center gap-1 max-sm:pointer-coarse:gap-0 sm:gap-2">
-            <ThemeToggle />
-            <span className="max-lg:hidden">
-              <GitHubLink />
-            </span>
-            <button
-              type="button"
-              onClick={() => setPrefsDialog((d) => ({ open: true, key: d.key + 1 }))}
-              aria-label="Travel preferences"
-              data-tour="prefs"
-              title="Travel preferences"
-              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-charcoal hover:text-ink pointer-coarse:size-11"
-            >
-              <SlidersHorizontal size={16} />
-            </button>
-            {account && (
-              <button type="button" onClick={() => setAgentsOpen(true)} aria-label="Agents" title="Agents: connect Claude, ChatGPT or Codex" className="inline-flex size-8 pointer-coarse:size-11 cursor-pointer items-center justify-center rounded-md text-charcoal hover:text-ink max-sm:hidden">
-                <Bot size={16} />
-              </button>
-            )}
-            {account ? (
-              <button type="button" onClick={() => setPrefsDialog((d) => ({ open: true, key: d.key + 1 }))} title={`Signed in as ${account.email}`} data-tour="account" className="shrink-0 cursor-pointer max-sm:hidden">
-                <Pill>{displayName(prefs.displayName, account.email)}</Pill>
-              </button>
-            ) : (
-              <Button size="sm" variant="quiet" className="max-sm:px-1.5" onClick={() => setAccountDialog((d) => ({ open: true, mode: "signin", key: d.key + 1 }))}>
-                Sign in
-              </Button>
-            )}
-            {/* Once connected the AI needs no badge; it's disconnected from the preferences dialog. */}
-            {!provider && ai && (
-              <Button size="sm" onClick={() => setConnectOpen(true)} data-tour="connect" className="max-sm:hidden">
-                Connect AI
-              </Button>
-            )}
-          </div>
-        </div>
-      </header>
+      <TopBar
+        mode={mode}
+        onMode={goTo}
+        user={account ? { name: displayName(prefs.displayName, account.email), email: account.email } : null}
+        onConnectAi={!provider && ai ? () => setConnectOpen(true) : null}
+        onPreferences={openPrefs}
+        onAgents={() => setAgentsOpen(true)}
+        onSignIn={() => openAccount("signin")}
+        onSignOut={signOut}
+      />
 
-      <main className="mx-auto w-full max-w-[1120px] flex-1 px-4 pb-24 sm:px-6">
-        {/* Both modes stay mounted so switching tabs keeps the search and a running AI canvas. */}
+      <main className="mx-auto w-full max-w-[1160px] flex-1 px-4 pb-24 sm:px-6 sm:has-[[data-hero]]:flex sm:has-[[data-hero]]:flex-col sm:has-[[data-hero]]:justify-center">
+        <Slide index={MODES.indexOf(mode)}>
+        {/* These stay mounted so switching keeps the search and a running AI canvas. */}
         <div hidden={mode !== "search"}>
-            <section className={`${result ? "pt-8 pb-6" : "pt-16 pb-12 sm:pt-24"}`}>
-              {!result && (
-                <div className="mb-12 max-w-4xl">
-                  <h1 className="font-display text-[clamp(44px,6.5vw,72px)]">
-                    Lower fares.
-                    <br />
-                    <span className="text-charcoal">Sellers you can trust.</span>
-                  </h1>
-                  <p className="mt-6 max-w-xl text-[18px] leading-relaxed text-body">
-                    Live prices from Google Flights, checked seller by seller. Every search also tries nearby airports, nearby dates and two one-way tickets, and leaves out agencies we haven&apos;t vetted.
-                  </p>
-                </div>
-              )}
-              <SearchForm
-                form={form}
-                onChange={setForm}
-                onSubmit={() => search(form)}
-                busy={busy}
-                filters={{ alliances: prefs.alliances, avoidAirlines: prefs.avoidedAirlines }}
-              />
-              <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-                {preferenceChips(prefs).map((c) => (
-                  <Pill key={c}>{c}</Pill>
-                ))}
-                <button type="button" onClick={() => setPrefsDialog((d) => ({ open: true, key: d.key + 1 }))} className="cursor-pointer px-1 text-accent hover:underline pointer-coarse:min-h-11">
-                  {account ? "Edit preferences" : "Set alliances and preferences"}
-                </button>
-                {!account && (
-                  <span className="text-ash">
-                    ·{" "}
-                    <button type="button" onClick={() => setAccountDialog((d) => ({ open: true, mode: "register", key: d.key + 1 }))} className="cursor-pointer text-charcoal hover:text-ink">
-                      create an account
-                    </button>{" "}
-                    to keep them
-                  </span>
-                )}
-              </div>
-            </section>
-
-            {error && <p className="mb-6 rounded-lg border border-danger/40 bg-card p-4 text-sm text-danger">{error}</p>}
-            {busy && !result && (
-              <div className="space-y-3">
-                {[0, 1, 2, 3].map((i) => (
-                  <div key={i} className="skeleton h-24 rounded-lg" />
-                ))}
-              </div>
+          <section className={result ? "pb-8 pt-4" : "pb-10 pt-6 sm:pt-12"}>
+            {!result && (
+              <Hero title="Lower fares." second="Sellers you can trust." art={<Bearing from={form.from[0] ?? ""} to={form.to[0] ?? ""} busy={busy} />}>
+                Live prices from Google Flights, checked seller by seller. Every search also tries nearby airports, nearby dates and two one-way tickets.
+              </Hero>
             )}
+            <SearchForm form={form} onChange={setForm} onSubmit={() => search(form)} busy={busy} filters={{ alliances: prefs.alliances, avoidAirlines: prefs.avoidedAirlines }} />
+            <div className="mt-4 flex flex-wrap items-center gap-2 text-[13px]">
+              {preferenceChips(prefs).map((c) => (
+                <Pill key={c}>{c}</Pill>
+              ))}
+              <button type="button" onClick={openPrefs} className="cursor-pointer px-1 text-mute hover:text-ink pointer-coarse:min-h-11">
+                {account ? "Edit preferences" : "Set alliances and preferences"}
+              </button>
+              {!account && (
+                <button type="button" onClick={() => openAccount("register")} className="cursor-pointer px-1 text-mute hover:text-ink pointer-coarse:min-h-11">
+                  Create an account to keep them
+                </button>
+              )}
+            </div>
+          </section>
+
+          {error && <ErrorNote text={error} onClose={() => setError(null)} />}
+          {busy && !result && (
+            <div className="space-y-3">
+              <BearingProgress label="Asking airlines and agencies, and trying nearby airports and dates" />
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="skeleton h-[104px] rounded-xl" />
+              ))}
+            </div>
+          )}
 
             {result && (
-              <div className={`space-y-6 transition-opacity ${busy ? "pointer-events-none opacity-50" : ""}`}>
-                {result.warnings.length > 0 && <p className="text-xs text-ash">Some extra checks didn&apos;t finish: {result.warnings.join("; ")}</p>}
+              <div className="space-y-8" aria-busy={busy}>
+                {busy && <BearingProgress label="Looking for fresh prices" />}
+                {result.warnings.length > 0 && <p className="text-xs text-mute">Some extra checks didn&apos;t finish: {result.warnings.join("; ")}</p>}
                 <HackCards hacks={hacks} onAction={onHack} />
                 <DateStrip
+                  loading={calendar.loading}
                   days={calendar.days ?? []}
                   selected={searched?.depart ?? form.depart}
                   onPick={(d) => {
@@ -531,16 +482,15 @@ export function App() {
                     search(next);
                   }}
                 />
-                {calendar.loading && <p className="text-xs text-ash">Checking prices three days either side…</p>}
                 {splitOpen && splitPair.length === 2 && (
-                  <section id="split" className="space-y-3 rounded-xl border border-hairline-strong bg-deep p-4">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <h3 className="text-sm text-ink">Two one-way tickets · {money(splitPair[0].price + splitPair[1].price)} total</h3>
-                      <button type="button" onClick={() => setSplitOpen(false)} className="cursor-pointer text-xs text-ash hover:text-ink">
-                        Close
-                      </button>
+                  <section id="split" className="rise scroll-mt-20 space-y-3 rounded-2xl bg-elevated p-3 sm:p-4">
+                    <div className="flex items-center justify-between gap-2 pl-1">
+                      <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-ink tnum">Two one-way tickets · {money(splitPair[0].price + splitPair[1].price)} total</h3>
+                      <IconButton label="Close" onClick={() => setSplitOpen(false)}>
+                        <X size={16} />
+                      </IconButton>
                     </div>
-                    <p className="text-xs text-ash">{split?.caution}</p>
+                    <p className="max-w-2xl pl-1 text-[13px] text-mute">{split?.caution}</p>
                     {splitPair.map((it) => (
                       <ItineraryCard key={it.id} it={it} badges={[]} check={checks[it.id]} onCheck={() => check(it)} trustedOnly={trustedOnly} alt={alt} />
                     ))}
@@ -549,7 +499,7 @@ export function App() {
                 {result.itineraries.length ? (
                   <Results itineraries={result.itineraries} labels={result.labels} checks={checks} onCheck={check} alt={alt} highlight={highlight} trustedOnly={trustedOnly} setTrustedOnly={setTrustedOnly} />
                 ) : (
-                  <p className="rounded-lg border border-hairline-strong bg-card p-6 text-sm text-mute">No flights found for these dates. Try nearby dates or other airports.</p>
+                  <p className="rounded-xl bg-card p-6 text-[14px] text-mute">No flights found for these dates. Try nearby dates or other airports.</p>
                 )}
               </div>
             )}
@@ -558,19 +508,12 @@ export function App() {
           <Stays trustedOnly={trustedOnly} />
         </div>
         <div hidden={mode !== "ai"}>
-          <section className="pt-12 sm:pt-16">
+          <section className="pt-6 sm:pt-12">
             <AiCanvas
               intro={
-                <div className="mb-12 max-w-4xl pt-6 sm:pt-8">
-                  <h1 className="font-display text-[clamp(40px,6vw,72px)]">
-                    Say the trip.
-                    <br />
-                    <span className="text-charcoal">Get the shortlist.</span>
-                  </h1>
-                  <p className="mt-6 max-w-xl text-[18px] leading-relaxed text-body">
-                    Your ChatGPT or Grok account plans several live searches at once (other airports, other days, other cabins), then lays the best options out with the reasons and the catches.
-                  </p>
-                </div>
+                <Hero title="Say the trip." second="Get the shortlist." art={<Bearing fan from="" to="" hints={["", ""]} busy={false} />}>
+                  Your ChatGPT or Grok account plans several live searches at once, then lays out the best options with the reasons and the catches.
+                </Hero>
               }
               defaults={{ homeAirports: prefs.homeAirports, cabin: prefs.cabin, stops: prefs.stops, adults: prefs.adults, bags: prefs.bags }}
               onSaveHome={(codes) => savePreferences({ ...prefs, homeAirports: codes })}
@@ -591,7 +534,7 @@ export function App() {
               onCheck={check}
               trustedOnly={trustedOnly}
               signedIn={Boolean(account)}
-              onSignIn={() => setAccountDialog((d) => ({ open: true, mode: "signin", key: d.key + 1 }))}
+              onSignIn={() => openAccount("signin")}
               onOpenTrips={(id) => {
                 setFocusTrip(id);
                 setMode("trips");
@@ -600,18 +543,25 @@ export function App() {
           </section>
         </div>
         {mode === "trips" && !account && (
-          <section className="pt-16 pb-12 sm:pt-24">
+          <section className="pt-6 sm:pt-12">
             {accountChecked ? (
-              <div className="max-w-xl">
-                <h1 className="font-display text-[clamp(36px,5vw,56px)]">Your trips, day by day.</h1>
-                <p className="mt-4 text-[15px] text-charcoal">Sign in to see your trips, bookings, packing list and fare watches.</p>
-                <div className="mt-6 flex gap-2">
-                  <Button variant="primary" onClick={() => setAccountDialog((d) => ({ open: true, mode: "signin", key: d.key + 1 }))}>Sign in</Button>
-                  <Button onClick={() => setAccountDialog((d) => ({ open: true, mode: "register", key: d.key + 1 }))}>
-                    Create account
-                  </Button>
-                </div>
-              </div>
+              <Hero
+                title="Your trips,"
+                second="day by day."
+                art={<Bearing from="" to="" hints={["", ""]} busy={false} />}
+                actions={
+                  <>
+                    <Button size="lg" variant="primary" onClick={() => openAccount("signin")}>
+                      Sign in
+                    </Button>
+                    <Button size="lg" onClick={() => openAccount("register")}>
+                      Create account
+                    </Button>
+                  </>
+                }
+              >
+                Sign in to see your trips, bookings, packing list and fare watches.
+              </Hero>
             ) : (
               <Spinner />
             )}
@@ -626,19 +576,15 @@ export function App() {
             watching={<Trips embedded focus={focusTrip} onPlan={() => setMode("ai")} checks={checks} onCheck={check} trustedOnly={trustedOnly} />}
           />
         )}
+        </Slide>
       </main>
 
-      <footer className="border-t border-hairline">
-        <div className="mx-auto flex max-w-[1120px] flex-col gap-4 px-4 py-8 text-xs text-ash sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <div className="space-y-1">
-            <p>Live prices from Google Flights and Google Hotels. Lodestar doesn&apos;t sell tickets or rooms: you book with the airline, hotel or agency.</p>
-            <p>Prices in USD, taxes included, per the seller at search time.</p>
-          </div>
-          <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-2 text-charcoal hover:text-ink pointer-coarse:min-h-11">
-            <GitHubMark size={14} /> Open source on GitHub · MIT
-          </a>
-        </div>
-      </footer>
+      {/* A trip fills the window beside its map; the note belongs under the searches. */}
+      {mode !== "trips" && (
+        <footer className="mx-auto w-full max-w-[1160px] px-4 pb-10 text-[13px] leading-relaxed text-mute max-sm:pb-28 sm:px-6">
+          <p className="max-w-2xl">Prices are in US dollars with taxes, as each seller showed them when you searched. Lodestar doesn&apos;t sell tickets or rooms: you book with the airline, hotel or agency.</p>
+        </footer>
+      )}
 
       <AgentAccess open={agentsOpen} onClose={() => setAgentsOpen(false)} />
       <ConfirmHost />
@@ -704,5 +650,17 @@ export function App() {
           }
         }} onConnected={() => refreshAi()} signedIn={Boolean(account)} />
     </>
+  );
+}
+
+function ErrorNote({ text, onClose }: { text: string; onClose: () => void }) {
+  return (
+    <div role="alert" className="rise mb-6 flex items-center gap-3 rounded-xl bg-card py-3 pl-4 pr-2 text-[14px] text-ink">
+      <CircleAlert size={17} className="shrink-0 text-danger" aria-hidden />
+      <p className="min-w-0 flex-1">{text}</p>
+      <IconButton label="Dismiss" onClick={onClose}>
+        <X size={16} />
+      </IconButton>
+    </div>
   );
 }

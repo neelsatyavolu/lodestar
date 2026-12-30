@@ -1,4 +1,4 @@
-import { AlertTriangle, BedDouble, CarFront, Info, MapPinned, Plane, Ticket, TrainFront, UtensilsCrossed } from "lucide-react";
+import { AlertTriangle, BedDouble, CarFront, Info, MapPinned, Plane, Plus, Ticket, TrainFront, UtensilsCrossed } from "lucide-react";
 import { useState } from "react";
 import { budget, issues, nights, toBook } from "@/lib/journeys/plan";
 import type { Item, Kind, Note, TripDetail } from "@/lib/journeys/types";
@@ -52,66 +52,60 @@ export function OverviewTab({ trip, gen, selectedId, onOpenItem, onTab, onAdd, o
   const warnings = found.filter((f) => f.level === "warn").length;
 
   return (
-    <div className="space-y-12">
-      <div className="grid gap-3 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <section aria-labelledby="res-head" className="rounded-xl border border-hairline-strong bg-card p-4">
-          <div className="flex items-baseline justify-between gap-3">
-            <h3 id="res-head" className="text-[15px] font-medium text-ink">
-              Reservations
-            </h3>
-            <button type="button" onClick={() => onTab("bookings")} className="shrink-0 cursor-pointer text-[12px] text-accent hover:underline pointer-coarse:min-h-11">
-              {booked.length} booked{pending ? ` · ${pending} to book` : ""}
-            </button>
-          </div>
-          <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
-            {RESERVE.map((r) => {
-              const n = r.count(booked);
-              return (
-                <li key={r.label}>
-                  <button type="button" onClick={() => onAdd(r.preset)} aria-label={`Add ${r.label.toLowerCase()}${n ? `, ${n} booked` : ""}`} className="flex h-16 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg text-charcoal transition-transform duration-150 hover:bg-hover hover:text-ink active:scale-[0.96]">
-                    <span className="relative">
-                      <r.icon size={18} aria-hidden />
-                      {n > 0 && <span className="tnum absolute -right-3.5 -top-2 min-w-[17px] rounded-full bg-accent px-1 text-center text-[10px] font-semibold leading-[17px] text-accent-on">{n}</span>}
-                    </span>
-                    <span className="text-[12px]">{r.label}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-        <section aria-labelledby="budget-head" className="flex flex-col rounded-xl border border-hairline-strong bg-card p-4">
-          <h3 id="budget-head" className="text-[15px] font-medium text-ink">
-            Budget
-          </h3>
-          <p className="tnum mt-2 text-[28px] font-medium leading-none tracking-[-0.02em] text-ink">{b.total ? amount(b.total, b.currency) : amount(0, b.currency)}</p>
-          <p className="tnum mt-2 text-[12px] text-mute">{b.total ? `${amount(b.paid, b.currency)} paid${b.perPerson ? ` · ${amount(b.perPerson, b.currency)} each` : ""}` : "Nothing priced yet"}</p>
-          <button type="button" onClick={() => onTab("budget")} className="mt-auto cursor-pointer self-start pt-3 text-[13px] text-accent hover:underline pointer-coarse:min-h-11">
-            View details
+    <div className="space-y-10">
+      <section aria-label="Bookings and budget" className="rounded-2xl bg-card p-2">
+        <div className="flex flex-wrap gap-x-8 gap-y-4 px-4 pb-5 pt-4">
+          <button type="button" onClick={() => onTab("bookings")} className="group cursor-pointer text-left">
+            <span className="block text-[14px] text-mute group-hover:text-ink">Booked</span>
+            <span className="block text-[24px] font-semibold leading-8 tracking-[-0.025em] text-ink tnum">{booked.length}</span>
           </button>
-        </section>
-      </div>
+          <button type="button" onClick={() => onTab("book")} className="group cursor-pointer text-left">
+            <span className="block text-[14px] text-mute group-hover:text-ink">To book</span>
+            <span className="block text-[24px] font-semibold leading-8 tracking-[-0.025em] text-ink tnum">{pending}</span>
+          </button>
+          <button type="button" onClick={() => onTab("budget")} className="group cursor-pointer text-left">
+            <span className="block text-[14px] text-mute group-hover:text-ink">Budget{b.total && b.perPerson ? `, ${amount(b.perPerson, b.currency)} each` : ""}</span>
+            <span className="block text-[24px] font-semibold leading-8 tracking-[-0.025em] text-ink tnum">{b.total ? amount(b.total, b.currency) : "Nothing priced yet"}</span>
+          </button>
+        </div>
+        <ul className="grid grid-cols-3 gap-1 sm:grid-cols-6" aria-label="Add a booking">
+          {RESERVE.map((r) => {
+            const n = r.count(booked);
+            return (
+              <li key={r.label}>
+                <button type="button" onClick={() => onAdd(r.preset)} aria-label={`Add ${r.label.toLowerCase()}${n ? `, ${n} booked` : ""}`} className="press group flex h-[72px] w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg text-charcoal hover:bg-elevated hover:text-ink">
+                  <span className="relative size-5">
+                    <r.icon size={20} strokeWidth={1.75} className="absolute inset-0 transition-[opacity,scale] duration-(--spring-ms) ease-spring group-hover:scale-50 group-hover:opacity-0" aria-hidden />
+                    <Plus size={20} className="absolute inset-0 scale-50 opacity-0 transition-[opacity,scale] duration-(--spring-ms) ease-spring group-hover:scale-100 group-hover:opacity-100" aria-hidden />
+                  </span>
+                  <span className="text-[13px]">{r.label}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
 
       {found.length > 0 && (
-        <Collapsible title="To sort out" open={open.sort} onToggle={() => toggle("sort")} aside={warnings > 0 && <span className="tnum rounded-full bg-elevated px-2 text-[12px] leading-5 text-body">{warnings}</span>}>
-          <ul className="divide-y divide-hairline overflow-hidden rounded-xl border border-hairline-strong bg-card">
+        <Collapsible title="To sort out" open={open.sort} onToggle={() => toggle("sort")} aside={warnings > 0 && <span className="tnum text-[14px] text-mute">{warnings}</span>}>
+          <ul className="overflow-hidden rounded-xl bg-card py-1.5">
             {found.map((x, k) => {
               const Icon = x.level === "warn" ? AlertTriangle : Info;
               const row = (
                 <>
-                  <Icon size={15} className={`mt-0.5 shrink-0 ${x.level === "warn" ? "text-warn" : "text-ash"}`} aria-hidden />
-                  <span className={`min-w-0 flex-1 text-[14px] [text-wrap:pretty] ${x.level === "warn" ? "text-body" : "text-mute"}`}>{x.text}</span>
+                  <Icon size={15} className={`mt-0.5 shrink-0 ${x.level === "warn" ? "text-warn" : "text-mute"}`} aria-hidden />
+                  <span className={`min-w-0 flex-1 text-[15px] [text-wrap:pretty] ${x.level === "warn" ? "text-ink" : "text-body"}`}>{x.text}</span>
                 </>
               );
               return (
                 <li key={k}>
                   {x.itemId ? (
-                    <button type="button" onClick={() => onOpenItem(x.itemId!)} className="flex w-full cursor-pointer gap-3 px-4 py-3 text-left hover:bg-hover">
+                    <button type="button" onClick={() => onOpenItem(x.itemId!)} className="flex w-full cursor-pointer gap-3 px-5 py-2.5 text-left hover:bg-hover">
                       {row}
-                      <span className="shrink-0 text-[12px] text-accent">Open</span>
+                      <span className="shrink-0 text-[14px] text-accent">Open</span>
                     </button>
                   ) : (
-                    <div className="flex gap-3 px-4 py-3">{row}</div>
+                    <div className="flex gap-3 px-5 py-2.5">{row}</div>
                   )}
                 </li>
               );
@@ -137,7 +131,7 @@ export function OverviewTab({ trip, gen, selectedId, onOpenItem, onTab, onAdd, o
           title="Hotels and lodging"
           open={open.lodging}
           onToggle={() => toggle("lodging")}
-          aside={<span className="tnum text-[12px] text-ash">{totalNights === 1 ? "1 night" : `${totalNights} nights`}</span>}
+          aside={<span className="tnum text-[14px] text-mute">{totalNights === 1 ? "1 night" : `${totalNights} nights`}</span>}
           menu={[
             { label: "Add a stay", onSelect: () => onAdd({ kind: "stay" }) },
             { label: "See it day by day", onSelect: () => onTab("itinerary") },
@@ -149,18 +143,18 @@ export function OverviewTab({ trip, gen, selectedId, onOpenItem, onTab, onAdd, o
                 <button
                   type="button"
                   onClick={() => (r.stay ? onOpenItem(r.stay.id) : onAdd({ kind: "stay" }))}
-                  className={`flex w-full cursor-pointer items-center gap-4 rounded-xl border px-4 py-3 text-left ${r.stay ? "border-hairline-strong bg-card hover:border-hairline-hover" : "border-dashed border-hairline-strong hover:border-hairline-hover"}`}
+                  className={`flex w-full cursor-pointer items-center gap-4 rounded-xl px-5 py-3.5 text-left hover:bg-hover ${r.stay ? "bg-card" : "border border-dashed border-hairline-hover"}`}
                 >
-                  <span className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${r.stay ? "bg-elevated text-charcoal" : "border border-dashed border-hairline-strong text-ash"}`}>
-                    <BedDouble size={16} aria-hidden />
+                  <span className={`shrink-0 ${r.stay ? "text-charcoal" : "text-stone"}`}>
+                    <BedDouble size={20} strokeWidth={1.75} aria-hidden />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className={`block truncate text-[14px] ${r.stay ? "text-ink" : "text-body"}`}>{r.stay?.title ?? "No stay yet"}</span>
-                    <span className={`block truncate text-[12px] ${r.stay ? "text-mute" : "text-accent"}`}>{r.stay ? [r.stay.place, r.stay.status === "booked" ? "Booked" : "Planned, not booked"].filter(Boolean).join(" · ") : "Add a place to stay"}</span>
+                    <span className={`block truncate text-[15px] font-medium ${r.stay ? "text-ink" : "text-body"}`}>{r.stay?.title ?? "No stay yet"}</span>
+                    <span className={`block truncate text-[14px] ${r.stay ? "text-mute" : "text-accent"}`}>{r.stay ? [r.stay.place, r.stay.status === "booked" ? "Booked" : "Planned, not booked"].filter(Boolean).join(" · ") : "Add a place to stay"}</span>
                   </span>
-                  <span className="tnum shrink-0 text-right text-[12px] text-mute">
+                  <span className="tnum shrink-0 text-right text-[14px] text-ink">
                     {shortDate(r.from)} – {shortDate(r.to)}
-                    <span className="block text-ash">{r.nights === 1 ? "1 night" : `${r.nights} nights`}</span>
+                    <span className="block text-mute">{r.nights === 1 ? "1 night" : `${r.nights} nights`}</span>
                   </span>
                 </button>
               </li>
@@ -173,22 +167,22 @@ export function OverviewTab({ trip, gen, selectedId, onOpenItem, onTab, onAdd, o
         title="Places to visit"
         open={open.places}
         onToggle={() => toggle("places")}
-        aside={places.length > 0 && <span className="tnum text-[12px] text-ash">{places.length}</span>}
+        aside={places.length > 0 && <span className="tnum text-[14px] text-mute">{places.length}</span>}
         menu={[
           { label: "Suggest places with AI", onSelect: () => gen.run("itinerary") },
           { label: "Add an activity", onSelect: () => onAdd({ kind: "activity" }) },
         ]}
       >
         {places.length ? (
-          <ul className="space-y-1">
+          <ul className="space-y-2">
             {places.map((i) => (
               <ItemRow key={i.id} item={i} selected={i.id === selectedId} onOpen={() => onOpenItem(i.id)} onChanged={onReplace} onRemoved={() => onDrop(i.id)} />
             ))}
           </ul>
         ) : (
-          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-hairline-strong px-4 py-4">
-            <MapPinned size={16} className="shrink-0 text-ash" aria-hidden />
-            <p className="min-w-0 flex-1 text-[13px] text-mute">Ideas without a time land here: places to eat and things to do you might fit in.</p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-card px-5 py-4">
+            <MapPinned size={20} strokeWidth={1.75} className="shrink-0 text-mute" aria-hidden />
+            <p className="min-w-52 flex-1 text-[14px] leading-relaxed text-body">Ideas without a time land here: places to eat and things to do you might fit in.</p>
             <AiButton gen={gen} part="itinerary" label="Suggest places" />
           </div>
         )}

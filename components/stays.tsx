@@ -1,12 +1,17 @@
-import { Search } from "lucide-react";
+import { CircleAlert, Search } from "lucide-react";
 import { useRef, useState } from "react";
 import { ApiError, post } from "@/lib/client";
 import { addDays, day, plural } from "@/lib/format";
 import type { FlexSaving } from "@/lib/stays/flex";
 import type { VerifiedOffer } from "@/lib/stays/offers";
 import { MAX_ADULTS, MAX_NIGHTS, nights, type Hotel, type StaysSearch } from "@/lib/stays/types";
+import { shortLabel } from "@/lib/calendar";
+import { Bearing, BearingProgress } from "./bearing";
+import { Hero } from "./hero";
+import { DateRangeField } from "./journeys/date-field";
+import { useCascade } from "./motion";
 import { StayCard, type OfferCheck } from "./stay-card";
-import { Button } from "./ui";
+import { Button, Select } from "./ui";
 
 // Stays: hotel search over Google Hotels, with every seller's price checked
 // and the same trust tiers as flights. Each search also tries arriving a
@@ -16,7 +21,6 @@ import { Button } from "./ui";
 type Result = { id: number; query: StaysSearch; hotels: Hotel[]; url: string };
 type Flex = { state: "loading" } | { state: "done"; savings: Record<string, FlexSaving> } | { state: "error" };
 
-const inputClass = "h-11 w-full rounded-md border border-hairline-hover bg-card px-3 text-[15px] text-ink outline-none focus:border-accent";
 const errorText = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback);
 const isAbort = (err: unknown) => err instanceof DOMException && err.name === "AbortError";
 
@@ -85,21 +89,19 @@ export function Stays({ trustedOnly }: { trustedOnly: boolean }) {
   };
 
   const savings = flex?.state === "done" ? flex.savings : {};
+  const list = useCascade<HTMLDivElement>(result?.id);
   const found = result ? Object.keys(savings).length : 0;
 
   return (
-    <section className={result ? "pt-8 pb-6" : "pt-16 pb-12 sm:pt-24"}>
+    <section className={result ? "pb-6 pt-4" : "pb-10 pt-6 sm:pt-12"}>
       {!result && (
-        <div className="mb-12 max-w-4xl">
-          <h1 className="font-display text-[clamp(44px,6.5vw,72px)]">
-            Hotels too.
-            <br />
-            <span className="text-charcoal">Same sellers you can trust.</span>
-          </h1>
-          <p className="mt-6 max-w-xl text-[18px] leading-relaxed text-body">
-            Live prices from Google Hotels, checked seller by seller with taxes included. Every search also tries arriving a night earlier or later, and shows what a refundable rate costs.
-          </p>
-        </div>
+        <Hero
+          title="Hotels too."
+          second="Same trusted sellers."
+          art={<Bearing from={form.checkin ? shortLabel(form.checkin) : ""} to={form.checkout ? shortLabel(form.checkout) : ""} hints={["Check in", "Check out"]} marks={Math.min(Math.max(stayNights - 1, 0), 8)} busy={busy} />}
+        >
+          Live prices from Google Hotels, checked seller by seller with taxes included. Every search also tries arriving a night earlier or later, and shows what a refundable rate costs.
+        </Hero>
       )}
 
       <form
@@ -107,70 +109,68 @@ export function Stays({ trustedOnly }: { trustedOnly: boolean }) {
           e.preventDefault();
           if (ready && !busy) search({ ...form, city: form.city.trim() });
         }}
-        className="grid grid-cols-2 items-end gap-3 rounded-xl border border-hairline-strong bg-card p-3 sm:grid-cols-[minmax(0,1.6fr)_1fr_1fr_auto_auto]"
+        className="grid gap-2 rounded-2xl bg-card p-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,0.7fr)_auto]"
       >
-        <label className="col-span-2 space-y-1 sm:col-span-1">
-          <span className="text-xs text-ash">Where</span>
-          <input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder="City or neighborhood" maxLength={80} className={inputClass} autoComplete="off" />
-        </label>
-        <label className="space-y-1">
-          <span className="text-xs text-ash">Check in</span>
+        <label className="block cursor-text rounded-lg bg-deep px-4 py-3 hover:bg-elevated has-[input:focus]:bg-elevated">
+          <span className="block text-[13px] text-mute">Where</span>
           <input
-            type="date"
-            value={form.checkin}
-            min={today}
-            onChange={(e) => {
-              const checkin = e.target.value;
-              // Keep the same length of stay when the check-in moves.
-              setForm({ ...form, checkin, checkout: checkin && stayNights >= 1 ? addDays(checkin, stayNights) : form.checkout });
-            }}
-            className={inputClass}
+            value={form.city}
+            onChange={(e) => setForm({ ...form, city: e.target.value })}
+            placeholder="City or neighborhood"
+            maxLength={80}
+            className="mt-1 h-7 w-full bg-transparent text-[16px] text-ink outline-none placeholder:text-mute focus-visible:outline-none!"
+            autoComplete="off"
           />
         </label>
-        <label className="space-y-1">
-          <span className="text-xs text-ash">Check out</span>
-          <input type="date" value={form.checkout} min={form.checkin ? addDays(form.checkin, 1) : today} onChange={(e) => setForm({ ...form, checkout: e.target.value })} className={inputClass} />
-        </label>
-        <label className="space-y-1">
-          <span className="text-xs text-ash">Guests</span>
-          <select value={form.adults} onChange={(e) => setForm({ ...form, adults: Number(e.target.value) })} className={`${inputClass} cursor-pointer pr-8`}>
-            {Array.from({ length: MAX_ADULTS }, (_, i) => i + 1).map((n) => (
-              <option key={n} value={n}>
-                {plural(n, "adult")}
-              </option>
-            ))}
-          </select>
-        </label>
-        <Button type="submit" variant="primary" disabled={!ready || busy} className="!h-11">
-          <Search size={15} /> {busy ? "Searching…" : "Search"}
+        <DateRangeField
+          look="cell"
+          label="Check in – check out"
+          min={today}
+          start={form.checkin || null}
+          end={form.checkout || null}
+          // Check-in and check-out on the same day means one night.
+          onChange={(a, b) => setForm({ ...form, checkin: a ?? "", checkout: a && b === a ? addDays(a, 1) : (b ?? "") })}
+        />
+        <Select look="cell" label="Guests" value={form.adults} onChange={(adults) => setForm({ ...form, adults })} options={Array.from({ length: MAX_ADULTS }, (_, i) => [i + 1, plural(i + 1, "adult")])} />
+        <Button type="submit" size="lg" variant="primary" disabled={!ready || busy} className="sm:!h-full sm:!rounded-lg lg:px-7">
+          <Search size={17} /> {busy ? "Searching…" : "Search"}
         </Button>
-        {stayNights > MAX_NIGHTS && <p className="col-span-2 text-[13px] text-danger sm:col-span-5">Stays are up to {MAX_NIGHTS} nights.</p>}
+        {stayNights > MAX_NIGHTS && <p className="px-2 pb-1 text-[13px] text-danger sm:col-span-full">Stays are up to {MAX_NIGHTS} nights.</p>}
       </form>
 
-      {error && <p className="mt-4 rounded-lg border border-danger/40 bg-card p-4 text-[13px] text-danger">{error}</p>}
+      {error && (
+        <p role="alert" className="rise mt-4 flex items-center gap-3 rounded-xl bg-card p-4 text-[14px] text-ink">
+          <CircleAlert size={17} className="shrink-0 text-danger" aria-hidden /> {error}
+        </p>
+      )}
+      {busy && (
+        <div className="mt-8 space-y-3">
+          <BearingProgress label="Reading live hotel prices" />
+          {!result && [0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-[128px] rounded-xl" />)}
+        </div>
+      )}
 
       {result && (
         <div className="mt-8 space-y-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-[18px] text-ink">
+          <div>
+            <h2 className="text-[24px] font-semibold tracking-[-0.02em] text-ink">
               {plural(result.hotels.length, "stay")} in {result.query.city}
-              <span className="ml-2 text-[14px] text-mute">
-                {day(result.query.checkin)} – {day(result.query.checkout)} · {plural(nights(result.query), "night")} · one room for {plural(result.query.adults, "adult")}
-              </span>
             </h2>
-            <p className="text-xs text-ash">
+            <p className="mt-1 text-[14px] text-mute">
+              {day(result.query.checkin)} – {day(result.query.checkout)}, {plural(nights(result.query), "night")}, one room for {plural(result.query.adults, "adult")}. Google&apos;s lowest price a night before taxes; open a stay for every seller&apos;s price with taxes and fees.
+            </p>
+            <p className="mt-1 min-h-5 text-[14px] text-mute">
               {flex?.state === "loading" && "Checking a night earlier and later…"}
               {flex?.state === "done" && (found ? `${plural(found, "stay")} cost less a night earlier or later.` : "Moving a night doesn't save much here.")}
               {flex?.state === "error" && "Couldn't check nearby dates."}
             </p>
           </div>
-          <p className="text-xs text-ash">Prices are Google&apos;s lowest per night before taxes. Open a stay for every seller&apos;s price with taxes and fees.</p>
-          <div className="space-y-3">
+          <div ref={list} className="space-y-3">
             {result.hotels.map((h) => (
               <StayCard key={`${result.id}:${h.key}`} hotel={h} nights={nights(result.query)} check={checks[h.key]} onCheck={() => check(result.id, result.query, h.key)} saving={savings[h.key]} onShift={shift} trustedOnly={trustedOnly} />
             ))}
           </div>
-          <a href={result.url} target="_blank" rel="noopener noreferrer" className="inline-block text-[13px] text-mute hover:text-ink">
+          <a href={result.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1 text-[14px] text-accent hover:underline">
             See more on Google Hotels
           </a>
         </div>

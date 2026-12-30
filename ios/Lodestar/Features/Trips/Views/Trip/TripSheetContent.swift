@@ -46,26 +46,24 @@ struct TripsShareSheet: View {
     @State private var web: WebPage?
 
     var body: some View {
-        TripsSheetFrame(title: "Share the plan") {
+        SheetScaffold(title: "Share the plan") {
             Text("Anyone with the link can see the plan: the days, what's booked and what still needs booking, the checklist and notes. Confirmation numbers, prices and the budget stay private.")
-                .textStyle(.bodySM).foregroundStyle(Color.bodyText)
-            Toggle(isOn: Binding(get: { model.journey.shareToken != nil }, set: { on in Task { await model.setSharing(on) } })) {
-                Text(model.journey.shareToken != nil ? "Link is on" : "Link is off").textStyle(.bodySM)
-            }
-            .tint(Color.accent)
+                .textStyle(.body).foregroundStyle(Color.bodyText)
+            TripsToggleRow(title: model.journey.shareToken != nil ? "Link is on" : "Link is off",
+                           isOn: Binding(get: { model.journey.shareToken != nil }, set: { on in Task { await model.setSharing(on) } }))
             .disabled(model.isSharing)
             if let url = model.shareURL {
                 TripsCodeBox(text: url.absoluteString)
                 HStack(spacing: Spacing.sm) {
                     ShareLink(item: url, subject: Text(model.journey.title)) { Label("Share", systemImage: "square.and.arrow.up") }
-                        .buttonStyle(.lodestar(.primary, small: true))
+                        .buttonStyle(.lodestar(.ghost, small: true))
                     Button("Open") { web = WebPage(url: url) }.buttonStyle(.lodestar(.ghost, small: true))
                 }
                 Text("Turn the link off to stop it working. A new link is made if you turn it on again.")
                     .textStyle(.caption).foregroundStyle(Color.mute)
             }
             if let error = model.error { InlineError(message: error) }
-            Divider()
+            Hairline()
             TripsSharePeople(app: model.app, journeyId: model.id)
         }
         .sheet(item: $web) { SafariView(url: $0.url).ignoresSafeArea() }
@@ -83,33 +81,18 @@ struct TripsNoteSheet: View {
     @State private var error: String?
 
     var body: some View {
-        NavigationStack {
-            VStack(alignment: .leading, spacing: Spacing.lg) {
-                LodestarField(label: "Title", text: $title, placeholder: "Getting around")
-                TextEditor(text: $text)
-                    .font(TextStyle.bodySM.font)
-                    .scrollContentBackground(.hidden)
-                    .padding(Spacing.sm)
-                    .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md))
-                    .overlay(RoundedRectangle(cornerRadius: Radius.md).strokeBorder(Color.hairlineHover, lineWidth: Sizes.hairline))
-                    .frame(minHeight: 200)
-                    .accessibilityLabel("Note")
-                if let error { InlineError(message: error) }
-                if let note {
-                    Button("Delete note", role: .destructive) {
-                        Task { await model.deleteNote(note.id); dismiss() }
-                    }
-                    .buttonStyle(.lodestar(.destructive, small: true))
+        SheetScaffold(title: note == nil ? "Add a note" : "Edit note") {
+            LodestarField(label: "Title", text: $title, placeholder: "Getting around")
+            NoteField(label: "Note", text: $text, placeholder: "Passes, taxis, what to know before you go", minHeight: 200)
+            if let note {
+                Button("Delete note", role: .destructive) {
+                    Task { await model.deleteNote(note.id); dismiss() }
                 }
+                .buttonStyle(.lodestar(.destructive, small: true))
             }
-            .padding(Sizes.sheetPadding)
-            .canvasBackground()
-            .navigationTitle(note == nil ? "Add a note" : "Edit note")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).disabled(busy) }
-            }
+        } footer: {
+            if let error { InlineError(message: error) }
+            Button("Save", action: save).buttonStyle(.lodestar(.primary, fullWidth: true, isLoading: busy)).disabled(busy)
         }
         .onAppear {
             title = note?.title ?? ""
@@ -138,21 +121,16 @@ struct TripsMarkItemBookedSheet: View {
     @State private var error: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.lg) {
-            Text("Mark booked").textStyle(.headingMD).foregroundStyle(Color.ink)
+        SheetScaffold(title: "Mark booked") {
             if let item = model.item(itemId) {
-                Text(item.title).textStyle(.bodySM).foregroundStyle(Color.bodyText)
+                Text(item.title).textStyle(.body).foregroundStyle(Color.bodyText)
             }
             LodestarField(label: "Confirmation number (optional)", text: $code, mono: true, autocapitalization: .characters)
             LodestarField(label: "What you paid (optional)", text: $paid, hint: "Goes into the budget as paid.", keyboard: .decimalPad)
+        } footer: {
             if let error { InlineError(message: error) }
-            HStack {
-                Button("Cancel") { dismiss() }.buttonStyle(.lodestar(.quiet))
-                Spacer()
-                Button("Mark booked", action: save).buttonStyle(.lodestar(.primary, isLoading: busy)).disabled(busy)
-            }
+            Button("Mark booked", action: save).buttonStyle(.lodestar(.primary, fullWidth: true, isLoading: busy)).disabled(busy)
         }
-        .padding(Sizes.sheetPadding)
     }
 
     private func save() {

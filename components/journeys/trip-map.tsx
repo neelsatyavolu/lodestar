@@ -1,5 +1,5 @@
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { GeoJSONSource, Map as MlMap, Marker } from "maplibre-gl";
+import type { GeoJSONSource, Map as MlMap, MapOptions, Marker } from "maplibre-gl";
 import { distanceKm } from "@/lib/airports";
 import { useEffect, useRef, useState } from "react";
 import type { Item } from "@/lib/journeys/types";
@@ -43,8 +43,8 @@ function pinElement(pin: Pin, state: { selected: boolean; onDay: boolean }, onCl
     "display:flex;align-items:center;justify-content:center;border-radius:9999px;cursor:pointer;padding:0;",
     `font:700 ${state.onDay || state.selected ? 13 : 11}px/1 var(--font-sans),system-ui;`,
     `width:${size}px;height:${size}px;background:${idea ? "#ffffff" : color.fill};color:${idea ? color.fill : color.ink};`,
-    idea ? `border:2px dashed ${color.fill};` : `border:2px solid ${state.selected ? "#111111" : "#ffffff"};`,
-    "box-shadow:0 1px 4px rgba(0,0,0,0.45);transition:width 120ms,height 120ms;",
+    idea ? `border:2px dashed ${color.fill};` : `border:2px solid ${state.selected ? "#14181d" : "#ffffff"};`,
+    "box-shadow:0 1px 4px rgba(0,0,0,0.45);transition:scale 150ms;",
     state.selected ? "z-index:3;" : state.onDay ? "z-index:2;" : "opacity:0.8;z-index:1;",
   ].join("");
   if (state.selected) {
@@ -52,7 +52,7 @@ function pinElement(pin: Pin, state: { selected: boolean; onDay: boolean }, onCl
     const label = document.createElement("span");
     label.textContent = item.title;
     label.style.cssText =
-      "position:absolute;left:calc(100% + 6px);top:50%;transform:translateY(-50%);white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis;padding:3px 8px;border-radius:6px;background:#111111;color:#ffffff;font:600 12px/1.3 var(--font-sans),system-ui;box-shadow:0 1px 4px rgba(0,0,0,0.4);pointer-events:none;";
+      "position:absolute;left:calc(100% + 6px);top:50%;transform:translateY(-50%);white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis;padding:3px 8px;border-radius:6px;background:#14181d;color:#ffffff;font:600 13px/1.3 var(--font-sans),system-ui;box-shadow:0 1px 4px rgba(0,0,0,0.4);pointer-events:none;";
     el.style.position = "relative";
     el.appendChild(label);
   }
@@ -71,7 +71,7 @@ function clusterElement(count: number, onClick: () => void): HTMLElement {
   el.setAttribute("aria-label", `${count} stops close together. Zoom in`);
   el.style.cssText = [
     "display:flex;align-items:center;justify-content:center;border-radius:9999px;cursor:pointer;padding:0;",
-    "font:700 13px/1 var(--font-sans),system-ui;width:34px;height:34px;background:#111111;color:#ffffff;",
+    "font:700 13px/1 var(--font-sans),system-ui;width:34px;height:34px;background:#14181d;color:#ffffff;",
     "border:2px solid #ffffff;box-shadow:0 1px 4px rgba(0,0,0,0.45);z-index:2;",
   ].join("");
   el.addEventListener("click", (e) => {
@@ -131,6 +131,17 @@ function spread(m: MlMap, placed: Placed[], MarkerClass: MarkerCtor, bubbles: Ma
   return next;
 }
 
+/** Where the map opens: already over the trip, so it doesn't fly in from another continent. */
+function opening(items: Item[]): Pick<MapOptions, "bounds" | "fitBoundsOptions" | "center" | "zoom"> {
+  const all = pinsOf(items);
+  const places = all.filter((p) => p.item.kind !== "flight");
+  const at = (places.length ? places : all.slice(0, 1)).map((p) => p.item.details);
+  if (!at.length) return { center: [-98, 39], zoom: 2.5 };
+  const lngs = at.map((d) => d.lng!);
+  const lats = at.map((d) => d.lat!);
+  return { bounds: [Math.min(...lngs), Math.min(...lats), Math.max(...lngs), Math.max(...lats)], fitBoundsOptions: { padding: 70, maxZoom: 13 } };
+}
+
 /** `panelOpen`: the details panel covers the lower part of the map, so selected pins are framed above it. */
 export function TripMap({ items, selectedId, day, onSelect, panelOpen = false }: { items: Item[]; selectedId: string | null; day: string | null; onSelect: (id: string) => void; panelOpen?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
@@ -154,15 +165,14 @@ export function TripMap({ items, selectedId, day, onSelect, panelOpen = false }:
       if (cancelled || !box.current) return;
       // Served from public/ (scripts/copy-maplibre-worker.mjs); the bundled path doesn't resolve.
       setWorkerUrl("/maplibre-gl-worker.mjs");
-      setDark(darkMode());
-      instance = new MapClass({ container: box.current, style: STYLE, center: [-98, 39], zoom: 2.5, attributionControl: { compact: true } });
+      instance = new MapClass({ container: box.current, style: STYLE, ...opening(items), attributionControl: { compact: true } });
       instance.addControl(new NavigationControl({ showCompass: false }), "top-right");
       // An icon the style names but its sprite lacks: draw nothing rather than warn.
       instance.on("styleimagemissing", (e) => instance!.hasImage(e.id) || instance!.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) }));
       instance.on("load", () => {
         instance!.addSource(ROUTE, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
         instance!.addLayer({ id: `${ROUTE}-casing`, type: "line", source: ROUTE, paint: { "line-color": "#ffffff", "line-width": 7, "line-opacity": 0.9 }, layout: { "line-cap": "round", "line-join": "round" } });
-        instance!.addLayer({ id: ROUTE, type: "line", source: ROUTE, paint: { "line-color": "#4c8dff", "line-width": 3.5 }, layout: { "line-cap": "round", "line-join": "round" } });
+        instance!.addLayer({ id: ROUTE, type: "line", source: ROUTE, paint: { "line-color": "#3565e0", "line-width": 3.5 }, layout: { "line-cap": "round", "line-join": "round" } });
         // Credits start folded behind their "i" button so they don't cover a small map.
         box.current?.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
         map.current = instance;
@@ -175,6 +185,23 @@ export function TripMap({ items, selectedId, day, onSelect, panelOpen = false }:
       resized.disconnect();
       instance?.remove();
       map.current = null;
+    };
+    // The map is made once; `items` only says where it opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Follows the theme, whether it's switched here or by the system.
+  useEffect(() => {
+    const sync = () => setDark(darkMode());
+    const first = setTimeout(sync, 0);
+    const watch = new MutationObserver(sync);
+    watch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    const mq = window.matchMedia("(prefers-color-scheme: light)");
+    mq.addEventListener("change", sync);
+    return () => {
+      clearTimeout(first);
+      watch.disconnect();
+      mq.removeEventListener("change", sync);
     };
   }, []);
 
@@ -225,5 +252,5 @@ export function TripMap({ items, selectedId, day, onSelect, panelOpen = false }:
 
   // Dark mode inverts the map's canvas only; pins and controls keep their colours. `contain: paint`
   // clips pins and bubbles off the map's edge in every browser; overflow alone let them draw over the page.
-  return <div ref={box} className={`h-full w-full overflow-hidden [contain:paint] ${dark ? "[&_canvas]:[filter:invert(0.92)_hue-rotate(180deg)_saturate(0.7)_brightness(0.95)]" : ""}`} aria-label="Trip map" role="region" />;
+  return <div ref={box} className={`h-full w-full overflow-hidden [contain:paint] ${dark ? "[&_canvas]:[filter:invert(0.92)_hue-rotate(180deg)_saturate(0.3)_brightness(0.95)]" : ""}`} aria-label="Trip map" role="region" />;
 }

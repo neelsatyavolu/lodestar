@@ -12,10 +12,11 @@ struct PlanComposerView: View {
         let provider = PlanLogic.provider(picked: model.pickedProvider, status: inputs.status)
         VStack(alignment: .leading, spacing: Spacing.md) {
             TextField(model.hasStarted ? "Reply" : "Describe your trip", text: $model.prompt,
-                      prompt: Text(placeholder).foregroundStyle(Color.stone), axis: .vertical)
+                      prompt: Text(placeholder).foregroundStyle(Color.mute), axis: .vertical)
                 .lineLimit(model.hasStarted ? 2...6 : 3...8)
                 .textStyle(.bodyLG)
                 .foregroundStyle(Color.ink)
+                .tint(Color.accent)
                 .focused($focused)
                 .submitLabel(.send)
                 .onChange(of: model.prompt) { _, text in
@@ -28,9 +29,13 @@ struct PlanComposerView: View {
                 .padding(.horizontal, Spacing.md)
                 .padding(.bottom, Spacing.md)
         }
-        .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.lg))
-        .overlay(RoundedRectangle(cornerRadius: Radius.lg)
-            .strokeBorder(focused ? Color.accent : Color.hairlineStrong, lineWidth: Sizes.hairline))
+        .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.card))
+        .overlay {
+            RoundedRectangle(cornerRadius: Radius.card).strokeBorder(Color.accent, lineWidth: 1.5).opacity(focused ? 1 : 0)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { focused = true }
+        .motion(Motion.fast, value: focused)
     }
 
     private var placeholder: String {
@@ -45,10 +50,10 @@ struct PlanComposerView: View {
                 VStack(alignment: .leading, spacing: Spacing.sm) { pickers(provider: provider) }
             }
             if PlanLogic.context(inputs.flightForm) != nil, !model.hasStarted {
-                Text("Uses your search form as a starting point").textStyle(.caption).foregroundStyle(Color.ash)
+                Text("Uses your search form as a starting point").textStyle(.caption).foregroundStyle(Color.mute)
             }
             HStack(spacing: Spacing.sm) {
-                Spacer()
+                if provider != nil || model.hasStarted { Spacer() }
                 if model.hasStarted {
                     Button("New trip") { model.newTrip() }.buttonStyle(.lodestar(.ghost))
                 }
@@ -63,7 +68,7 @@ struct PlanComposerView: View {
                     .buttonStyle(.lodestar(.primary, isLoading: model.isRunning))
                     .disabled(!model.canSend(inputs))
                 } else {
-                    Button("Connect ChatGPT or Grok", action: onConnect).buttonStyle(.lodestar(.primary))
+                    Button("Connect ChatGPT or Grok", action: onConnect).buttonStyle(.lodestar(.primary, fullWidth: !model.hasStarted))
                 }
             }
         }
@@ -71,11 +76,11 @@ struct PlanComposerView: View {
 
     @ViewBuilder private func pickers(provider: AIProvider?) -> some View {
         if inputs.status.connected.codex && inputs.status.connected.grok, let provider {
-            SearchSegmented(options: [(AIProvider.codex, "ChatGPT"), (.grok, "Grok")], selection: Binding(
+            Segmented(options: [(AIProvider.codex, "ChatGPT"), (.grok, "Grok")], selection: Binding(
                 get: { provider }, set: { model.pickedProvider = $0; model.modelID = nil }))
         }
         if let provider, !inputs.status.models(for: provider).isEmpty {
-            SearchMenuPicker(
+            MenuPill(
                 title: "Model",
                 options: [(String?.none, "Default model")] + inputs.status.models(for: provider).map { (Optional($0.id), $0.label) },
                 selection: $model.modelID

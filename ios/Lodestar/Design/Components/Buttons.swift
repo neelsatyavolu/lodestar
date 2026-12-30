@@ -1,22 +1,18 @@
 import SwiftUI
 
-/// Ink & Instrument buttons (4 pt radius, flat disabled states). One `.primary` (or `.accent`) per screen; `.ghost` next to it;
-/// `.quiet` for text links. Usage: `Button("Search") { … }.buttonStyle(.lodestar(.primary))`.
+/// Buttons (DESIGN.md). One `.primary` per screen; `.ghost` next to it; `.quiet` and `.link` are text.
+/// Usage: `Button("Search") { … }.buttonStyle(.lodestar(.primary))`.
 struct LodestarButtonStyle: ButtonStyle {
     enum Kind: Sendable {
-        /// Ink fill, canvas text: the brightest thing on screen.
+        /// Ink fill: the one thing to do here.
         case primary
-        /// Blue fill, for the single most important action (sign up, connect).
-        case accent
-        /// No fill, strong hairline; pressed fill on touch.
+        /// A soft fill, for everything else.
         case ghost
-        /// Canvas fill, strong hairline.
-        case outline
         /// No fill, charcoal text.
         case quiet
-        /// No fill, accent text (inline links).
+        /// No fill, accent text.
         case link
-        /// Ghost shape with danger text, for destructive confirmations.
+        /// The soft fill with danger text.
         case destructive
     }
 
@@ -41,40 +37,33 @@ private struct StyledButton: View {
     var body: some View {
         let pressed = configuration.isPressed
         HStack(spacing: Spacing.sm) {
-            if isLoading { Spinner(color: foreground(pressed: pressed)) }
-            configuration.label
+            if isLoading { Spinner(color: foreground(pressed: pressed)).transition(.scale.combined(with: .opacity)) }
+            configuration.label.labelStyle(ButtonLabelStyle())
         }
         .textStyle(small ? .buttonSmall : .button)
+        .multilineTextAlignment(.center)
         .foregroundStyle(foreground(pressed: pressed))
-        .padding(.horizontal, hasChrome ? Spacing.lg : 0)
-        .frame(minHeight: hasChrome ? (small ? Sizes.buttonSmall : Sizes.button) : nil)
+        .padding(.horizontal, hasChrome ? (small ? 14 : 18) : 0)
+        .padding(.vertical, hasChrome ? Spacing.xs : 0)
+        .frame(minHeight: hasChrome ? height : nil)
         .frame(maxWidth: fullWidth ? .infinity : nil)
-        .background(background(pressed: pressed), in: RoundedRectangle(cornerRadius: Radius.md))
-        .overlay {
-            if let border = border(pressed: pressed) {
-                RoundedRectangle(cornerRadius: Radius.md).strokeBorder(border, lineWidth: Sizes.hairline)
-            }
-        }
-        .contentShape(RoundedRectangle(cornerRadius: Radius.md))
+        .background(background(pressed: pressed), in: RoundedRectangle(cornerRadius: small ? Radius.control : Radius.well))
         // Small and text buttons draw shorter than 44 pt; their tap area doesn't.
-        .padding(.vertical, tapInset)
+        .frame(minHeight: Sizes.minTap)
         .contentShape(Rectangle())
-        .animation(Motion.fast, value: pressed)
+        .scaleEffect(pressed && hasChrome ? 0.97 : 1)
+        .motion(.spring(duration: 0.25, bounce: 0.2), value: pressed)
+        .motion(value: isLoading)
     }
 
+    private var height: CGFloat { small ? Sizes.buttonSmall : Sizes.button }
     private var hasChrome: Bool { kind != .quiet && kind != .link }
 
-    private var tapInset: CGFloat {
-        guard hasChrome else { return 0 }
-        return max(0, (Sizes.minTap - (small ? Sizes.buttonSmall : Sizes.button)) / 2)
-    }
-
     private func foreground(pressed: Bool) -> Color {
-        if !isEnabled { return .stone }
+        if !isEnabled { return isLoading ? .mute : .stone }
         return switch kind {
         case .primary: .primaryOn
-        case .accent: .accentOn
-        case .ghost, .outline: .ink
+        case .ghost: .ink
         case .quiet: pressed ? .ink : .charcoal
         case .link: pressed ? .accentPressed : .accent
         case .destructive: .danger
@@ -83,18 +72,19 @@ private struct StyledButton: View {
 
     private func background(pressed: Bool) -> Color {
         switch kind {
-        case .primary: isEnabled ? (pressed ? .primaryPressed : .primaryFill) : .pressedFill
-        case .accent: isEnabled ? (pressed ? .accentPressed : .accent) : .pressedFill
-        case .ghost, .destructive: pressed ? .pressedFill : .clear
-        case .outline: pressed ? .pressedFill : .canvas
+        case .primary: isEnabled ? (pressed ? .primaryPressed : .primaryFill) : .elevated
+        case .ghost, .destructive: .elevated
         case .quiet, .link: .clear
         }
     }
+}
 
-    private func border(pressed: Bool) -> Color? {
-        switch kind {
-        case .ghost, .outline, .destructive: pressed ? .hairlineHover : .hairlineStrong
-        case .primary, .accent, .quiet, .link: nil
+/// Icon and title close together, the icon a size below the text.
+private struct ButtonLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 7) {
+            configuration.icon.font(.system(size: 14, weight: .medium))
+            configuration.title
         }
     }
 }
@@ -106,29 +96,37 @@ extension ButtonStyle where Self == LodestarButtonStyle {
     }
 }
 
-/// A square icon button with the ghost look (close, menu, share).
+/// A square button holding one icon (close, back, menu).
 struct IconButton: View {
     let systemName: String
     let accessibilityLabel: String
     var action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            Image(systemName: systemName)
-                .font(.system(size: 14, weight: .medium))
-                .frame(width: Sizes.button, height: Sizes.button)
-        }
-        .buttonStyle(IconButtonStyle())
-        .accessibilityLabel(accessibilityLabel)
+        Button(action: action) { IconGlyph(systemName: systemName) }
+            .buttonStyle(IconButtonStyle())
+            .accessibilityLabel(accessibilityLabel)
+    }
+}
+
+/// The glyph of an icon button in its 44 pt square, also used as a menu's label.
+struct IconGlyph: View {
+    let systemName: String
+
+    var body: some View {
+        Image(systemName: systemName)
+            .font(.system(size: 16, weight: .medium))
+            .foregroundStyle(Color.charcoal)
+            .frame(width: Sizes.minTap, height: Sizes.minTap)
+            .contentShape(Rectangle())
     }
 }
 
 private struct IconButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .foregroundStyle(configuration.isPressed ? Color.ink : Color.charcoal)
-            .background(configuration.isPressed ? Color.pressedFill : Color.clear,
-                        in: RoundedRectangle(cornerRadius: Radius.md))
-            .contentShape(Rectangle())
+            .background(configuration.isPressed ? Color.pressedFill : .clear, in: RoundedRectangle(cornerRadius: Radius.control))
+            .scaleEffect(configuration.isPressed ? 0.94 : 1)
+            .motion(.spring(duration: 0.25, bounce: 0.2), value: configuration.isPressed)
     }
 }

@@ -8,18 +8,3 @@ export function GitHubMark({ size = 16 }: { size?: number }) {
     </svg>
   );
 }
-
-export function GitHubLink() {
-  return (
-    <a
-      href={REPO_URL}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label="Lodestar source code on GitHub"
-      title="Open source on GitHub (MIT)"
-      className="inline-flex size-8 items-center justify-center rounded-md text-charcoal hover:text-ink pointer-coarse:size-11"
-    >
-      <GitHubMark />
-    </a>
-  );
-}

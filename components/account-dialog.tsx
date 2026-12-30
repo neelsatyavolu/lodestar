@@ -68,9 +68,9 @@ export function AccountDialog({
 
   return (
     <Dialog open={open} onClose={onClose} title={TITLE[mode]} width={440}>
-      <form onSubmit={submit} className="space-y-4 p-5">
+      <form onSubmit={submit} className="space-y-4 px-6 pb-6 pt-2">
         {mode === "register" && (
-          <p className="text-[13px] leading-relaxed text-mute">
+          <p className="text-[14px] leading-relaxed text-body">
             An account saves your travel preferences (home airports, alliances, airlines to prefer or avoid) and applies them to every search, on any device.
           </p>
         )}
@@ -96,9 +96,9 @@ export function AccountDialog({
             />
           </Field>
         )}
-        {error && <p className="text-[13px] text-danger">{error}</p>}
+        {error && <p role="alert" className="text-[13px] text-danger">{error}</p>}
         {notice && <p className="text-[13px] text-body">{notice}</p>}
-        <Button type="submit" variant={mode === "forgot" ? "primary" : "outline"} disabled={busy} className="w-full">
+        <Button type="submit" size="lg" variant={mode === "forgot" ? "primary" : "ghost"} disabled={busy} className="w-full">
           {busy ? "One moment…" : mode === "signin" ? "Sign in" : mode === "register" ? "Create account" : "Email me a reset link"}
         </Button>
         <div className="flex flex-wrap justify-between gap-2 text-[13px]">

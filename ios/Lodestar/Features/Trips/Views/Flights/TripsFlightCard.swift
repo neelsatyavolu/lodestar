@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// The Flights tab's card (`flight-card.tsx`): the airline's colours across the top, both airports
-/// with their times large, a route line the plane moves along in the air, what's happening now,
-/// and the facts row (confirmation, travelers, when to be at the airport, baggage).
+/// The Flights tab's card (`flight-card.tsx`): both airports large with the bearing line between them,
+/// the star on it where the plane is, what's happening now, and the facts to have at hand.
 struct TripsFlightCard: View {
     let item: TripItem
     let view: TripsFlightView
@@ -11,69 +10,54 @@ struct TripsFlightCard: View {
     let liveOn: Bool
     let open: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-            HStack(alignment: .top, spacing: Spacing.md) {
-                TripsFlightEnd(end: view.from, arriving: false)
-                TripsFlightEnd(end: view.to, arriving: true)
+            VStack(alignment: .leading, spacing: Spacing.lg) {
+                HStack(alignment: .top, spacing: Spacing.md) {
+                    TripsFlightEnd(end: view.from, arriving: false)
+                    TripsFlightEnd(end: view.to, arriving: true)
+                }
+                TripsFlightTrack(progress: view.progress, label: TripsFlightText.trackLabel(view))
+                statusLine
+                Hairline()
+                facts
+                footer
             }
-            .padding(.horizontal, Spacing.lg)
-            .padding(.top, Spacing.xl)
-            TripsFlightTrack(progress: view.progress, label: TripsFlightText.trackLabel(view))
-                .padding(.horizontal, Spacing.lg)
-                .padding(.top, Spacing.lg)
-            statusLine
-            facts.padding(.top, Spacing.lg)
-            footer
+            .padding(.horizontal, Sizes.cardPadding)
+            .padding(.top, Spacing.sm)
+            .padding(.bottom, Sizes.cardPadding)
         }
-        .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.lg))
-        .clipShape(RoundedRectangle(cornerRadius: Radius.lg))
-        .overlay(RoundedRectangle(cornerRadius: Radius.lg).strokeBorder(Color.hairlineStrong, lineWidth: Sizes.hairline))
+        .card(padding: 0)
     }
 
     private var header: some View {
-        let brand = TripsAirlineBrand.of(view.airline)
-        return Button(action: open) {
+        Button(action: open) {
             HStack(spacing: Spacing.md) {
-                if let code = view.airline {
-                    LogoView(path: API.Logos.airlinePath(code: code), name: view.airlineName, size: 34)
-                } else {
-                    Image(systemName: "airplane").frame(width: 34, height: 34).background(Color.white.opacity(0.15), in: RoundedRectangle(cornerRadius: Radius.md))
-                }
+                TripsAirlineTile(view: view, size: 36)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(view.airlineName) · \(view.label)")
-                        .font(.geist(.sansSemibold, size: 15, relativeTo: .callout))
+                    Text("\(view.airlineName) \(view.label)")
+                        .textStyle(.row)
+                        .foregroundStyle(view.isCancelled ? Color.mute : Color.ink)
                         .strikethrough(view.isCancelled)
-                        .opacity(view.isCancelled ? 0.7 : 1)
-                        .lineLimit(1)
-                    Text([DateText.short(view.from.date), view.aircraft].compactMap { $0 }.joined(separator: " · "))
-                        .font(.geist(.mono, size: 12, relativeTo: .caption))
-                        .opacity(0.8)
-                        .lineLimit(1)
+                    Text([DateText.short(view.from.date), view.aircraft].compactMap { $0 }.joined(separator: "\u{00A0}· "))
+                        .textStyle(.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(Color.mute)
+                    if typeSize.isAccessibilitySize { TripsFlightStatusBadge(view: view).padding(.top, Spacing.xs) }
                 }
+                .multilineTextAlignment(.leading)
                 Spacer(minLength: Spacing.sm)
-                TripsFlightStatusBadge(view: view, onBrand: true)
+                if !typeSize.isAccessibilitySize { TripsFlightStatusBadge(view: view) }
             }
-            .foregroundStyle(Color.white)
-            .padding(.horizontal, Spacing.lg)
-            .padding(.vertical, Spacing.md + 2)
-            .frame(maxWidth: .infinity, minHeight: 60)
-            .background(Color.livery(brand.bg))
-            .overlay(alignment: .bottom) { stripe(brand) }
+            .padding(Sizes.cardPadding)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RowPressStyle())
         .accessibilityLabel("\(view.airlineName) \(view.label), \(view.status)")
         .accessibilityHint("Opens the flight's details")
-    }
-
-    private func stripe(_ brand: TripsAirlineBrand) -> some View {
-        HStack(spacing: 0) {
-            ForEach(Array(brand.stripe.enumerated()), id: \.offset) { _, hex in Rectangle().fill(Color.livery(hex)) }
-        }
-        .frame(height: 3)
-        .accessibilityHidden(true)
     }
 
     @ViewBuilder private var statusLine: some View {
@@ -86,92 +70,97 @@ struct TripsFlightCard: View {
 
     private func toneBar(_ text: String, tone: TripsFlightView.Tone) -> some View {
         Text(text)
-            .textStyle(.bodySM)
-            .foregroundStyle(tone == .idle ? Color.mute : tone.color)
+            .textStyle(.body)
+            .monospacedDigit()
+            .foregroundStyle(tone == .idle ? Color.bodyText : tone.color)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Spacing.md)
-            .padding(.vertical, Spacing.md - 2)
-            .background(tone == .idle ? Color.elevated : tone.color.opacity(0.1), in: RoundedRectangle(cornerRadius: Radius.md))
-            .padding(.horizontal, Spacing.lg)
-            .padding(.top, Spacing.lg)
+            .padding(.horizontal, 14)
+            .padding(.vertical, Spacing.md)
+            .background(tone == .idle ? Color.deep : tone.color.opacity(0.1), in: RoundedRectangle(cornerRadius: Radius.well))
     }
 
     private var facts: some View {
-        VStack(spacing: 0) {
-            Hairline()
-            HStack(alignment: .top, spacing: 0) {
-                factCell("Confirmation") {
-                    if let code = item.confirmation { TripsCopyCode(code: code) } else { Text("—") }
-                }
-                factCell("Travelers") { Text((item.details.guests ?? travelers).map(String.init) ?? "—") }
+        let column = GridItem(.flexible(), spacing: Spacing.lg, alignment: .topLeading)
+        return LazyVGrid(columns: [column, column], alignment: .leading, spacing: Spacing.md) {
+            if let code = item.confirmation { TripsFact(label: "Confirmation") { TripsCopyCode(code: code) } }
+            if let count = item.details.guests ?? travelers { TripsFact(label: "Travellers") { Text("\(count)") } }
+            if let time = view.from.beThere {
+                TripsFact(label: "Be at \(view.from.code ?? "the airport") by") { Text(ClockText.time12(time)) }
             }
-            Hairline()
-            HStack(alignment: .top, spacing: 0) {
-                factCell("Be at \(view.from.code ?? "the airport") by") { Text(view.from.beThere.map(ClockText.time12) ?? "—") }
-                factCell("Baggage") { Text(view.to.baggage.map { "Carousel \($0)" } ?? "—") }
-            }
+            if let baggage = view.to.baggage { TripsFact(label: "Baggage") { Text("Carousel \(baggage)") } }
         }
     }
 
-    private func factCell<V: View>(_ label: String, @ViewBuilder value: @escaping () -> V) -> some View {
-        TripsFact(label: label, value: value)
-            .padding(.horizontal, Spacing.lg)
-            .padding(.vertical, Spacing.md)
-    }
-
     @ViewBuilder private var footer: some View {
-        let shift = TripsFlightText.shiftLine(view)
-        if shift != nil || checkedAt != nil {
-            Hairline()
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                if let shift { Text(shift) }
-                if let checkedAt { Text("Live from AeroDataBox · checked \(checkedAt.asDate.formatted(date: .omitted, time: .shortened))") }
-            }
-            .textStyle(.caption)
-            .foregroundStyle(Color.mute)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Spacing.lg)
-            .padding(.vertical, Spacing.md)
+        let lines = [
+            TripsFlightText.shiftLine(view),
+            checkedAt.map { "Live from AeroDataBox, checked \($0.asDate.formatted(date: .omitted, time: .shortened))." },
+        ].compactMap { $0 }
+        if !lines.isEmpty {
+            Text(lines.joined(separator: " ")).textStyle(.caption).foregroundStyle(Color.mute)
         }
     }
 }
 
-/// One airport on the card: label, big code, local time with zone, the struck-through old time,
-/// the city and the terminal and gate.
+/// The airline's logo, or a plane when the airline isn't known.
+struct TripsAirlineTile: View {
+    let view: TripsFlightView
+    let size: CGFloat
+
+    var body: some View {
+        if let code = view.airline {
+            LogoView(path: API.Logos.airlinePath(code: code), name: view.airlineName, size: size)
+        } else {
+            Image(systemName: "airplane").font(.system(size: size * 0.42)).foregroundStyle(Color.charcoal)
+                .frame(width: size, height: size)
+                .background(Color.elevated, in: RoundedRectangle(cornerRadius: size * 0.24))
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+/// One airport on the card: its code large, the city, the local time with its zone (and the old time
+/// struck through), the terminal and gate.
 struct TripsFlightEnd: View {
     let end: TripsFlightView.End
     let arriving: Bool
 
     var body: some View {
         let align: HorizontalAlignment = arriving ? .trailing : .leading
-        VStack(alignment: align, spacing: Spacing.xs) {
-            Text(arriving ? "Arrive" : "Depart").font(.geist(.mono, size: 12, relativeTo: .caption)).foregroundStyle(Color.mute)
-            Text(end.code ?? "—").font(.geist(.monoMedium, size: 32, relativeTo: .largeTitle)).foregroundStyle(Color.ink)
+        VStack(alignment: align, spacing: Spacing.xxs) {
+            Text(end.code ?? "—").textStyle(.hero).foregroundStyle(Color.ink)
                 .lineLimit(1).minimumScaleFactor(0.6)
-                .padding(.top, Spacing.xs)
-            time
-            Text(end.was.map(ClockText.time12) ?? " ")
-                .font(.geist(.mono, size: 12, relativeTo: .caption)).strikethrough(end.was != nil).foregroundStyle(Color.mute)
-                .accessibilityLabel(end.was.map { "was \(ClockText.time12($0))" } ?? "")
-            Text(end.city ?? end.name ?? " ").textStyle(.bodySM).foregroundStyle(Color.bodyText).lineLimit(1)
-            Text(TripsFlightText.gateLine(end) ?? "Gate posted on travel day")
-                .font(.geist(.mono, size: 12, relativeTo: .caption)).foregroundStyle(Color.mute)
-                .multilineTextAlignment(arriving ? .trailing : .leading)
+            if let place = end.city ?? end.name { Text(place).textStyle(.body).foregroundStyle(Color.mute).lineLimit(2) }
+            time.padding(.top, Spacing.sm)
+            if let was = end.was {
+                Text(ClockText.time12(was)).textStyle(.caption).monospacedDigit().strikethrough().foregroundStyle(Color.mute)
+                    .accessibilityLabel("was \(ClockText.time12(was))")
+            }
+            Text(TripsFlightText.gateLine(end) ?? "Gate posted on travel day").textStyle(.caption).foregroundStyle(Color.mute)
         }
+        .multilineTextAlignment(arriving ? .trailing : .leading)
         .frame(maxWidth: .infinity, alignment: arriving ? .trailing : .leading)
         .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text(arriving ? "Arrive" : "Depart"))
+        .accessibilityValue(Text(spoken))
+    }
+
+    private var spoken: String {
+        [end.name ?? end.city ?? end.code, end.time.map(ClockText.time12), TripsFlightText.gateLine(end)].compactMap { $0 }.joined(separator: ", ")
     }
 
     @ViewBuilder private var time: some View {
         if let t = end.time {
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
-                Text(ClockText.time12(t)).font(.geist(.monoMedium, size: 20, relativeTo: .title3)).monospacedDigit().foregroundStyle(Color.ink)
-                if let zone = end.zone { Text(zone).font(.geist(.mono, size: 12, relativeTo: .caption)).foregroundStyle(Color.mute) }
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.xs + 2) {
+                Text(ClockText.time12(t)).textStyle(.section).monospacedDigit().foregroundStyle(Color.ink)
+                    .contentTransition(.numericText())
+                    .motion(value: t)
+                if let zone = end.zone { Text(zone).textStyle(.caption).foregroundStyle(Color.mute) }
             }
             .lineLimit(1)
-            .minimumScaleFactor(0.8)
+            .minimumScaleFactor(0.7)
         } else {
-            Text("Time not saved").textStyle(.bodySM).foregroundStyle(Color.mute)
+            Text("Time not saved").textStyle(.body).foregroundStyle(Color.mute)
         }
     }
 }

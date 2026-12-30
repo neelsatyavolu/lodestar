@@ -5,7 +5,8 @@ import { money, plural } from "@/lib/format";
 import type { Itinerary } from "@/lib/types";
 import { AirlineLogo } from "./logo";
 import { ItineraryCard, displayPrice, type SellerCheck } from "./itinerary-card";
-import { Button, Toggle } from "./ui";
+import { useShuffle } from "./motion";
+import { Button, Chip, Segmented, Toggle } from "./ui";
 
 type Sort = "best" | "cheapest" | "fastest";
 const PAGE = 12;
@@ -66,46 +67,51 @@ export function Results({
     return b;
   };
 
+  const page = shown.slice(0, limit);
+  const list = useShuffle<HTMLDivElement>(page.map((it) => it.id).join());
+
   return (
     <section aria-label="Flights" className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="inline-flex rounded-md border border-hairline-strong p-1 pointer-coarse:p-0" role="tablist">
-          {(["best", "cheapest", "fastest"] as Sort[]).map((s) => (
-            <button key={s} role="tab" aria-selected={sort === s} type="button" onClick={() => setSort(s)} className={`h-7 cursor-pointer rounded-sm px-3 text-[13px] capitalize pointer-coarse:h-11 ${sort === s ? "bg-elevated text-ink" : "text-mute hover:text-charcoal"}`}>
-              {s}
-            </button>
-          ))}
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <h2 className="text-[20px] font-semibold tracking-[-0.015em] text-ink tnum">{plural(shown.length, "flight")}</h2>
+        <Segmented
+          label="Sort"
+          value={sort}
+          onChange={setSort}
+          options={[
+            ["best", "Best"],
+            ["cheapest", "Cheapest"],
+            ["fastest", "Fastest"],
+          ]}
+        />
+        <div className="flex flex-wrap items-center gap-x-5 sm:ml-auto">
+          <Toggle checked={nonstop} onChange={setNonstop} label="Nonstop" />
+          <Toggle checked={trustedOnly} onChange={setTrustedOnly} label="Trusted sellers only" hint="Show prices from airlines and established agencies only" />
         </div>
-        <Toggle checked={trustedOnly} onChange={setTrustedOnly} label="Trusted sellers only" hint="Show prices from airlines and established agencies only" />
-        <Toggle checked={nonstop} onChange={setNonstop} label="Nonstop" />
-        <span className="ml-auto text-xs text-ash">{plural(shown.length, "flight")}</span>
       </div>
 
       {carriers.length > 1 && (
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6">
           {carriers.map(([code, c]) => {
             const on = airlines.includes(code);
             return (
-              <button
-                key={code}
-                type="button"
-                onClick={() => setAirlines(on ? airlines.filter((a) => a !== code) : [...airlines, code])}
-                className={`inline-flex h-9 pointer-coarse:h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border pl-1 pr-3 text-[13px] ${on ? "border-hairline-hover bg-elevated text-ink" : "border-hairline-strong text-mute hover:text-charcoal"}`}
-              >
+              <Chip key={code} on={on} aria-pressed={on} onClick={() => setAirlines(on ? airlines.filter((a) => a !== code) : [...airlines, code])} className="!pl-1.5">
                 <AirlineLogo code={code} name={c.name} size={24} />
                 {c.name}
-                <span className="text-ash tnum">{money(c.min)}</span>
-              </button>
+                <span className={`tnum ${on ? "opacity-70" : "text-mute"}`}>{money(c.min)}</span>
+              </Chip>
             );
           })}
         </div>
       )}
 
-      <div className="space-y-3">
-        {shown.slice(0, limit).map((it) => (
-          <ItineraryCard key={it.id} it={it} badges={badges(it)} check={checks[it.id]} onCheck={() => onCheck(it)} trustedOnly={trustedOnly} alt={alt} highlight={highlight === it.id} />
+      <div ref={list} className="space-y-3">
+        {page.map((it) => (
+          <div key={it.id} data-key={it.id}>
+            <ItineraryCard it={it} badges={badges(it)} check={checks[it.id]} onCheck={() => onCheck(it)} trustedOnly={trustedOnly} alt={alt} highlight={highlight === it.id} />
+          </div>
         ))}
-        {!shown.length && <p className="rounded-lg border border-hairline-strong bg-card p-6 text-sm text-mute">No flights match these filters.</p>}
+        {!shown.length && <p className="rounded-xl bg-card p-6 text-[14px] text-mute">No flights match these filters. Turn one off to see more.</p>}
       </div>
       {shown.length > limit && (
         <div className="flex justify-center">

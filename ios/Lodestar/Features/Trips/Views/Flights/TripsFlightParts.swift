@@ -12,44 +12,34 @@ extension TripsFlightView.Tone {
     }
 }
 
-/// The status capsule: a dot in the tone's colour (pulsing while live) and the word.
+/// A flight's status: a dot in its tone (pulsing while live) and the word.
 struct TripsFlightStatusBadge: View {
     let view: TripsFlightView
-    var onBrand = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var dim = false
 
     var body: some View {
         HStack(spacing: Spacing.xs + 2) {
-            Circle()
-                .fill(onBrand && view.tone == .idle ? Color.white.opacity(0.7) : view.tone.color)
-                .frame(width: 7, height: 7)
-                .opacity(dim ? 0.35 : 1)
-            Text(view.status).font(.geist(.sansMedium, size: 12, relativeTo: .caption)).lineLimit(1)
+            Circle().fill(view.tone == .idle ? Color.stone : view.tone.color).frame(width: Sizes.statusDot, height: Sizes.statusDot)
+                .phaseAnimator(TripsFlightText.pulses(view) && !reduceMotion ? [1, 0.35] : [1]) { dot, opacity in
+                    dot.opacity(opacity)
+                } animation: { _ in Motion.ease(1) }
+            Text(view.status).textStyle(.label).foregroundStyle(view.tone == .idle ? Color.bodyText : view.tone.color)
         }
-        .foregroundStyle(onBrand ? Color.white : Color.bodyText)
-        .padding(.horizontal, 10)
-        .frame(minHeight: 26)
-        .background(onBrand ? Color.white.opacity(0.15) : Color.elevated, in: Capsule())
         .fixedSize()
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Status: \(view.status)")
-        .onAppear {
-            guard TripsFlightText.pulses(view), !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 1).repeatForever()) { dim = true }
-        }
     }
 }
 
-/// A mono label over a mono value (the facts rows on flight and hotel cards).
+/// A label over its value (the facts on flight and hotel cards).
 struct TripsFact<Value: View>: View {
     let label: String
     @ViewBuilder var value: () -> Value
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.xs + 2) {
-            Text(label).font(.geist(.mono, size: 12, relativeTo: .caption)).foregroundStyle(Color.mute).lineLimit(1)
-            value().font(.geist(.monoMedium, size: 14, relativeTo: .footnote)).monospacedDigit().foregroundStyle(Color.ink)
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
+            Text(label).textStyle(.caption).foregroundStyle(Color.mute)
+            value().textStyle(.row).monospacedDigit().foregroundStyle(Color.ink).frame(minHeight: 24)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -70,13 +60,16 @@ struct TripsCopyCode: View {
                 copied = false
             }
         } label: {
-            HStack(spacing: Spacing.xs) {
-                Text(code).lineLimit(1).minimumScaleFactor(0.8)
-                Image(systemName: copied ? "checkmark" : "doc.on.doc").font(.system(size: 11)).foregroundStyle(Color.mute)
+            HStack(spacing: Spacing.xs + 2) {
+                Text(code).textStyle(.code).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.8)
+                Image(systemName: copied ? "checkmark" : "doc.on.doc").font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(copied ? Color.ok : Color.mute)
+                    .contentTransition(.symbolEffect(.replace))
             }
-            .frame(minHeight: 32)
-            .contentShape(Rectangle())
+            .frame(minHeight: 24)
+            .contentShape(Rectangle().inset(by: -10))
         }
+        .motion(Motion.fast, value: copied)
         .buttonStyle(.plain)
         .sensoryFeedback(.success, trigger: copied) { _, new in new }
         .accessibilityLabel("Confirmation \(code)")
@@ -84,46 +77,34 @@ struct TripsCopyCode: View {
     }
 }
 
-/// The dashed route line between the airports, with a plane that moves with progress.
+/// The bearing line between the airports, with the star where the plane is.
 struct TripsFlightTrack: View {
     let progress: Double
     let label: String?
 
     var body: some View {
-        VStack(spacing: Spacing.xs + 2) {
-            GeometryReader { geo in
-                let w = geo.size.width
-                ZStack(alignment: .leading) {
-                    Path { p in p.move(to: CGPoint(x: 0, y: 10)); p.addLine(to: CGPoint(x: w, y: 10)) }
-                        .stroke(Color.hairlineHover, style: StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
-                    Rectangle().fill(Color.accent).frame(width: w * progress, height: 1.5).offset(y: 0)
-                        .frame(height: 20, alignment: .center)
-                    endDot.offset(x: -1)
-                    endDot.offset(x: w - 8)
-                    Image(systemName: "airplane")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(Color.ink)
-                        .frame(width: 20, height: 20)
-                        .background(Color.card)
-                        .offset(x: min(max(0, w * progress - 10), w - 20))
-                        .animation(Motion.enter, value: progress)
+        VStack(spacing: Spacing.xs) {
+            GeometryReader { proxy in
+                let arc = BearingArc(size: proxy.size)
+                ZStack {
+                    arc.path.stroke(Color.hairlineHover, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [0.1, 6]))
+                    arc.path.trim(from: 0, to: progress).stroke(Color.accent, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    Circle().fill(Color.ink).frame(width: 8, height: 8).position(arc.point(at: 0))
+                    Circle().fill(progress >= 1 ? Color.ink : Color.stone).frame(width: 8, height: 8).position(arc.point(at: 1))
+                    ZStack {
+                        Circle().fill(Color.card).frame(width: 28, height: 28)
+                        StarShape().fill(Color.accent).frame(width: 23, height: 23)
+                    }
+                    .modifier(AlongArc(position: progress > 0 ? progress : 0.5, arc: arc, fadesAtEnds: false))
                 }
+                .motion(Motion.ease(0.7), value: progress)
             }
-            .frame(height: 20)
+            .frame(height: 56)
             if let label {
-                Text(label).font(.geist(.mono, size: 12, relativeTo: .caption)).monospacedDigit().foregroundStyle(Color.mute)
+                Text(label).textStyle(.caption).monospacedDigit().foregroundStyle(Color.mute)
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label.map { "Route, \($0)" } ?? "Route")
     }
-
-    private var endDot: some View {
-        Circle().strokeBorder(Color.hairlineHover, lineWidth: 1.5).background(Circle().fill(Color.card)).frame(width: 9, height: 9)
-    }
-}
-
-extension Color {
-    /// A fixed sRGB colour (airline liveries), the same in light and dark.
-    static func livery(_ hex: UInt32) -> Color { Color(hex: hex) }
 }

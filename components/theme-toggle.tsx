@@ -1,7 +1,8 @@
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useSyncExternalStore } from "react";
+import { Segmented } from "./ui";
 
-// Cycles system → light → dark. The choice lives on <html data-theme> and in
+// System, light or dark. The choice lives on <html data-theme> and in
 // localStorage; layout.tsx applies it before first paint.
 
 type Theme = "system" | "light" | "dark";
@@ -41,19 +42,23 @@ function apply(t: Theme) {
 
 const ICON = { system: Monitor, light: Sun, dark: Moon };
 
-export function ThemeToggle() {
+export function ThemePicker() {
   const theme = useSyncExternalStore(subscribe, read, () => "system" as Theme);
-  const Icon = ICON[theme];
-  const next = ORDER[(ORDER.indexOf(theme) + 1) % ORDER.length];
   return (
-    <button
-      type="button"
-      onClick={() => apply(next)}
-      aria-label={`Theme: ${theme}. Switch to ${next}.`}
-      title={`Theme: ${theme}`}
-      className="inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-charcoal hover:text-ink pointer-coarse:size-11"
-    >
-      <Icon size={16} />
-    </button>
+    <Segmented
+      label="Theme"
+      className="w-full"
+      value={theme}
+      onChange={apply}
+      options={ORDER.map((t) => {
+        const Icon = ICON[t];
+        return [
+          t,
+          <span key={t} className="inline-flex items-center gap-1.5 align-middle capitalize">
+            <Icon size={14} aria-hidden /> {t}
+          </span>,
+        ];
+      })}
+    />
   );
 }

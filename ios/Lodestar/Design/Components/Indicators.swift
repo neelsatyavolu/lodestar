@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The only place green, yellow and red appear: an 8 pt dot beside a short label.
+/// A status dot. Green, amber and red appear here, always beside a label.
 struct StatusDot: View {
     enum Tone: Sendable {
         case ok, warn, danger, neutral, accent
@@ -10,7 +10,7 @@ struct StatusDot: View {
             case .ok: .ok
             case .warn: .warn
             case .danger: .danger
-            case .neutral: .ash
+            case .neutral: .stone
             case .accent: .accent
             }
         }
@@ -45,7 +45,7 @@ struct StatusLabel: View {
     }
 }
 
-/// Capsule label. `.accent` is the blue badge ("Best"); `.neutral` the elevated pill.
+/// A small label. `.accent` is the one to notice ("Best").
 struct Pill: View {
     enum Style: Sendable { case neutral, accent }
 
@@ -58,66 +58,17 @@ struct Pill: View {
             if let dot { StatusDot(tone: dot, size: Sizes.statusDotInPill) }
             Text(text)
         }
-        .textStyle(.caption)
-        .foregroundStyle(style == .accent ? Color.accent : Color.bodyText)
-        .padding(.vertical, Spacing.xs)
+        .textStyle(.hint)
+        .fontWeight(.medium)
+        .foregroundStyle(style == .accent ? Color.accent : Color.charcoal)
+        .padding(.vertical, 5)
         .padding(.horizontal, 10)
         .background(style == .accent ? Color.accentTint : Color.elevated, in: Capsule())
         .accessibilityElement(children: .combine)
     }
 }
 
-/// A selectable capsule (multi or single select).
-struct Chip: View {
-    let title: String
-    let isOn: Bool
-    var mono = false
-    var action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(mono ? TextStyle.code.font : TextStyle.chip.font)
-                .foregroundStyle(isOn ? Color.ink : Color.mute)
-                .padding(.horizontal, 14)
-                .frame(minHeight: Sizes.chip)
-                .background(isOn ? Color.elevated : Color.clear, in: Capsule())
-                .overlay(Capsule().strokeBorder(isOn ? Color.hairlineHover : Color.hairlineStrong, lineWidth: Sizes.hairline))
-                .padding(.vertical, (Sizes.minTap - Sizes.chip) / 2)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-    }
-}
-
-/// A capsule with a mini switch and a label ("Trusted sellers only", "Nonstop").
-struct ToggleChip: View {
-    let title: String
-    @Binding var isOn: Bool
-
-    var body: some View {
-        Button { isOn.toggle() } label: {
-            HStack(spacing: Spacing.sm) {
-                ZStack(alignment: isOn ? .trailing : .leading) {
-                    Capsule().fill(isOn ? Color.accent : Color.stone).frame(width: 24, height: 14)
-                    Circle().fill(Color.canvas).frame(width: 10, height: 10).padding(.horizontal, 2)
-                }
-                Text(title).textStyle(.chip)
-            }
-            .foregroundStyle(isOn ? Color.ink : Color.mute)
-            .padding(.horizontal, 12)
-            .frame(minHeight: Sizes.chip)
-            .overlay(Capsule().strokeBorder(isOn ? Color.hairlineHover : Color.hairlineStrong, lineWidth: Sizes.hairline))
-            .contentShape(Capsule())
-            .animation(Motion.fast, value: isOn)
-        }
-        .buttonStyle(.plain)
-        .accessibilityRepresentation { Toggle(title, isOn: $isOn) }
-    }
-}
-
-/// 14 pt ring spinner: hairline track with an ink segment.
+/// A small ring for work inside a control.
 struct Spinner: View {
     var color: Color = .ink
     var size: CGFloat = 14
@@ -142,14 +93,14 @@ struct Spinner: View {
 /// A flat placeholder that breathes while a live request runs.
 struct Skeleton: View {
     var height: CGFloat = 96
-    var radius: CGFloat = Radius.lg
+    var radius: CGFloat = Radius.card
+    var fill: Color = .card
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var dim = false
 
     var body: some View {
         RoundedRectangle(cornerRadius: radius)
-            .fill(Color.elevated)
-            .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(Color.hairline, lineWidth: Sizes.hairline))
+            .fill(fill)
             .frame(height: height)
             .opacity(dim ? 0.55 : 1)
             .onAppear {
@@ -169,9 +120,10 @@ struct SegmentedProgress: View {
     var body: some View {
         HStack(spacing: Spacing.xs) {
             ForEach(0..<max(total, 0), id: \.self) { index in
-                Capsule().fill(index <= current ? Color.accent : Color.hairlineStrong).frame(height: 4)
+                Capsule().fill(index <= current ? Color.ink : Color.elevated).frame(height: 4)
             }
         }
+        .motion(value: current)
         .accessibilityElement()
         .accessibilityLabel("Step \(current + 1) of \(total)")
     }

@@ -2,9 +2,9 @@ import { BedDouble, CarFront, ExternalLink, Plane, StickyNote, Ticket, TrainFron
 import { useState } from "react";
 import { api } from "@/lib/client";
 import type { Item, Kind } from "@/lib/journeys/types";
-import { Button, Pill } from "../ui";
+import { Button, IconButton, Pill } from "../ui";
 import type { Pin } from "./pins";
-import { errorText } from "./shared";
+import { errorText, shortDate, time12 } from "./shared";
 import { askConfirm } from "../confirm";
 
 // One flight, stay, reservation or plan. Suggestions are drawn dashed with
@@ -15,8 +15,9 @@ const ICON: Record<Kind, typeof Plane> = { flight: Plane, stay: BedDouble, dinin
 function subtitle(i: Item): string {
   const d = i.details;
   const parts = [
-    i.endTime && i.kind === "flight" ? `arrives ${i.endTime}${i.endDate && i.endDate !== i.startDate ? " next day" : ""}` : null,
-    i.kind === "stay" && i.endDate ? `${i.status === "suggested" ? "" : "check-out "}${i.endDate.slice(5).replace("-", "/")}` : null,
+    i.startTime ? time12(i.startTime) : null,
+    i.endTime && i.kind === "flight" ? `arrives ${time12(i.endTime)}${i.endDate && i.endDate !== i.startDate ? " next day" : ""}` : null,
+    i.kind === "stay" && i.endDate ? `${i.status === "suggested" ? "" : "check-out "}${shortDate(i.endDate)}` : null,
     d.cuisine,
     d.priceLevel,
     d.address ?? i.place,
@@ -62,12 +63,11 @@ export function ItemRow({ item, pin, onChanged, onRemoved, onOpen, selected = fa
   return (
     <li
       onClick={onOpen}
-      className={`group flex gap-3 rounded-lg px-3 py-3 ${onOpen ? "cursor-pointer" : ""} ${selected ? "border border-hairline-hover bg-elevated" : suggested ? "border border-dashed border-hairline-strong" : "border border-transparent hover:bg-elevated"}`}
+      className={`group flex gap-3.5 rounded-xl p-4 outline-2 -outline-offset-2 ${onOpen ? "cursor-pointer" : ""} ${selected ? "bg-card outline-accent" : suggested ? "border border-dashed border-hairline-hover outline-transparent hover:bg-card" : "bg-card outline-transparent hover:bg-hover"}`}
     >
-      <span className="w-12 shrink-0 pt-0.5 font-mono text-[12px] text-ash">{item.startTime ?? ""}</span>
-      {pin ? (
+            {pin ? (
         <span
-          className="inline-flex size-[22px] shrink-0 items-center justify-center rounded-full text-[12px] font-bold"
+          className="inline-flex size-[22px] shrink-0 items-center justify-center rounded-full text-[13px] font-bold"
           style={suggested ? { border: `1.5px dashed ${pin.color.fill}`, color: pin.color.fill } : { background: pin.color.fill, color: pin.color.ink }}
           title="On the map"
         >
@@ -79,22 +79,22 @@ export function ItemRow({ item, pin, onChanged, onRemoved, onOpen, selected = fa
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           {onOpen ? (
-            <button type="button" onClick={(e) => (e.stopPropagation(), onOpen())} className={`cursor-pointer text-left text-[14px] hover:underline ${cancelled ? "text-ash line-through" : "text-ink"}`}>
+            <button type="button" onClick={(e) => (e.stopPropagation(), onOpen())} className={`cursor-pointer text-left text-[15px] font-semibold tracking-[-0.01em] hover:underline ${cancelled ? "text-mute line-through" : "text-ink"}`}>
               {item.title}
             </button>
           ) : (
-            <span className={`text-[14px] ${cancelled ? "text-ash line-through" : "text-ink"}`}>{item.title}</span>
+            <span className={`text-[15px] font-semibold tracking-[-0.01em] ${cancelled ? "text-mute line-through" : "text-ink"}`}>{item.title}</span>
           )}
           {item.status === "booked" && <Pill dot="ok">Booked</Pill>}
           {cancelled && <Pill dot="danger">Cancelled</Pill>}
           {suggested && <Pill tone="accent">Idea</Pill>}
-          {item.confirmation && <span className="font-mono text-[12px] text-mute" title="Confirmation">{item.confirmation}</span>}
+          {item.confirmation && <span className="font-mono text-[13px] text-mute" title="Confirmation">{item.confirmation}</span>}
         </div>
-        {subtitle(item) && <p className="mt-1 text-[13px] text-mute">{subtitle(item)}</p>}
-        {item.details.why && <p className="mt-1 text-[13px] text-body">{item.details.why}</p>}
-        {item.details.price !== undefined && item.kind === "stay" && suggested && <p className="mt-1 text-[13px] text-body">From ${item.details.price} a night on today&apos;s search{item.details.rating ? ` · rated ${item.details.rating}` : ""}</p>}
-        {item.details.note && <p className="mt-1 whitespace-pre-line text-[13px] text-body">{item.details.note}</p>}
-        {error && <p className="mt-1 text-[12px] text-danger">{error}</p>}
+        {subtitle(item) && <p className="mt-0.5 text-[14px] text-mute">{subtitle(item)}</p>}
+        {item.details.why && <p className="mt-0.5 text-[14px] text-body">{item.details.why}</p>}
+        {item.details.price !== undefined && item.kind === "stay" && suggested && <p className="mt-0.5 text-[14px] text-body">From ${item.details.price} a night on today&apos;s search{item.details.rating ? ` · rated ${item.details.rating}` : ""}</p>}
+        {item.details.note && <p className="mt-0.5 whitespace-pre-line text-[14px] text-body">{item.details.note}</p>}
+        {error && <p className="mt-1 text-[13px] text-danger">{error}</p>}
         <div className="mt-2 flex flex-wrap items-center gap-2 empty:hidden" onClick={(e) => e.stopPropagation()}>
           {suggested && (
             <>
@@ -114,15 +114,15 @@ export function ItemRow({ item, pin, onChanged, onRemoved, onOpen, selected = fa
         </div>
       </div>
       {!suggested && (
-        <div onClick={(e) => e.stopPropagation()} className="flex shrink-0 items-start gap-1">
+        <div onClick={(e) => e.stopPropagation()} className="-mr-2 -mt-1.5 flex shrink-0 items-start">
           {!cancelled && item.status === "booked" && (
-            <button type="button" disabled={busy} onClick={() => patch({ status: "cancelled" })} title="Mark cancelled" aria-label={`Mark ${item.title} cancelled`} className="inline-flex size-8 pointer-coarse:size-11 cursor-pointer items-center justify-center rounded-md text-ash hover:text-ink">
-              <X size={14} />
-            </button>
+            <IconButton label={`Mark ${item.title} cancelled`} disabled={busy} onClick={() => patch({ status: "cancelled" })} className="hover:text-ink">
+              <X size={16} />
+            </IconButton>
           )}
-          <button type="button" disabled={busy} onClick={remove} title="Remove" aria-label={`Remove ${item.title}`} className="inline-flex size-8 pointer-coarse:size-11 cursor-pointer items-center justify-center rounded-md text-ash hover:text-danger">
-            <Trash2 size={14} />
-          </button>
+          <IconButton label={`Remove ${item.title}`} disabled={busy} onClick={remove} className="hover:text-danger">
+            <Trash2 size={16} />
+          </IconButton>
         </div>
       )}
     </li>

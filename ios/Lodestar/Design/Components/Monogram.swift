@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The drawn fallback logo, matching the server's SVG monogram (`lib/logos.ts`): an off-white
-/// rounded square with black Geist SemiBold initials. Drawn natively because UIImage can't
+/// rounded square with black Figtree SemiBold initials. Drawn natively because UIImage can't
 /// decode the server's `image/svg+xml` fallback.
 struct Monogram: View {
     let name: String
@@ -9,12 +9,12 @@ struct Monogram: View {
 
     var body: some View {
         let text = Monogram.initials(name)
-        RoundedRectangle(cornerRadius: size * 12 / 64)
-            .fill(Color(hex: 0xFCFDFF))
+        RoundedRectangle(cornerRadius: size * 0.24)
+            .fill(Color(hex: 0xFFFFFF))
             .overlay(
                 Text(text)
                     .font(.custom(FontFace.sansSemibold.rawValue, fixedSize: size * (text.count > 2 ? 18 : 22) / 64))
-                    .foregroundStyle(Color(hex: 0x000000))
+                    .foregroundStyle(Color(hex: 0x14181D))
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
             )

@@ -1,7 +1,7 @@
 import { Trash2, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, post } from "@/lib/client";
-import { Button, Toggle } from "../ui";
+import { Button, IconButton, Select, Toggle } from "../ui";
 import { errorText } from "./shared";
 
 // People the trip is shared with by email. Editors see and change everything,
@@ -61,7 +61,7 @@ export function SharePeople({ journeyId }: { journeyId: string }) {
 
   return (
     <section className="space-y-3">
-      <h3 className="text-[13px] font-medium text-ink">Invite by email</h3>
+      <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-ink">Invite by email</h3>
       <form
         className="space-y-2"
         onSubmit={(e) => {
@@ -78,37 +78,28 @@ export function SharePeople({ journeyId }: { journeyId: string }) {
             placeholder="name@example.com"
             autoComplete="email"
             aria-label="Email address"
-            className="h-10 min-w-0 flex-1 rounded-md border border-hairline-hover bg-card px-3 text-[14px] text-ink outline-none placeholder:text-mute focus:border-accent pointer-coarse:h-11 max-sm:h-12"
+            className="h-10 min-w-0 flex-1 rounded-md border border-hairline-strong bg-deep px-3 text-[15px] text-ink outline-none placeholder:text-mute focus:border-accent pointer-coarse:h-11 max-sm:h-12"
           />
           <Button variant="primary" type="submit" disabled={busy || !email.trim()} className="!h-auto">
             <UserPlus size={14} /> Invite
           </Button>
         </div>
         <Toggle checked={canEdit} onChange={setCanEdit} label="Can edit" />
-        <p className="text-[12px] text-mute">{canEdit ? "They see and change everything, confirmation numbers and prices included." : "They see the plan. Confirmation numbers, prices and the budget stay private."}</p>
+        <p className="text-[13px] text-mute">{canEdit ? "They see and change everything, confirmation numbers and prices included." : "They see the plan. Confirmation numbers, prices and the budget stay private."}</p>
       </form>
-      {sent && <p className="text-[12px] text-ok">Invite sent to {sent}. The link works once and lasts 14 days.</p>}
+      {sent && <p className="text-[13px] text-ok">Invite sent to {sent}. The link works once and lasts 14 days.</p>}
       {members && members.length > 0 && (
-        <ul className="divide-y divide-hairline rounded-lg border border-hairline-strong">
+        <ul className="divide-y divide-hairline">
           {members.map((m) => (
-            <li key={m.id} className="flex items-center gap-3 px-3 py-2.5">
+            <li key={m.id} className="flex items-center gap-2 py-2.5">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[14px] text-ink">{m.name ?? m.email}</p>
-                <p className="truncate text-[12px] text-mute">{[m.name ? m.email : null, m.joined ? null : "Invited, hasn't joined yet"].filter(Boolean).join(" · ")}</p>
+                <p className="truncate text-[13px] text-mute">{[m.name ? m.email : null, m.joined ? null : "Invited, hasn't joined yet"].filter(Boolean).join(" · ")}</p>
               </div>
-              <select
-                aria-label={`What ${m.email} can do`}
-                value={m.canEdit ? "edit" : "view"}
-                disabled={busy}
-                onChange={(e) => change(m, e.target.value === "edit")}
-                className="h-8 cursor-pointer rounded-md border border-hairline-hover bg-card px-2 text-[13px] text-ink outline-none pointer-coarse:h-11"
-              >
-                <option value="edit">Can edit</option>
-                <option value="view">View only</option>
-              </select>
-              <button type="button" onClick={() => remove(m)} disabled={busy} aria-label={`Remove ${m.email}`} className="inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-ash hover:text-danger pointer-coarse:size-11">
-                <Trash2 size={14} />
-              </button>
+              <Select look="pill" align="end" label={`What ${m.email} can do`} value={m.canEdit ? "edit" : "view"} disabled={busy} onChange={(v) => change(m, v === "edit")} options={[["edit", "Can edit"], ["view", "View only"]]} />
+              <IconButton label={`Remove ${m.email}`} disabled={busy} onClick={() => remove(m)} className="-mr-2 hover:text-danger">
+                <Trash2 size={15} />
+              </IconButton>
             </li>
           ))}
         </ul>

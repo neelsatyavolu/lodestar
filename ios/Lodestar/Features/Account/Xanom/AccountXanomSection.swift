@@ -16,14 +16,14 @@ struct AccountXanomSection: View {
                               : nil)
             VStack(alignment: .leading, spacing: 0) {
                 if let email = profile.xanomEmail {
-                    AccountRow(title: "Signed in with Xanom · \(email)", detail: "Manage at accounts.xanom.co") {
+                    NavRow(title: "Signed in with Xanom", detail: "\(email). Manage it at accounts.xanom.co.") {
                         openURL(XanomFlow.manageURL)
                     }
                 } else {
-                    AccountRow(title: model.busy == .convert ? "Converting…" : "Convert to Xanom account",
+                    NavRow(title: model.busy == .convert ? "Converting…" : "Convert to Xanom account",
                                detail: "Uses \(profile.email)") { run(.convert) }
-                    Hairline()
-                    AccountRow(title: model.busy == .link ? "Linking…" : "Link an existing Xanom account",
+                    Hairline().padding(.leading, Sizes.cardPadding)
+                    NavRow(title: model.busy == .link ? "Linking…" : "Link an existing Xanom account",
                                detail: "For a Xanom account under another email") { run(.link) }
                 }
             }

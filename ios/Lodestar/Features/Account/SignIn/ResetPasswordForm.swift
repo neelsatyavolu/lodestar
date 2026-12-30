@@ -8,19 +8,13 @@ struct ResetPasswordForm: View {
     let onDone: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.xl) {
-            Text("Choose a new password")
-                .textStyle(.display)
-                .foregroundStyle(Color.ink)
-                .accessibilityAddTraits(.isHeader)
-            if model.resetDone { done } else { form }
-        }
+        if model.resetDone { done } else { form }
     }
 
     private var done: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
             Text("Your password is changed and you're signed in. Every other session was signed out.")
-                .textStyle(.bodyMD).foregroundStyle(Color.bodyText)
+                .textStyle(.body).foregroundStyle(Color.bodyText)
             Button("Back to Lodestar", action: onDone).buttonStyle(.lodestar(.link))
         }
     }
@@ -48,7 +42,7 @@ struct ResetPasswordForm: View {
                 Task { @MainActor in model.resetLink = first }
             }
             .labelStyle(.titleAndIcon)
-            .buttonBorderShape(.roundedRectangle(radius: Radius.md))
+            .buttonBorderShape(.roundedRectangle(radius: Radius.control))
             .tint(Color.elevated)
             .foregroundStyle(Color.ink)
         }

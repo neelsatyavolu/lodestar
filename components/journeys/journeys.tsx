@@ -1,16 +1,24 @@
-import { CalendarClock, Download, Mail, Plus, Trash2, Users } from "lucide-react";
+import { ChevronDown, Download, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { api, post } from "@/lib/client";
 import { toBook } from "@/lib/journeys/plan";
 import type { Item } from "@/lib/journeys/types";
 import type { Provider } from "../connect-ai";
-import { Button, Spinner } from "../ui";
+import { Bearing } from "../bearing";
+import { Floating } from "../floating";
+import { Hero } from "../hero";
+import { Reveal, useCascade } from "../motion";
+import { Button, IconButton, Select, Spinner, useDismiss } from "../ui";
+import type { MenuItem } from "./collapsible";
 import { EmailDialog, FlintDialog, WanderlogDialog } from "./connect-dialogs";
 import { ItemRow } from "./item-row";
 import { JourneyDetail } from "./journey-detail";
 import { NewTripDialog, type DraftRequest } from "./quick-start";
 import { countdown, dateRange, deadline, errorText, isPast, shortDate, tally, time12, travellers, type Overview, type PlanTrip } from "./shared";
+import { useInView } from "./place-cache";
 import { readLocation } from "./tabs";
+import { CoverArt, useCover } from "./trip-cover";
+import { TripChart } from "./trip-chart";
 
 // Trips: every trip, past and upcoming, built mostly from confirmations that
 // arrive by forwarding or through Flint. Plan shortlists with fare alerts sit
@@ -92,6 +100,8 @@ export function Journeys({ provider, onConnectAi, pairFlint, onPairShown, watchi
   }, [provider, waiting.length, readWaiting]);
 
   const updateJourney = useCallback((id: string, update: (j: PlanTrip) => PlanTrip) => setData((d) => (d ? { ...d, journeys: d.journeys.map((x) => (x.id === id ? update(x) : x)) } : d)), []);
+  const [showPast, setShowPast] = useState(false);
+  const cards = useCascade<HTMLUListElement>(`${data !== null}-${openId}`);
   const opened = data?.journeys.find((j) => j.id === openId) ?? null;
 
   if (opened)
@@ -116,6 +126,8 @@ export function Journeys({ provider, onConnectAi, pairFlint, onPairShown, watchi
   const past = (data?.journeys ?? []).filter((j) => isPast(j)).reverse();
   const failed = data?.mail.filter((m) => m.state === "failed") ?? [];
 
+  const empty = data !== null && data.journeys.length === 0;
+
   const fileItem = async (item: Item, journeyId: string) => {
     try {
       await api(`/api/journeys/items/${item.id}`, { method: "PATCH", body: JSON.stringify({ journeyId }) });
@@ -134,36 +146,44 @@ export function Journeys({ provider, onConnectAi, pairFlint, onPairShown, watchi
     }
   };
 
-  return (
-    <section className="pt-12 sm:pt-16">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-[clamp(32px,5vw,48px)]">Trips</h1>
-          <p className="mt-3 max-w-xl text-[16px] leading-relaxed text-body">Plan any trip day by day, with what to book, a checklist and a budget. Forward a confirmation or connect Flint and bookings file themselves.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="primary" onClick={() => show("new")}>
-            <Plus size={14} /> Plan a trip
-          </Button>
-          <Button variant="ghost" onClick={() => show("email")}>
-            <Mail size={14} /> Add by email
-          </Button>
-          <Button variant="ghost" onClick={() => show("flint")}>
-            Connect Flint
-          </Button>
-          <Button variant="ghost" onClick={() => show("wanderlog")}>
-            <Download size={14} /> Wanderlog
-          </Button>
-        </div>
-      </div>
+  const start = (
+    <>
+      <Button size={empty ? "lg" : "md"} variant="primary" onClick={() => show("new")}>
+        <Plus size={16} /> Plan a trip
+      </Button>
+      {!empty && <AddFrom items={[{ label: "Forward a confirmation", onSelect: () => show("email") }, { label: "Connect Flint", onSelect: () => show("flint") }, { label: "Import from Wanderlog", onSelect: () => show("wanderlog") }]} />}
+    </>
+  );
 
-      <div className="mt-8 space-y-12">
-        {error && <p className="text-[13px] text-danger">{error}</p>}
-        {notice && <p className="rounded-lg border border-hairline-strong bg-card px-4 py-3 text-[13px] text-body">{notice}</p>}
-        {!data && !error && <p className="text-[13px] text-mute">Loading…</p>}
+  return (
+    <section className="pt-6 sm:pt-10">
+      {empty ? (
+        <Hero title="Your trips," second="day by day." actions={start} art={<Bearing from="" to="" hints={["", ""]} busy={false} />}>
+          Plan any trip with what to book, a checklist and a budget. Bookings can file themselves from your email.
+        </Hero>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h1 className="font-display text-[clamp(32px,4.6vw,46px)] text-ink">Trips</h1>
+          <div className="flex flex-wrap gap-2">{start}</div>
+        </div>
+      )}
+
+      <div className="mt-6 space-y-11">
+        {error && (
+          <p role="alert" className="text-[14px] text-danger">
+            {error}
+          </p>
+        )}
+        {notice && <p className="rise rounded-xl bg-card px-5 py-3.5 text-[14px] text-ink">{notice}</p>}
+        {!data && !error && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="skeleton h-[340px] rounded-2xl" />
+            <div className="skeleton h-[340px] rounded-2xl max-sm:hidden" />
+          </div>
+        )}
 
         {(waiting.length > 0 || failed.length > 0) && (
-          <div className="rounded-lg border border-hairline-strong bg-card p-4 text-[14px]">
+          <div className="rounded-xl bg-card p-5 text-[15px]">
             {waiting.length > 0 &&
               (reading ? (
                 <p className="flex items-center gap-2 text-body">
@@ -188,14 +208,14 @@ export function Journeys({ provider, onConnectAi, pairFlint, onPairShown, watchi
             {[...waiting, ...failed].length > 0 && (
               <ul className="space-y-1 not-first:mt-2">
                 {[...waiting, ...failed].map((m) => (
-                  <li key={m.id} className="flex items-center gap-2 text-[13px] text-mute">
+                  <li key={m.id} className="flex items-center gap-2 text-[14px] text-mute">
                     <span className="min-w-0 flex-1 truncate">
-                      {m.subject || "(no subject)"} <span className="text-ash">· {m.sender}</span>
+                      {m.subject || "(no subject)"} <span className="text-mute">· {m.sender}</span>
                       {m.state === "failed" && <span className="text-danger"> · {m.error ?? "Couldn't be read"}</span>}
                     </span>
-                    <button type="button" onClick={() => forgetMail(m.id)} aria-label={`Forget ${m.subject}`} className="inline-flex size-7 pointer-coarse:size-11 cursor-pointer items-center justify-center text-ash hover:text-ink">
-                      <Trash2 size={13} />
-                    </button>
+                    <IconButton label={`Forget ${m.subject}`} onClick={() => forgetMail(m.id)} className="-mr-2 hover:text-ink">
+                      <Trash2 size={15} />
+                    </IconButton>
                   </li>
                 ))}
               </ul>
@@ -205,57 +225,48 @@ export function Journeys({ provider, onConnectAi, pairFlint, onPairShown, watchi
 
         {data && data.unfiled.length > 0 && (
           <div>
-            <h2 className="text-[13px] font-medium text-ink">Needs a trip</h2>
-            <p className="mt-1 text-[13px] text-mute">These didn&apos;t clearly belong to one trip. Choose where they go.</p>
-            <div className="mt-3 space-y-1">
+            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-ink">Needs a trip</h2>
+            <p className="mt-0.5 text-[14px] text-mute">These didn&apos;t clearly belong to one trip. Choose where they go.</p>
+            <div className="mt-3 space-y-2">
               {data.unfiled.map((item) => (
                 <div key={item.id} className="flex flex-wrap items-start gap-2 sm:flex-nowrap">
                   <ul className="min-w-0 flex-1">
                     <ItemRow item={item} onChanged={() => load()} onRemoved={() => load()} />
                   </ul>
-                  <select
-                    aria-label={`Trip for ${item.title}`}
-                    defaultValue=""
-                    onChange={(e) => e.target.value && fileItem(item, e.target.value)}
-                    className="mt-2 h-9 pointer-coarse:h-11 max-w-56 rounded-md border border-hairline-hover bg-card px-2 text-[13px] text-ink"
-                  >
-                    <option value="">Move to…</option>
-                    {data.journeys.filter((j) => !j.access).map((j) => (
-                      <option key={j.id} value={j.id}>
-                        {j.title}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="w-52 shrink-0 pt-3">
+                    <Select label={`Trip for ${item.title}`} value="" onChange={(id) => id && fileItem(item, id)} options={[["", "Move to…"], ...data.journeys.filter((j) => !j.access).map((j): [string, string] => [j.id, j.title])]} />
+                  </div>
                 </div>
               ))}
             </div>
           </div>
         )}
 
-        {data && data.journeys.length === 0 && (
-          <div className="grid gap-3 sm:grid-cols-3">
-            {[
-              { title: "Forward a confirmation", body: "Send any flight, hotel or restaurant email to your private address.", act: () => show("email"), label: "Get the address" },
-              { title: "Connect Flint", body: "New travel mail files itself, and the last year's comes in when you connect.", act: () => show("flint"), label: "Connect" },
-              { title: "Bring Wanderlog trips", body: "Import past and upcoming trips with their flights, hotels and plans.", act: () => show("wanderlog"), label: "Import" },
-            ].map((c) => (
-              <div key={c.title} className="flex flex-col rounded-lg border border-hairline-strong bg-card p-5">
-                <h3 className="text-[15px] font-medium text-ink">{c.title}</h3>
-                <p className="mt-2 flex-1 text-[13px] text-mute">{c.body}</p>
-                <button type="button" onClick={c.act} className="mt-4 cursor-pointer self-start text-[13px] text-accent hover:underline">
-                  {c.label}
-                </button>
-              </div>
+        {upcoming.length > 0 && (
+          <ul ref={cards} className="grid gap-4 sm:grid-cols-2" aria-label="Upcoming trips">
+            {upcoming.map((j, i) => (
+              // An odd one out leads the list at full width, so no row is left half empty.
+              <JourneyCard key={j.id} journey={j} wide={i === 0 && upcoming.length % 2 === 1} onOpen={() => setOpenId(j.id)} />
             ))}
-          </div>
+          </ul>
         )}
 
-        {upcoming.length > 0 && (
+        {empty && (
           <div>
-            <h2 className="mb-3 text-[13px] font-medium text-ink">Upcoming</h2>
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {upcoming.map((j) => (
-                <JourneyCard key={j.id} journey={j} onOpen={() => setOpenId(j.id)} />
+            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-ink">Already have bookings?</h2>
+            <ul className="mt-2 divide-y divide-hairline">
+              {[
+                { title: "Forward a confirmation", body: "Send any flight, hotel or restaurant email to your private address.", act: () => show("email"), label: "Get the address" },
+                { title: "Connect Flint", body: "New travel mail files itself, and the last year's comes in when you connect.", act: () => show("flint"), label: "Connect" },
+                { title: "Bring Wanderlog trips", body: "Import past and upcoming trips with their flights, hotels and plans.", act: () => show("wanderlog"), label: "Import" },
+              ].map((c) => (
+                <li key={c.title} className="flex flex-wrap items-center gap-x-6 gap-y-3 py-4">
+                  <div className="min-w-60 flex-1">
+                    <h3 className="text-[16px] font-medium text-ink">{c.title}</h3>
+                    <p className="mt-0.5 text-[14px] text-mute">{c.body}</p>
+                  </div>
+                  <Button onClick={c.act}>{c.label}</Button>
+                </li>
               ))}
             </ul>
           </div>
@@ -264,19 +275,25 @@ export function Journeys({ provider, onConnectAi, pairFlint, onPairShown, watchi
         {watching}
 
         {past.length > 0 && (
-          <details className="group">
-            <summary className="cursor-pointer text-[13px] font-medium text-ink marker:text-ash">Past trips ({past.length})</summary>
-            <ul className="mt-3 divide-y divide-hairline rounded-lg border border-hairline-strong">
-              {past.map((j) => (
-                <li key={j.id}>
-                  <button type="button" onClick={() => setOpenId(j.id)} className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left hover:bg-elevated">
-                    <span className="min-w-0 flex-1 truncate text-[14px] text-ink">{j.title}</span>
-                    <span className="shrink-0 text-[12px] text-ash">{dateRange(j.startDate, j.endDate)}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </details>
+          <div>
+            <button type="button" onClick={() => setShowPast(!showPast)} aria-expanded={showPast} className="group flex cursor-pointer items-center gap-2 text-[20px] font-semibold tracking-[-0.02em] text-ink">
+              Past trips <span className="font-normal text-mute tnum">{past.length}</span>
+              <ChevronDown size={18} className={`text-stone transition-[rotate,color] duration-(--spring-ms) ease-spring group-hover:text-ink ${showPast ? "rotate-180" : ""}`} aria-hidden />
+            </button>
+            <Reveal open={showPast}>
+              <ul className="-mx-3 pt-3">
+                {past.map((j) => (
+                  <li key={j.id}>
+                    <button type="button" onClick={() => setOpenId(j.id)} className="flex w-full cursor-pointer items-center gap-4 rounded-lg px-3 py-2.5 text-left hover:bg-card">
+                      <TripChart items={j.items} className="h-12 w-[72px] shrink-0 rounded-md" />
+                      <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-ink">{j.title}</span>
+                      <span className="shrink-0 text-[14px] text-mute tnum">{dateRange(j.startDate, j.endDate)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </Reveal>
+          </div>
         )}
       </div>
 
@@ -308,44 +325,67 @@ export function Journeys({ provider, onConnectAi, pairFlint, onPairShown, watchi
   );
 }
 
-function JourneyCard({ journey, onOpen }: { journey: PlanTrip; onOpen: () => void }) {
+/** The ways a trip comes in besides typing it. */
+function AddFrom({ items }: { items: MenuItem[] }) {
+  const [open, setOpen] = useState(false);
+  const root = useDismiss(open, () => setOpen(false));
+  return (
+    <div ref={root}>
+      <Button onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open}>
+        <Download size={15} /> Bring in bookings
+      </Button>
+      <Floating open={open} anchor={root} align="end" className="min-w-60">
+        <ul role="menu" className="p-1.5">
+          {items.map((m) => (
+            <li key={m.label} role="none">
+              <button type="button" role="menuitem" onClick={() => (setOpen(false), m.onSelect())} className="block w-full cursor-pointer rounded-md px-3 py-2 text-left text-[14px] text-body hover:bg-elevated hover:text-ink pointer-coarse:py-3">
+                {m.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Floating>
+    </div>
+  );
+}
+
+function JourneyCard({ journey, wide, onOpen }: { journey: PlanTrip; wide: boolean; onOpen: () => void }) {
+  const [ref, seen] = useInView<HTMLLIElement>();
+  const photo = useCover(seen ? journey.destination : null);
   const when = countdown(journey);
   const next = journey.items.find((i) => (i.status === "booked" || i.status === "planned") && i.startDate >= new Date().toLocaleDateString("en-CA"));
   const open = toBook(journey.items);
   const due = deadline(open[0]?.details.bookBy);
   return (
-    <li>
-      <button type="button" onClick={onOpen} className="flex h-full w-full cursor-pointer flex-col rounded-xl border border-hairline-strong bg-card p-5 text-left transition-colors duration-150 hover:border-hairline-hover">
-        <div className="flex w-full items-baseline justify-between gap-3">
-          <h3 className="min-w-0 truncate text-[17px] font-medium text-ink">{journey.title}</h3>
-          {when && <span className="shrink-0 text-[12px] text-accent">{when}</span>}
-        </div>
-        <p className="tnum mt-1 flex flex-wrap items-center gap-x-3 text-[13px] text-mute">
-          <span>{dateRange(journey.startDate, journey.endDate)}</span>
-          {journey.travelers && (
-            <span className="inline-flex items-center gap-1">
-              <Users size={12} aria-hidden /> {travellers(journey.travelers)}
+    <li ref={ref} className={wide ? "sm:col-span-2" : ""}>
+      <button type="button" onClick={onOpen} className={`group flex size-full cursor-pointer flex-col overflow-hidden rounded-2xl bg-card text-left hover:bg-hover ${wide ? "sm:grid sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]" : ""}`}>
+        <span className={`relative block w-full overflow-hidden bg-tint ${wide ? "h-44 sm:h-full sm:min-h-[260px]" : "h-44"}`}>
+          <span className="absolute inset-0 transition-[scale] duration-700 ease-spring group-hover:scale-[1.03]">
+            <CoverArt journey={journey} photo={photo} width={wide ? 1200 : 800} />
+          </span>
+        </span>
+        <span className={`flex w-full flex-1 flex-col p-5 ${wide ? "sm:justify-center sm:p-8" : ""}`}>
+          {when && <span className="text-[14px] font-medium text-accent">{when}</span>}
+          <span className={`mt-0.5 font-semibold tracking-[-0.025em] text-ink [text-wrap:balance] ${wide ? "text-[24px] leading-tight sm:text-[32px]" : "text-[22px] leading-tight"}`}>{journey.title}</span>
+          <span className="mt-1.5 text-[14px] text-mute tnum">{[dateRange(journey.startDate, journey.endDate), journey.travelers ? travellers(journey.travelers) : null].filter(Boolean).join(" · ")}</span>
+          {journey.access && (
+            <span className="text-[14px] text-mute">
+              Shared by {journey.access.owner}, {journey.access.role === "editor" ? "you can edit" : "view only"}
             </span>
           )}
-        </p>
-        {journey.access && (
-          <p className="mt-1 text-[12px] text-mute">
-            Shared by {journey.access.owner} · {journey.access.role === "editor" ? "can edit" : "view only"}
-          </p>
-        )}
-        <p className="mt-3 text-[13px] text-body">{tally(journey.items)}</p>
-        {open.length > 0 && (
-          <p className={`mt-1 inline-flex items-center gap-2 text-[12px] ${due?.tone === "danger" ? "text-danger" : due?.tone === "warn" ? "text-warn" : "text-mute"}`}>
-            <CalendarClock size={12} aria-hidden />
-            {open.length} to book{open[0].details.bookBy ? ` · next by ${shortDate(open[0].details.bookBy)}` : ""}
-          </p>
-        )}
-        {next && (
-          <p className="mt-1 truncate text-[12px] text-ash">
-            Next: {next.title}
-            {next.startTime ? ` at ${time12(next.startTime)}` : ""}
-          </p>
-        )}
+          <span className="mt-4 text-[14px] text-body">{tally(journey.items)}</span>
+          {next && (
+            <span className="mt-0.5 truncate text-[14px] text-body">
+              Next: {next.title}
+              {next.startTime ? ` at ${time12(next.startTime)}` : ""}
+            </span>
+          )}
+          {open.length > 0 && (
+            <span className={`mt-0.5 text-[14px] ${due?.tone === "danger" ? "text-danger" : due?.tone === "warn" ? "text-warn" : "text-body"}`}>
+              {open.length} to book{open[0].details.bookBy ? `, next by ${shortDate(open[0].details.bookBy)}` : ""}
+            </span>
+          )}
+        </span>
       </button>
     </li>
   );

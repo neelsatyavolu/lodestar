@@ -2,110 +2,98 @@ import SwiftUI
 
 /// Bundled faces (PostScript names). Registered through `UIAppFonts` in Info.plist.
 enum FontFace: String, CaseIterable {
-    case sans = "Geist-Regular"
-    case sansMedium = "Geist-Medium"
-    case sansSemibold = "Geist-SemiBold"
+    case sans = "Figtree-Regular"
+    case sansMedium = "Figtree-Medium"
+    case sansSemibold = "Figtree-SemiBold"
+    /// Only for text someone copies letter by letter: confirmation codes, addresses, tokens.
     case mono = "GeistMono-Regular"
     case monoMedium = "GeistMono-Medium"
-    /// Newsreader: what people read (heroes, trip and hotel names). Has optical sizes per weight file.
-    case serif = "Newsreader-Regular"
-    case serifMedium = "Newsreader-Medium"
 }
 
-/// Ink & Instrument type scale (~/DESIGN.md v3: Newsreader display, Geist UI, Geist Mono numbers). Apply with `.textStyle(_:)`, which sets
-/// the font (Dynamic Type aware), tracking and line spacing together.
+/// The type scale (DESIGN.md: Figtree throughout, weights 400, 500 and 600). Apply with `.textStyle(_:)`,
+/// which sets the font (Dynamic Type aware), tracking and line spacing together.
 enum TextStyle: CaseIterable {
-    case displayXXL, displayXL, display, displayLG
-    /// Newsreader 22: a hotel's or trip's name inside a card.
+    /// The line that opens a tab.
+    case hero
+    /// A trip's name, a pushed page's title.
+    case title
+    /// A section of a page.
+    case section
+    /// The name on a card, and a card's price.
     case headline
-    case headingMD, headingSM, subtitle
-    case bodyLG, bodyMD, bodySM
-    case button, buttonSmall, chip, label, caption, hint
-    case code, codeSmall
+    /// A row's title.
+    case row
+    case bodyLG, body
+    case button, buttonSmall, chip, label, caption
+    /// Under a price or a field. The smallest text in the app.
+    case hint
+    /// Copyable codes only.
+    case code
 
     var face: FontFace {
         switch self {
-        case .displayXXL, .displayXL, .display, .headline: .serif
-        case .headingMD, .headingSM, .button, .buttonSmall: .sansMedium
-        case .code, .codeSmall: .mono
-        default: .sans
+        case .hero, .title, .section, .headline: .sansSemibold
+        case .row, .button, .buttonSmall, .label: .sansMedium
+        case .code: .monoMedium
+        case .bodyLG, .body, .chip, .caption, .hint: .sans
         }
     }
 
     var size: CGFloat {
         switch self {
-        case .displayXXL: 72
-        case .displayXL: 56
-        case .display: 44
-        case .displayLG: 48
-        case .headline: 22
-        case .headingMD: 22
-        case .headingSM: 18
-        case .subtitle: 19
+        case .hero: 34
+        case .title: 28
+        case .section: 20
+        case .headline: 18
+        case .row, .button: 16
         case .bodyLG: 17
-        case .bodyMD: 15
-        case .bodySM: 14
-        case .button: 14
-        case .buttonSmall: 13
-        case .chip: 13
-        case .label, .caption: 12
-        case .hint: 11
-        case .code: 13
-        case .codeSmall: 12
+        case .body: 15
+        case .buttonSmall, .chip: 14
+        case .label, .caption, .code: 13
+        case .hint: 12
         }
     }
 
     /// Line height as a multiple of the size (CSS `line-height`).
     var lineHeight: CGFloat {
         switch self {
-        case .displayXXL, .displayXL, .display: 1.04
-        case .displayLG: 1.1
-        case .headline: 1.2
-        case .headingMD: 1.4
-        case .headingSM: 1.35
-        case .subtitle: 1.45
-        case .bodyLG: 1.6
-        case .bodyMD: 1.55
-        case .bodySM: 1.45
-        case .button, .buttonSmall: 1.43
-        case .code, .codeSmall: 1.65
-        default: 1.5
+        case .hero: 1.1
+        case .title: 1.15
+        case .section, .headline: 1.25
+        case .row, .button, .buttonSmall, .chip, .label: 1.3
+        case .bodyLG, .body: 1.45
+        case .caption, .hint, .code: 1.4
         }
     }
 
     /// Tracking in em.
     var trackingEm: CGFloat {
         switch self {
-        case .displayXXL, .displayXL, .display: -0.015
-        case .displayLG: -0.04
-        case .headingMD: -0.01
+        case .hero: -0.03
+        case .title: -0.025
+        case .section: -0.015
+        case .headline: -0.01
         default: 0
         }
     }
 
     var relativeTo: Font.TextStyle {
         switch self {
-        case .displayXXL, .displayXL, .display, .displayLG: .largeTitle
-        case .headingMD, .headline: .title2
-        case .headingSM, .subtitle: .title3
-        case .bodyLG: .body
-        case .bodyMD, .bodySM, .button, .buttonSmall, .chip: .callout
-        case .label, .caption, .codeSmall: .caption
-        case .hint: .caption2
-        case .code: .footnote
+        case .hero: .largeTitle
+        case .title: .title
+        case .section: .title3
+        case .headline: .headline
+        case .row, .bodyLG, .button: .body
+        case .body, .buttonSmall, .chip: .subheadline
+        case .label, .caption, .code: .footnote
+        case .hint: .caption
         }
     }
 
     var font: Font { .custom(face.rawValue, size: size, relativeTo: relativeTo) }
     var tracking: CGFloat { trackingEm * size }
-    var lineSpacing: CGFloat { max(0, (lineHeight - 1.15) * size) }
-}
-
-extension Font {
-    /// A bundled face at a fixed design size that still scales with Dynamic Type.
-    static func geist(_ face: FontFace, size: CGFloat, relativeTo style: Font.TextStyle = .body) -> Font {
-        .custom(face.rawValue, size: size, relativeTo: style)
-    }
+    /// Figtree's own line is 1.2 of its size.
+    var lineSpacing: CGFloat { max(0, (lineHeight - 1.2) * size) }
 }
 
 private struct TextStyleModifier: ViewModifier {
@@ -120,7 +108,7 @@ private struct TextStyleModifier: ViewModifier {
 }
 
 extension View {
-    /// Applies an Ink & Instrument type style. Numbers that line up should also get `.monospacedDigit()`.
+    /// Applies a type style. Times, prices, dates and counts also get `.monospacedDigit()`.
     func textStyle(_ style: TextStyle) -> some View {
         modifier(TextStyleModifier(style: style))
     }

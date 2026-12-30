@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Dialog } from "./dialog";
 import { Button } from "./ui";
 
@@ -34,10 +34,14 @@ function answer(yes: boolean) {
 const subscribe = (l: () => void) => (listeners.add(l), () => listeners.delete(l));
 
 export function ConfirmHost() {
-  const ask = useSyncExternalStore(subscribe, () => current, () => null);
+  const now = useSyncExternalStore(subscribe, () => current, () => null);
+  // The last question stays written while the dialog closes.
+  const [last, setLast] = useState<Ask | null>(null);
+  if (now && now !== last) setLast(now);
+  const ask = now ?? last;
   return (
     <Dialog
-      open={ask !== null}
+      open={now !== null}
       onClose={() => answer(false)}
       title={ask?.title ?? ""}
       width={420}
@@ -52,7 +56,7 @@ export function ConfirmHost() {
         </div>
       }
     >
-      {ask?.body ? <p className="px-5 py-4 text-[14px] text-body">{ask.body}</p> : <span />}
+      {ask?.body ? <p className="px-6 pb-2 text-[14px] leading-relaxed text-body">{ask.body}</p> : <span />}
     </Dialog>
   );
 }

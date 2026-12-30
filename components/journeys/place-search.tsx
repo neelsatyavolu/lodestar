@@ -2,7 +2,8 @@ import { BedDouble, MapPin, Plane, Search, StickyNote, UtensilsCrossed } from "l
 import { useEffect, useId, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import type { LatLng, PlaceDetails, Suggestion } from "@/lib/places/types";
-import { Spinner } from "../ui";
+import { Floating } from "../floating";
+import { Spinner, useDismiss } from "../ui";
 import { errorText } from "./shared";
 
 // Search as you type for a place, biased to where the trip is: pick with the
@@ -14,7 +15,7 @@ const DEBOUNCE_MS = 200;
 
 function KindIcon({ s }: { s: Suggestion }) {
   const Icon = s.category === "Airport" ? Plane : s.kind === "dining" ? UtensilsCrossed : s.kind === "stay" ? BedDouble : MapPin;
-  return <Icon size={14} className="mt-0.5 shrink-0 text-ash" aria-hidden />;
+  return <Icon size={14} className="mt-0.5 shrink-0 text-mute" aria-hidden />;
 }
 
 /** The query's words in bold within a result's name, as search lists do. */
@@ -42,10 +43,10 @@ export function PlaceSearch({ near, label, placeholder, initial = "", autoFocus 
   const [searching, setSearching] = useState(false);
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(autoFocus && initial.length > 1);
+  const root = useDismiss(open, () => setOpen(false));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const session = useRef<string | null>(null);
-  const root = useRef<HTMLDivElement>(null);
   const listId = `places-${useId().replace(/:/g, "")}`;
   const text = q.trim();
   // A fresh object each render; searches re-run only when the place itself moves.
@@ -77,13 +78,6 @@ export function PlaceSearch({ near, label, placeholder, initial = "", autoFocus 
       ctrl.abort();
     };
   }, [text, nearKey]);
-
-  useEffect(() => {
-    if (!open) return;
-    const down = (e: MouseEvent) => root.current && !root.current.contains(e.target as Node) && setOpen(false);
-    document.addEventListener("mousedown", down);
-    return () => document.removeEventListener("mousedown", down);
-  }, [open]);
 
   const reset = () => {
     setQ("");
@@ -127,14 +121,15 @@ export function PlaceSearch({ near, label, placeholder, initial = "", autoFocus 
       setActive((a) => (a - 1 + options.length) % options.length);
     } else if (e.key === "Enter") {
       e.preventDefault();
-      choose(options[active] ?? null);
+      // Only from an open list that answers what is typed now.
+      if (open && results?.q === text) choose(options[active] ?? null);
     }
   };
 
   return (
     <div ref={root} className="relative">
-      <div className="flex h-11 items-center gap-2 rounded-lg border border-hairline bg-card px-3 focus-within:border-accent">
-        <Search size={15} className="shrink-0 text-ash" aria-hidden />
+      <div className="flex h-11 items-center gap-2 rounded-md border border-hairline-strong bg-card px-3 focus-within:border-accent">
+        <Search size={15} className="shrink-0 text-mute" aria-hidden />
         <input
           value={q}
           onChange={(e) => {
@@ -156,36 +151,34 @@ export function PlaceSearch({ near, label, placeholder, initial = "", autoFocus 
           autoFocus={autoFocus}
           // The box around it shows focus; the page-wide ring would draw a second one inside.
           style={{ boxShadow: "none" }}
-          className="h-full min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-mute"
+          className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-mute focus-visible:outline-none!"
           disabled={busy}
         />
         {(searching || busy) && <Spinner />}
       </div>
-      {error && <p className="mt-1 text-[12px] text-danger">{error}</p>}
-      {open && (options.length > 0 || nothing) && (
-        <div className="absolute left-0 right-0 top-full z-30 mt-1 overflow-hidden rounded-lg border border-hairline-strong bg-card">
+      {error && <p className="mt-1 text-[13px] text-danger">{error}</p>}
+      <Floating open={open && (options.length > 0 || nothing)} anchor={root} fit="match">
           {nothing && <p className="px-3 py-3 text-[13px] text-mute">No places match “{text}”. Try the name and the city.</p>}
-          <ul id={listId} role="listbox" className="max-h-[340px] overflow-y-auto py-1">
+          <ul id={listId} role="listbox" className="p-1.5">
             {options.map((s, i) => (
               <li key={s?.id ?? "note"} id={`${listId}-${i}`} role="option" aria-selected={i === active}>
                 <button
                   type="button"
                   onMouseEnter={() => setActive(i)}
                   onClick={() => choose(s)}
-                  className={`flex w-full cursor-pointer items-start gap-3 px-3 py-2 text-left ${i === active ? "bg-hover" : ""}`}
+                  className={`flex w-full cursor-pointer items-start gap-3 rounded-md px-3 py-2 text-left ${i === active ? "bg-elevated" : ""}`}
                 >
-                  {s ? <KindIcon s={s} /> : <StickyNote size={14} className="mt-0.5 shrink-0 text-ash" aria-hidden />}
+                  {s ? <KindIcon s={s} /> : <StickyNote size={14} className="mt-0.5 shrink-0 text-mute" aria-hidden />}
                   <span className="min-w-0">
                     <span className="block truncate text-[14px] text-body">{s ? <Highlight text={s.name} q={text} /> : `Add “${text}” as a note`}</span>
-                    {s && (s.category || s.secondary) && <span className="block truncate text-[12px] text-mute">{[s.category, s.secondary].filter(Boolean).join(" · ")}</span>}
+                    {s && (s.category || s.secondary) && <span className="block truncate text-[13px] text-mute">{[s.category, s.secondary].filter(Boolean).join(" · ")}</span>}
                   </span>
                 </button>
               </li>
             ))}
           </ul>
-          {rows.length > 0 && <p className="border-t border-hairline px-3 py-2 text-right text-[12px] text-ash">{results?.provider === "google" ? "Results from Google Maps" : "Results from OpenStreetMap"}</p>}
-        </div>
-      )}
+          {rows.length > 0 && <p className="px-3 pb-2.5 pt-1 text-[13px] text-mute">{results?.provider === "google" ? "Results from Google Maps" : "Results from OpenStreetMap"}</p>}
+      </Floating>
     </div>
   );
 }

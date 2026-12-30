@@ -26,33 +26,41 @@ private struct SearchScreen: View {
     @Bindable var model: SearchModel
     @Environment(AppState.self) private var app
     @State private var path: [Itinerary] = []
+    /// The form is open again over results; otherwise they show what was searched.
+    @State private var isEditing = false
+    private static let top = "top"
 
     var body: some View {
         NavigationStack(path: $path) {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: Spacing.xl) {
-                        if model.result == nil {
-                            HeroTitle(line1: "Lower fares.", line2: "Sellers you can trust.", paragraph: SearchCopy.hero)
-                                .padding(.top, Spacing.screenTop)
-                        }
-                        SearchFormView(form: $model.form, isSearching: model.isSearching, onSubmit: runSearch)
-                        preferenceRow
+                        searchArea
                         if let error = model.error {
                             InlineError(message: error).card()
                         }
                         content(proxy: proxy)
                     }
                     .padding(.horizontal, Spacing.gutter)
+                    .padding(.top, Spacing.screenTop)
                     .padding(.bottom, Spacing.xxxl)
+                    .motion(value: showsForm)
+                    .motion(value: model.result == nil)
+                    .id(Self.top)
+                }
+                // The form folds away when results land; without this they'd open partway down.
+                .onChange(of: model.isSearching) { _, busy in
+                    if !busy, model.result != nil { withMotion { proxy.scrollTo(Self.top, anchor: .top) } }
                 }
                 .scrollDismissesKeyboard(.interactively)
+                .statusBarPlane()
             }
             .canvasBackground()
             .navigationTitle("Search")
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Itinerary.self) { it in detail(it) }
         }
+        .onChange(of: app.tabReselections) { if app.selectedTab == .search { path = [] } }
         .onChange(of: model.form) { _, form in publishForm(form) }
         .onChange(of: app.preferencesRevision) { _, _ in preferencesChanged() }
         .onChange(of: model.filters.trustedOnly) { _, on in app.trustedOnly = on }
@@ -67,35 +75,54 @@ private struct SearchScreen: View {
 
     // MARK: - Sections
 
+    private var showsForm: Bool { model.result == nil || isEditing }
+
+    @ViewBuilder private var searchArea: some View {
+        if model.result == nil {
+            VStack(alignment: .leading, spacing: Spacing.lg) {
+                HeroTitle(title: "Lower fares.\nSellers you can trust.", paragraph: SearchCopy.hero)
+                BearingLine(from: model.form.from.joined(), to: model.form.to.joined(), isBusy: model.isSearching)
+            }
+            .rise()
+        }
+        if showsForm {
+            VStack(alignment: .leading, spacing: Spacing.md) {
+                SearchFormView(form: $model.form, isSearching: model.isSearching, onSubmit: runSearch)
+                preferenceRow
+            }
+            .transition(.opacity)
+        } else {
+            // What these results answer, which the form may have moved on from.
+            let shown = model.searched ?? model.form
+            SearchSummary(title: SearchCopy.route(shown), detail: SearchCopy.details(shown)) { isEditing = true }
+                .transition(.opacity)
+        }
+    }
+
     private var preferenceRow: some View {
         FlowLayout(spacing: Spacing.xs + 2, lineSpacing: Spacing.xs + 2) {
             ForEach(SearchPreferenceChips.chips(app.preferences), id: \.self) { Pill(text: $0) }
-            Button(app.isSignedIn ? "Edit preferences" : "Set alliances and preferences") { app.present(.preferences) }
-                .buttonStyle(.lodestar(.link)).textStyle(.caption)
-            if !app.isSignedIn {
-                Button { app.present(.register) } label: {
-                    Text("\(Text("· ").foregroundStyle(Color.ash))\(Text("create an account").foregroundStyle(Color.charcoal))\(Text(" to keep them").foregroundStyle(Color.ash))")
-                }
-                .buttonStyle(.plain).textStyle(.caption)
-            }
+            Button(app.isSignedIn ? "Edit preferences" : "Set travel preferences") { app.present(.preferences) }
+                .buttonStyle(.lodestar(.link, small: true))
         }
     }
 
     @ViewBuilder private func content(proxy: ScrollViewProxy) -> some View {
         if model.isSearching && model.result == nil {
-            SkeletonList(count: 4, height: 96)
+            SkeletonList(count: 4, height: 176)
         } else if let result = model.result {
             VStack(alignment: .leading, spacing: Spacing.xl) {
+                if model.isSearching { BearingProgress(label: "Searching again…") }
                 if !result.warnings.isEmpty {
                     Text("Some extra checks didn't finish: \(result.warnings.joined(separator: "; "))")
-                        .textStyle(.caption).foregroundStyle(Color.ash)
+                        .textStyle(.caption).foregroundStyle(Color.mute)
                 }
                 HackCardsView(hacks: model.hacks) { hack in onHack(hack, proxy: proxy) }
                 DateStripView(days: model.calendar.days, selected: model.searched?.depart ?? model.form.depart) { day in
                     model.pick(day, preferences: app.preferences)
                 }
                 if model.calendar == .loading {
-                    Text("Checking prices three days either side…").textStyle(.caption).foregroundStyle(Color.ash)
+                    BearingProgress(label: "Checking three days either side…")
                 }
                 splitPanel(result).id(SearchCopy.splitAnchor)
                 if result.itineraries.isEmpty {
@@ -107,7 +134,7 @@ private struct SearchScreen: View {
             }
             .opacity(model.isSearching ? 0.5 : 1)
             .allowsHitTesting(!model.isSearching)
-            .animation(Motion.fast, value: model.isSearching)
+            .motion(Motion.fast, value: model.isSearching)
         }
     }
 
@@ -140,16 +167,18 @@ private struct SearchScreen: View {
     // MARK: - Actions
 
     private func runSearch() {
+        dismissKeyboard()
+        isEditing = false
         model.search(preferences: app.preferences)
     }
 
     private func onHack(_ hack: Hack, proxy: ScrollViewProxy) {
         switch model.perform(hack, preferences: app.preferences) {
         case .focus(let it):
-            withAnimation(Motion.enter) { proxy.scrollTo(it.id, anchor: .center) }
+            withMotion { proxy.scrollTo(it.id, anchor: .center) }
             path.append(it)
         case .openSplit:
-            withAnimation(Motion.enter) { proxy.scrollTo(SearchCopy.splitAnchor, anchor: .top) }
+            withMotion { proxy.scrollTo(SearchCopy.splitAnchor, anchor: .top) }
         case .searched, .none:
             break
         }
@@ -176,12 +205,24 @@ private struct SearchScreen: View {
         guard let query = app.pendingFlightSearch else { return }
         app.pendingFlightSearch = nil
         path = []
+        isEditing = false
         model.search(SearchForm(query: query), preferences: app.preferences)
     }
 }
 
 enum SearchCopy {
-    static let hero = "Live prices from Google Flights, checked seller by seller. Every search also tries nearby airports, nearby dates and two one-way tickets, and leaves out agencies we haven't vetted."
+    static let hero = "Live prices from Google Flights, checked seller by seller."
     static let noFlights = "No flights found for these dates. Try nearby dates or other airports."
     static let splitAnchor = "search-split"
+
+    /// "SFO, OAK to LIS".
+    static func route(_ form: SearchForm) -> String {
+        "\(form.from.joined(separator: ", ")) to \(form.to.joined(separator: ", "))"
+    }
+
+    /// "Nov 20 – 27, 2026 · 1 adult · Economy".
+    static func details(_ form: SearchForm) -> String {
+        let dates = DateText.tripRange(form.depart, form.roundTrip ? form.returnDate : nil)
+        return [dates, plural(form.adults, "adult"), form.cabin.label].joined(separator: " · ")
+    }
 }

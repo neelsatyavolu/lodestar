@@ -2,8 +2,11 @@ import Foundation
 import Observation
 
 /// Tabs of the root TabView. Trips is always there; signed out it asks to sign in (as on the web).
-enum AppTab: String, Hashable, Sendable {
+enum AppTab: String, CaseIterable, Hashable, Sendable {
     case search, stays, plan, trips, account
+
+    /// Its place in the bar, so pages know which side they come in from.
+    var position: Int { Self.allCases.firstIndex(of: self) ?? 0 }
 }
 
 /// App-wide sheets any feature can ask for, presented by `RootView`.
@@ -60,6 +63,8 @@ final class AppState {
     var trustedOnly = Preferences.default.trustedOnly
 
     var selectedTab: AppTab = .search
+    /// Counts taps on the tab already open; its stack pops to its first page.
+    var tabReselections = 0
     var sheet: AppSheet?
     /// Shown once, right after a successful register.
     var isOnboardingPresented = false
@@ -102,6 +107,8 @@ final class AppState {
             try? await signIn(email: email, password: password)
         }
         if let tab = defaults.string(forKey: "LodestarTab").flatMap(AppTab.init(rawValue:)) { selectedTab = tab }
+        // `-LodestarOnboarding YES` opens the first-run questions, which lead into the tour.
+        if defaults.bool(forKey: "LodestarOnboarding") { isOnboardingPresented = true }
         #endif
         await refreshAIStatus()
     }

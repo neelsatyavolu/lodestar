@@ -11,39 +11,12 @@ struct TripsStopEditSheet: View {
     @State private var error: String?
 
     var body: some View {
-        NavigationStack {
-            VStack(alignment: .leading, spacing: Spacing.lg) {
-                LodestarField(label: "Title", text: $title, submitLabel: .next)
-                VStack(alignment: .leading, spacing: Spacing.xs + 2) {
-                    Text("Note").textStyle(.label).foregroundStyle(Color.charcoal)
-                    TextEditor(text: $note)
-                        .font(TextStyle.bodySM.font)
-                        .scrollContentBackground(.hidden)
-                        .padding(Spacing.sm)
-                        .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.md))
-                        .overlay(alignment: .topLeading) {
-                            if note.isEmpty {
-                                Text("What to order, who's coming, how to get there")
-                                    .textStyle(.bodySM).foregroundStyle(Color.mute)
-                                    .padding(.horizontal, Spacing.md).padding(.vertical, Spacing.md + 4)
-                                    .allowsHitTesting(false)
-                            }
-                        }
-                        .overlay(RoundedRectangle(cornerRadius: Radius.md).strokeBorder(Color.hairlineHover, lineWidth: Sizes.hairline))
-                        .frame(minHeight: 160)
-                        .accessibilityLabel("Note")
-                }
-                if let error { InlineError(message: error) }
-                Spacer(minLength: 0)
-            }
-            .padding(Sizes.sheetPadding)
-            .canvasBackground()
-            .navigationTitle("Edit stop")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).disabled(busy) }
-            }
+        SheetScaffold(title: "Edit stop") {
+            LodestarField(label: "Title", text: $title, submitLabel: .next)
+            NoteField(label: "Note", text: $note, placeholder: "What to order, who's coming, how to get there")
+        } footer: {
+            if let error { InlineError(message: error) }
+            Button("Save", action: save).buttonStyle(.lodestar(.primary, fullWidth: true, isLoading: busy)).disabled(busy)
         }
         .onAppear {
             title = item.title

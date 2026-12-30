@@ -32,14 +32,21 @@ final class TripsPlaceCache {
     }
 
     /// The destination's cover photo: first Google suggestion for the name, then its first photo.
+    /// Looked up once per destination: the search and the photo are both paid Google calls.
     func coverPhoto(for destination: String) async -> String? {
+        let key = destination.lowercased()
+        if let known = Self.covers[key] { return known }
         guard destination.count >= 2,
               let result = try? await app.api.send(API.Places.search(query: destination)),
               let first = result.suggestions.first(where: \.isGoogle)
         else { return nil }
         await load(first.id)
-        return details[first.id]?.value?.photos.first
+        guard let place = details[first.id]?.value else { return nil }
+        Self.covers[key] = .some(place.photos.first)
+        return place.photos.first
     }
+
+    private static var covers: [String: String?] = [:]
 }
 
 /// The place search box ("Add a place", "Pick the place to pin it"): debounced, one Google

@@ -16,10 +16,12 @@ final class TripsListModel {
     private var readProviders: Set<AIProvider> = []
 
     let fares: FareWatchListModel
+    let places: TripsPlaceCache
 
     init(app: AppState) {
         self.app = app
         self.fares = FareWatchListModel(app: app)
+        self.places = TripsPlaceCache(app: app)
     }
 
     var list: JourneyList? { state.value }

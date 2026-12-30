@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   addDaysIso,
   addMonths,
@@ -17,7 +17,8 @@ import {
 } from "@/lib/calendar";
 import { post } from "@/lib/client";
 import type { DayPrice } from "@/lib/types";
-import { Button, Spinner } from "./ui";
+import { Floating } from "./floating";
+import { Button, IconButton, Segmented, Spinner, useDismiss } from "./ui";
 
 const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
 const MAX_AHEAD_DAYS = 330; // Google sells about 11 months out
@@ -102,8 +103,8 @@ function Month({
   const end = range.return ?? (phase === "return" && hover && hover >= range.depart ? hover : null);
   return (
     <div className="min-w-0 flex-1">
-      <div className="mb-2 text-center text-sm font-medium text-ink">{monthLabel(month)}</div>
-      <div className="grid grid-cols-7 text-center text-[12px] text-ash">
+      <div className="mb-2 text-center text-[14px] font-semibold text-ink">{monthLabel(month)}</div>
+      <div className="grid grid-cols-7 text-center text-[12px] text-mute">
         {WEEKDAYS.map((w, i) => (
           <div key={i} className="pb-2">
             {w}
@@ -122,7 +123,7 @@ function Month({
             const price = prices.get(day);
             const edge = isStart || isEnd;
             return (
-              <div key={day} className={`relative ${inRange ? "bg-hover" : ""} ${isStart && end && end !== day ? "rounded-l-md bg-hover" : ""} ${isEnd && !isStart ? "rounded-r-md bg-hover" : ""}`}>
+              <div key={day} className={`relative ${inRange || (isStart && end && end !== day) || (isEnd && !isStart) ? "bg-tint" : ""} ${isStart ? "rounded-l-md" : ""} ${isEnd ? "rounded-r-md" : ""}`}>
                 <button
                   type="button"
                   disabled={disabled}
@@ -133,13 +134,13 @@ function Month({
                   onClick={() => onPick(day)}
                   onMouseEnter={() => onHover(day)}
                   onFocus={() => onFocusDay(day)}
-                  className={`relative flex h-11 w-full cursor-pointer flex-col items-center justify-center rounded-md text-[13px] tnum disabled:cursor-default disabled:text-stone max-sm:h-12 ${
-                    edge ? "bg-primary text-primary-on" : disabled ? "" : "text-ink hover:bg-hover"
+                  className={`relative flex h-11 w-full cursor-pointer flex-col items-center justify-center rounded-md text-[14px] tnum disabled:cursor-default disabled:text-stone max-sm:h-12 ${
+                    edge ? "bg-primary text-primary-on" : disabled ? "" : "text-ink hover:bg-elevated"
                   }`}
                 >
                   <span className={day === today && !edge ? "underline decoration-accent decoration-2 underline-offset-4" : ""}>{dayOfMonth(day)}</span>
                   {price !== undefined && !disabled && (
-                    <span className={`text-[10px] leading-none ${edge ? "text-primary-on/70" : day === cheapest ? "text-accent" : "text-ash"}`}>${Math.round(price)}</span>
+                    <span className={`mt-0.5 text-[12px] leading-none ${edge ? "text-primary-on/70" : day === cheapest ? "font-semibold text-accent" : "text-mute"}`}>${Math.round(price)}</span>
                   )}
                 </button>
               </div>
@@ -156,7 +157,7 @@ export function DateRangeField({ depart, ret, roundTrip, today, onChange, onRoun
   const [view, setView] = useState<Iso>(monthStart(depart));
   const [focused, setFocused] = useState<Iso>(depart);
   const [hover, setHover] = useState<Iso | null>(null);
-  const root = useRef<HTMLDivElement>(null);
+  const root = useDismiss(open, () => setOpen(false));
   const max = addDaysIso(today, MAX_AHEAD_DAYS);
   const second = addMonths(view, 1);
   const nights = roundTrip ? (ret ? Math.max(1, nightsBetween(depart, ret)) : DEFAULT_NIGHTS) : null;
@@ -177,27 +178,10 @@ export function DateRangeField({ depart, ret, roundTrip, today, onChange, onRoun
     setOpen(true);
   };
 
-  // Close on outside click and Escape.
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (root.current && !root.current.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
   // Keep keyboard focus on the focused day as it moves.
   useEffect(() => {
-    if (open) root.current?.querySelector<HTMLButtonElement>(`[data-day="${focused}"]`)?.focus();
-  }, [open, focused, view]);
+    if (open) root.current?.querySelector<HTMLButtonElement>(`[data-day="${focused}"]`)?.focus({ preventScroll: true });
+  }, [open, focused, view, root]);
 
   const choose = (day: Iso) => {
     const result = pick({ depart, return: ret }, day, phase, roundTrip);
@@ -233,56 +217,49 @@ export function DateRangeField({ depart, ret, roundTrip, today, onChange, onRoun
       type="button"
       onClick={onClick}
       aria-expanded={open && active}
-      className={`block w-full cursor-pointer px-3 py-3 text-left ${active && open ? "bg-hover" : "hover:bg-hover"} ${dim ? "text-mute" : ""}`}
+      className={`block h-full w-full cursor-pointer rounded-lg px-4 py-3 text-left ${active && open ? "bg-elevated" : "bg-deep hover:bg-elevated"}`}
     >
-      <span className="block text-[12px] text-ash">{label}</span>
-      <span className={`mt-1 block text-[15px] tnum ${dim ? "text-mute" : "text-ink"}`}>{value}</span>
+      <span className="block text-[13px] text-mute">{label}</span>
+      <span className={`mt-1 block text-[16px] leading-7 tnum ${dim ? "text-mute" : "text-ink"}`}>{value}</span>
     </button>
   );
 
   return (
     <div ref={root} className="relative h-full">
-      <div className="grid h-full grid-cols-2">
-        <div className="border-r border-hairline">{cell("Depart", shortLabel(depart), phase === "depart", () => openAt("depart"))}</div>
+      <div className="grid h-full grid-cols-2 gap-2">
+        {cell("Depart", shortLabel(depart), phase === "depart", () => openAt("depart"))}
         {cell("Return", roundTrip ? (ret ? shortLabel(ret) : "Add return") : "One way", phase === "return", () => {
           if (!roundTrip) onRoundTrip(true);
           openAt("return");
         }, !roundTrip || !ret)}
       </div>
 
-      {open && (
-        <div
-          role="dialog"
-          aria-label={phase === "depart" ? "Choose departure date" : "Choose return date"}
-          className="rise absolute right-0 top-full z-40 mt-2 w-[min(680px,calc(100vw-32px))] rounded-xl border border-hairline-strong bg-card p-4 max-lg:right-auto max-lg:left-1/2 max-lg:-translate-x-1/2"
-        >
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <div className="inline-flex rounded-md border border-hairline-strong p-1 pointer-coarse:p-0 text-[13px]">
-              {[true, false].map((rt) => (
-                <button
-                  key={String(rt)}
-                  type="button"
-                  onClick={() => {
-                    onRoundTrip(rt);
-                    setPhase("depart");
-                  }}
-                  className={`h-7 cursor-pointer rounded-sm px-3 pointer-coarse:h-11 ${roundTrip === rt ? "bg-elevated text-ink" : "text-mute hover:text-charcoal"}`}
-                >
-                  {rt ? "Round trip" : "One way"}
-                </button>
-              ))}
-            </div>
+      <Floating open={open} anchor={root} align="end" fit="own" className="w-[min(700px,calc(100vw-24px))] !rounded-xl">
+        <div role="dialog" aria-label={phase === "depart" ? "Choose departure date" : "Choose return date"} className="p-4 sm:p-5">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <Segmented
+              label="Trip"
+              value={roundTrip ? "round" : "one"}
+              onChange={(v) => {
+                onRoundTrip(v === "round");
+                setPhase("depart");
+              }}
+              options={[
+                ["round", "Round trip"],
+                ["one", "One way"],
+              ]}
+            />
             <div className="flex items-center gap-1">
-              <button type="button" aria-label="Previous month" disabled={!canGoBack} onClick={() => setView(addMonths(view, -1))} className="inline-flex size-8 pointer-coarse:size-11 cursor-pointer items-center justify-center rounded-md text-charcoal hover:bg-hover hover:text-ink disabled:cursor-default disabled:text-stone">
-                <ChevronLeft size={16} />
-              </button>
-              <button type="button" aria-label="Next month" disabled={!canGoForward} onClick={() => setView(addMonths(view, 1))} className="inline-flex size-8 pointer-coarse:size-11 cursor-pointer items-center justify-center rounded-md text-charcoal hover:bg-hover hover:text-ink disabled:cursor-default disabled:text-stone">
-                <ChevronRight size={16} />
-              </button>
+              <IconButton label="Previous month" disabled={!canGoBack} onClick={() => setView(addMonths(view, -1))}>
+                <ChevronLeft size={18} />
+              </IconButton>
+              <IconButton label="Next month" disabled={!canGoForward} onClick={() => setView(addMonths(view, 1))}>
+                <ChevronRight size={18} />
+              </IconButton>
             </div>
           </div>
 
-          <div className="flex gap-6" onKeyDown={onGridKey} onMouseLeave={() => setHover(null)}>
+          <div className="flex gap-8" onKeyDown={onGridKey} onMouseLeave={() => setHover(null)}>
             {[view, second].map((m, i) => (
               <div key={m} className={`min-w-0 flex-1 ${i === 1 ? "max-sm:hidden" : ""}`}>
                 <Month
@@ -303,8 +280,8 @@ export function DateRangeField({ depart, ret, roundTrip, today, onChange, onRoun
             ))}
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-hairline pt-3 text-xs text-ash">
-            <span className="text-charcoal">
+          <div className="mt-5 flex min-h-9 flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-mute">
+            <span className="text-ink">
               {roundTrip ? (phase === "depart" ? "Choose your departure" : "Now choose your return") : "Choose your departure"}
               {roundTrip && ret && ` · ${nightsBetween(depart, ret)} night${nightsBetween(depart, ret) === 1 ? "" : "s"}`}
             </span>
@@ -322,12 +299,12 @@ export function DateRangeField({ depart, ret, roundTrip, today, onChange, onRoun
             ) : (
               <span>Pick airports to see fares on each day</span>
             )}
-            <Button size="sm" variant="primary" className="ml-auto" onClick={() => setOpen(false)}>
+            <Button variant="primary" className="ml-auto" onClick={() => setOpen(false)}>
               Done
             </Button>
           </div>
         </div>
-      )}
+      </Floating>
     </div>
   );
 }
