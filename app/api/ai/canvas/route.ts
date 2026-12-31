@@ -24,7 +24,7 @@ export const maxDuration = 300;
 const Body = z.object({
   provider: z.string().refine(isProvider, "Unknown provider."),
   model: z.string().max(60).optional(),
-  prompt: z.string().trim().min(3, "Tell Lodestar where you want to go.").max(1200),
+  prompt: z.string().trim().min(3, "Tell Skywake where you want to go.").max(1200),
   context: z.record(z.string(), z.unknown()).nullable().optional(),
   // Earlier turns of this conversation, oldest first, so a short reply has context.
   history: z.array(z.object({ prompt: z.string().max(1200), reply: z.string().max(600) })).max(4).default([]),

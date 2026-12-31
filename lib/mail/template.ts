@@ -1,6 +1,6 @@
 /**
  * The one transactional email layout. Mail clients ignore stylesheets and web
- * fonts, so everything is inline, laid out with tables, in Lodestar's
+ * fonts, so everything is inline, laid out with tables, in Skywake's
  * light canvas and ink primary button.
  */
 
@@ -27,7 +27,7 @@ export function renderEmail(copy: EmailCopy): RenderedEmail {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${BG}" style="background:${BG};">
 <tr><td align="center" style="padding:40px 16px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;text-align:left;">
-<tr><td style="padding:0 4px 20px;font-family:${SANS};font-size:20px;line-height:28px;font-weight:600;letter-spacing:-0.5px;color:${INK};"><span style="color:#2559db;">&#10022;</span> Lodestar</td></tr>
+<tr><td style="padding:0 4px 20px;font-family:${SANS};font-size:20px;line-height:28px;font-weight:600;letter-spacing:-0.5px;color:${INK};"><span style="color:#2559db;">&#10022;</span> Skywake</td></tr>
 <tr><td bgcolor="${CARD}" style="background:${CARD};border-radius:16px;padding:32px;">
 <div style="font-family:${SANS};font-size:22px;line-height:30px;font-weight:600;letter-spacing:-0.4px;color:${INK};">${escapeHtml(copy.heading)}</div>
 <div style="padding-top:12px;font-family:${SANS};font-size:16px;line-height:26px;color:${INK};">${escapeHtml(copy.body)}</div>
@@ -38,6 +38,6 @@ export function renderEmail(copy: EmailCopy): RenderedEmail {
 <tr><td style="padding:16px 4px 0;font-family:${SANS};font-size:13px;line-height:18px;color:${INK_2};">${escapeHtml(copy.footer)}</td></tr>
 </table></td></tr></table>
 </body></html>`;
-  const text = ["LODESTAR", copy.heading, copy.body, `${copy.button}: ${copy.url}`, copy.footer].join("\n\n");
+  const text = ["SKYWAKE", copy.heading, copy.body, `${copy.button}: ${copy.url}`, copy.footer].join("\n\n");
   return { subject: copy.subject, html, text };
 }

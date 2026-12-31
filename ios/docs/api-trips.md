@@ -1,4 +1,4 @@
-# Lodestar API contract: Trips, saved fares, places, connectors, agents
+# Skywake API contract: Trips, saved fares, places, connectors, agents
 
 Source of truth: the route handlers in `app/api/**`, zod schemas in `lib/journeys/input.ts`,
 `lib/journeys/types.ts`, `lib/trips/*.ts`, row mappers in `lib/db/*.ts`, and the web UI in
@@ -26,7 +26,7 @@ Every JSON route answers:
 The `error` string is written for the traveller: show it as is. HTTP status is set on both
 (errors use 4xx/5xx; success is 200). Decode the body even on non-2xx. If the body is not JSON
 (proxy error, timeout page), show `Request failed (HTTP <status>).`; if the network is down show
-`Can't reach Lodestar. Check your connection.` (the web client's exact wording, `lib/client.ts`).
+`Can't reach Skywake. Check your connection.` (the web client's exact wording, `lib/client.ts`).
 
 Exception: `GET /api/places/photo` answers a **302 redirect** to an image (section 6.3).
 `/t/{token}` is an **HTML page**, not JSON (section 9).
@@ -668,7 +668,7 @@ A drop emails when the fare is at least max($10, 3%) below the last alert price.
   not booked and not departed.
 - Empty state (standalone page only): `No saved trips yet. Ask Plan for a trip, then press Save trip and get alerts on the shortlist. Open Plan`.
   Embedded in Trips: the "Watching fares" section is hidden entirely when there are none. Section header
-  `Watching fares` + `Shortlists saved from Plan. Lodestar checks their fares daily and emails you when an alert fires.`
+  `Watching fares` + `Shortlists saved from Plan. Skywake checks their fares daily and emails you when an alert fires.`
 
 ---
 
@@ -707,7 +707,7 @@ Body `{name: string 1..60 ("Name the token, like Codex on my laptop.")}`.
 
 ### 10.3 `DELETE /api/agents/:id`
 Auth. `data`: `{}`. `404 "That connection doesn't exist."`.
-Screen copy: Claude Code command `claude mcp add --transport http lodestar <mcpUrl>` then "Then run /mcp and sign in when it asks.";
+Screen copy: Claude Code command `claude mcp add --transport http skywake <mcpUrl>` then "Then run /mcp and sign in when it asks.";
 other clients: "Use OAuth if the client supports it. Otherwise make a personal token below and send it as `Authorization: Bearer lsp_…`."; empty list: "Nothing connected yet."
 `/api/mcp`, `/api/oauth/*` are for external agents; the app never calls them.
 
@@ -827,7 +827,7 @@ Empty: "Nothing to book yet" / "Your AI can go through the itinerary and flag wh
 ### 12.6 Bookings tab
 Sub `<n> confirmed. Forward a confirmation email and it lands here.` Groups (11.2); row: title (struck if cancelled), `when · provider/airline · Cancelled`, price, confirmation copy chip (mono) or `No number`.
 When: stays `Nov 21 – Nov 24`; multi-day non-flight `Sat, Nov 21 9:00 AM → Tue, Nov 24 5:00 PM`; else `Sat, Nov 21 · <timeRange>`.
-Empty: "No bookings yet" / "Forward confirmation emails to your Lodestar address, connect Flint, or add one by hand. Things you mark booked on To book show up here too." + `Add booking`.
+Empty: "No bookings yet" / "Forward confirmation emails to your Skywake address, connect Flint, or add one by hand. Things you mark booked on To book show up here too." + `Add booking`.
 
 ### 12.7 Budget tab
 Table Category / Paid / Estimated (`~$X`, `—` when 0) / Total, footer `All in`; `About $X per person for <n> travellers.` or "Set how many are going in Edit to see a per-person figure." Sub mentions uncounted currencies.

@@ -19,7 +19,7 @@ export function ResetForm() {
       <p className="mt-4 text-[15px] leading-relaxed text-body">
         Your password is changed and you&apos;re signed in. Every other session was signed out.{" "}
         <Link href="/" className="text-accent hover:underline">
-          Back to Lodestar
+          Back to Skywake
         </Link>
       </p>
     );

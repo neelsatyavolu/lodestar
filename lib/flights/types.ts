@@ -31,6 +31,6 @@ export type FlightStatus = {
   airline: string | null;
   /** Minutes late at departure (negative when early), from the latest time against the schedule. */
   delay: number | null;
-  /** When Lodestar last asked. */
+  /** When Skywake last asked. */
   checkedAt: number;
 };

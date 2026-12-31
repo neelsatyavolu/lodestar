@@ -46,7 +46,7 @@ struct ItineraryDetailView<Accessory: View>: View {
                 Label("Book on Google Flights", systemImage: "arrow.up.right")
             }
             .buttonStyle(.lodestar(.primary, fullWidth: true))
-            Text("Lodestar never sells tickets. Google Flights opens this exact itinerary with every seller and fare.")
+            Text("Skywake never sells tickets. Google Flights opens this exact itinerary with every seller and fare.")
                 .textStyle(.caption).foregroundStyle(Color.mute)
             accessory()
         }

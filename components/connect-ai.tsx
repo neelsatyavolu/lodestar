@@ -75,10 +75,10 @@ export function ConnectAI({ open, onClose, onConnected, signedIn, initial = "cod
     >
       <div className="space-y-6 px-6 pb-2 pt-2">
         <p className="text-[14px] leading-relaxed text-body">
-          Lodestar&apos;s AI runs on your own ChatGPT or Grok subscription.{" "}
+          Skywake&apos;s AI runs on your own ChatGPT or Grok subscription.{" "}
           {signedIn
-            ? "The sign-in token is encrypted and saved to your Lodestar account, so it works wherever you sign in. Disconnect to remove it."
-            : "The sign-in token is encrypted and kept only in this browser’s cookies. Sign in to Lodestar first to save it to your account."}
+            ? "The sign-in token is encrypted and saved to your Skywake account, so it works wherever you sign in. Disconnect to remove it."
+            : "The sign-in token is encrypted and kept only in this browser’s cookies. Sign in to Skywake first to save it to your account."}
         </p>
         <Segmented label="AI account" className="w-full" value={provider} onChange={reset} options={(["codex", "grok"] as Provider[]).map((p) => [p, PROVIDER_NAME[p]])} />
         <ol className="space-y-6 text-[14px]">

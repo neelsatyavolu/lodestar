@@ -66,9 +66,9 @@ final class AgentsModel {
         }
     }
 
-    /// `claude mcp add --transport http lodestar <url>`.
+    /// `claude mcp add --transport http skywake <url>`.
     static func claudeCommand(_ url: String) -> String {
-        "claude mcp add --transport http lodestar \(url)"
+        "claude mcp add --transport http skywake \(url)"
     }
 
     /// "Connected Nov 21, 2026 · last used never" (web `when`).

@@ -45,7 +45,7 @@ export function Trips({ focus, onPlan, embedded = false, ...shared }: Shared & {
   return (
     <section>
       <h2 className="text-[20px] font-semibold tracking-[-0.015em] text-ink">Watching fares</h2>
-      <p className="mt-1 text-[14px] text-mute">Shortlists saved from Plan. Lodestar checks their fares daily and emails you when an alert fires.</p>
+      <p className="mt-1 text-[14px] text-mute">Shortlists saved from Plan. Skywake checks their fares daily and emails you when an alert fires.</p>
       <div className="mt-4 space-y-3">
         {error && <p className="text-[13px] text-danger">{error}</p>}
         {!trips && !error && <div className="skeleton h-40 rounded-xl" />}
@@ -251,7 +251,7 @@ function MarkBookedDialog({ booking, onCancel, onSave }: { booking: Booking; onC
     >
       <div className="space-y-4 px-6 py-2 text-[14px] leading-relaxed text-body">
         <p>
-          <span className="text-ink">{booking.fare ?? "This fare"}</span> with <span className="text-ink">{booking.seller}</span>. Lodestar will check this exact fare every day and email you if it drops below what you paid.
+          <span className="text-ink">{booking.fare ?? "This fare"}</span> with <span className="text-ink">{booking.seller}</span>. Skywake will check this exact fare every day and email you if it drops below what you paid.
         </p>
         <label className="flex items-center gap-2 text-[13px]">
           You paid $

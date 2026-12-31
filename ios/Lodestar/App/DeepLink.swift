@@ -1,7 +1,7 @@
 import Foundation
 
 /// Links the app can open: `lodestar://reset?token=…`, `lodestar://t/{token}`, and the same
-/// paths on the web host (`https://lodestar.xanom.co/reset?token=…`, `/t/{token}`), which
+/// paths on the web host (`https://skywake.co/reset?token=…`, `/t/{token}`), which
 /// reach the app once the site serves an apple-app-site-association file (see ios/README.md).
 enum DeepLink: Equatable, Sendable {
     /// The emailed password reset link, as pasted into the reset form.

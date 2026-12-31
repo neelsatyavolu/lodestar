@@ -13,7 +13,7 @@ export const maxDuration = 120;
 
 // POST /api/journeys/import/wanderlog {session, keys?}
 // Without keys: the traveller's Wanderlog trips, to choose from. With keys: imports those
-// (again is safe: each Wanderlog trip maps to one Lodestar trip). The session is used for
+// (again is safe: each Wanderlog trip maps to one Skywake trip). The session is used for
 // this request only and never stored or logged.
 export function POST(req: Request) {
   return handle(req, "Wanderlog import", async () => {

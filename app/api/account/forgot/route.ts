@@ -9,7 +9,7 @@ import { env } from "@/lib/server/env";
 import { allow } from "@/lib/server/limits";
 
 // The same answer whether or not the address has an account (or a limit held
-// the email back), so this form can't reveal who uses Lodestar.
+// the email back), so this form can't reveal who uses Skywake.
 const requested = () => ok({ message: RESET_REQUESTED });
 
 // POST /api/account/forgot {email}: email a password reset link.
@@ -23,7 +23,7 @@ export function POST(req: Request) {
     const user = await findUserByEmail(db, body.data.email);
     if (!user) return requested();
     if (!(await allow("forgotSentDaily", "all"))) {
-      console.error("[lodestar] the day's reset emails are used up, so one was not sent");
+      console.error("[skywake] the day's reset emails are used up, so one was not sent");
       return requested();
     }
     const token = await issueReset(db, user.id, Date.now());
@@ -31,7 +31,7 @@ export function POST(req: Request) {
       await sendResetLink(user.email, resetLink(env().APP_URL, token), env().RESEND_API_KEY);
     } catch (err) {
       // Only the error's own words: never the link, the address or the key.
-      console.error("[lodestar] reset email not sent:", err instanceof Error ? err.message : "unknown error");
+      console.error("[skywake] reset email not sent:", err instanceof Error ? err.message : "unknown error");
       return fail("The reset email couldn't be sent. Try again later.", 502);
     }
     return requested();

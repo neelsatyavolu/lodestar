@@ -16,9 +16,9 @@ enum APIError: Error, Equatable, Sendable {
     /// The request could not be built (bad body, bad URL). `detail` is for logs only.
     case invalidRequest(detail: String)
 
-    static let offlineMessage = "Can't reach Lodestar. Check your connection."
-    static let timedOutMessage = "Lodestar took too long to answer. Try again."
-    static let decodingMessage = "Lodestar sent something this version of the app can't read. Try again, or update the app."
+    static let offlineMessage = "Can't reach Skywake. Check your connection."
+    static let timedOutMessage = "Skywake took too long to answer. Try again."
+    static let decodingMessage = "Skywake sent something this version of the app can't read. Try again, or update the app."
     static let invalidRequestMessage = "That request couldn't be sent. Try again."
 
     /// Messages the server uses for "no valid session". Any other 401 is something else

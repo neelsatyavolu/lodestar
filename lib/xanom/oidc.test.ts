@@ -10,7 +10,7 @@ import { buildSummary, summarySub } from "./summary";
 
 // A fake accounts.xanom.co: an RSA key, its JWKS, and a token endpoint that checks PKCE.
 const config: XanomConfig = { issuer: "https://accounts.xanom.co", clientId: "lodestar", clientSecret: "test-client-secret-value" };
-const APP = "https://lodestar.xanom.co";
+const APP = "https://skywake.co";
 const NOW = Date.parse("2026-11-12T12:00:00Z");
 const sec = (ms: number) => Math.floor(ms / 1000);
 
@@ -98,7 +98,7 @@ describe("authorize URL", () => {
     expect(Object.fromEntries(url.searchParams)).toEqual({
       response_type: "code",
       client_id: "lodestar",
-      redirect_uri: "https://lodestar.xanom.co/api/xanom/callback",
+      redirect_uri: "https://skywake.co/api/xanom/callback",
       scope: "openid email profile",
       state: flow.state,
       nonce: flow.nonce,

@@ -102,7 +102,7 @@ export function JourneyDetail({ journey, provider, onConnectAi, onBack, onChange
   const tabLabel = TABS.find((t) => t.id === tab)?.label;
   useEffect(() => {
     const before = document.title;
-    document.title = [selected?.title, `${trip.title} · ${tabLabel}`, "Lodestar"].filter(Boolean).join(" · ");
+    document.title = [selected?.title, `${trip.title} · ${tabLabel}`, "Skywake"].filter(Boolean).join(" · ");
     return () => {
       document.title = before;
     };

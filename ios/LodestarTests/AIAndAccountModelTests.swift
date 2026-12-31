@@ -158,9 +158,9 @@ struct AccountModelTests {
         let forgot = try decodeEnvelope(#"{"message":"If an account exists for that address, a reset link is on its way."}"#, as: ForgotResponse.self)
         #expect(forgot.message.hasPrefix("If an account exists"))
         let token = "Ab3_-xYz0123456789Ab3_-xYz0123456789Ab3_-xY"
-        #expect(ResetRequest.token(fromLink: "https://lodestar.xanom.co/reset?token=\(token)") == token)
+        #expect(ResetRequest.token(fromLink: "https://skywake.co/reset?token=\(token)") == token)
         #expect(ResetRequest.token(fromLink: "  \(token)\n") == token)
-        #expect(ResetRequest.token(fromLink: "https://lodestar.xanom.co/reset") == nil)
+        #expect(ResetRequest.token(fromLink: "https://skywake.co/reset") == nil)
         #expect(try jsonObject(SignOutEverywhereRequest())["action"] as? String == "signout-everywhere")
     }
 

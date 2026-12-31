@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// The eight question pages of "Set up Lodestar" (web `components/onboarding.tsx`), in order.
+/// The eight question pages of "Set up Skywake" (web `components/onboarding.tsx`), in order.
 enum OnboardingPage: Int, CaseIterable, Sendable {
     case homeAirports, alliance, avoidAirlines, travel, bagsAndStops, wontFly, dining, doing
 

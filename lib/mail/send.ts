@@ -5,7 +5,7 @@ export type Mail = { to: string; subject: string; html: string; text: string };
 export type MailConfig = {
   /** Resend API key. */
   apiKey: string;
-  /** Sender, e.g. `Lodestar <no-reply@n3el.dev>`. The domain must be verified in Resend. */
+  /** Sender, e.g. `Skywake <no-reply@n3el.dev>`. The domain must be verified in Resend. */
   from: string;
 };
 

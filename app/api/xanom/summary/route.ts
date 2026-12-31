@@ -7,7 +7,7 @@ import { buildSummary, summarySub } from "@/lib/xanom/summary";
 const headers = { "cache-control": "no-store" };
 
 // GET /api/xanom/summary with Authorization: Bearer <JWT signed by accounts.xanom.co>:
-// the counts and recent trips its dashboard shows on Lodestar's card.
+// the counts and recent trips its dashboard shows on Skywake's card.
 export async function GET(req: Request) {
   await connection();
   const config = xanomConfig();

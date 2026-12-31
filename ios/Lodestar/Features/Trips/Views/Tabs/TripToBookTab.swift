@@ -104,7 +104,7 @@ struct TripBookingsTab: View {
             SectionHeader(title: "Bookings", detail: "\(confirmed) confirmed. Forward a confirmation email and it lands here.")
             if groups.isEmpty {
                 EmptyStateView(title: "No bookings yet",
-                               message: "Forward confirmation emails to your Lodestar address, connect Flint, or add one by hand. Things you mark booked on To book show up here too.",
+                               message: "Forward confirmation emails to your Skywake address, connect Flint, or add one by hand. Things you mark booked on To book show up here too.",
                                actionTitle: model.journey.canEdit ? "Add booking" : nil) { present(.addItem(.flight, day)) }
             }
             ForEach(groups) { group in

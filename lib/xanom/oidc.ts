@@ -1,7 +1,7 @@
 import { createRemoteJWKSet, jwtVerify, SignJWT, type JWTVerifyGetKey } from "jose";
 import { randomToken, s256, type Flow } from "./state";
 
-// Lodestar as a confidential OIDC client of accounts.xanom.co (docs: xanom-accounts SPEC.md §2–4).
+// Skywake as a confidential OIDC client of accounts.xanom.co (docs: xanom-accounts SPEC.md §2–4).
 
 export type XanomConfig = { issuer: string; clientId: string; clientSecret: string };
 

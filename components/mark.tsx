@@ -1,4 +1,4 @@
-/** Lodestar's mark: a place, the line out of it, and the star you steer by. The same gesture as the bearing line. */
+/** Skywake's mark: a place, the line out of it, and the star at the end of it. The same gesture as the bearing line. */
 export function Mark({ size = 26, className = "" }: { size?: number; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" className={className} aria-hidden>

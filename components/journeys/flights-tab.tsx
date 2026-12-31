@@ -25,7 +25,7 @@ export function FlightsTab({ trip, flights, onOpenItem, onAdd }: Props) {
         </Button>
       </TabHead>
       {list.length === 0 && (
-        <EmptyState icon={<Plane size={18} />} title="No flights yet" body="Forward an airline confirmation to your Lodestar address, or add a flight by hand. Each one gets live status on travel day.">
+        <EmptyState icon={<Plane size={18} />} title="No flights yet" body="Forward an airline confirmation to your Skywake address, or add a flight by hand. Each one gets live status on travel day.">
           <Button size="sm" variant="primary" onClick={onAdd}>
             <Plus size={14} /> Add flight
           </Button>

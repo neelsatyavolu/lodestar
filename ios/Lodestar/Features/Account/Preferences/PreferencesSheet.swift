@@ -36,7 +36,7 @@ struct PreferencesForm: View {
                         get: { draft.value.displayName },
                         set: { name in draft.update { $0.displayName = String(name.prefix(60)) } }
                     ), placeholder: app.account.map { Preferences.displayName("", email: $0.email) } ?? "",
-                       hint: "What Lodestar calls you. Leave it empty to use your email's name.",
+                       hint: "What Skywake calls you. Leave it empty to use your email's name.",
                        contentType: .name, autocapitalization: .words)
                 }
             }

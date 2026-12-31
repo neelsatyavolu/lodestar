@@ -34,7 +34,7 @@ export async function createPostgresDb(url: string): Promise<Db> {
   // every request that used the pool, so keep it short: 30s here cost ~30s per request.
   const pool = new Pool({ connectionString: explicitSslMode(url), max: 5, connectionTimeoutMillis: 10_000, idleTimeoutMillis: 5_000 });
   // A hosted database drops idle connections; without a listener that crashes the instance.
-  pool.on("error", (error) => console.error("[lodestar] idle database connection lost:", error.message));
+  pool.on("error", (error) => console.error("[skywake] idle database connection lost:", error.message));
   const { attachDatabasePool } = await import("@vercel/functions");
   attachDatabasePool(pool);
   return {

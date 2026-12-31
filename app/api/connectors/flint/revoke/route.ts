@@ -4,7 +4,7 @@ import { getDb } from "@/lib/db/client";
 import { deleteLink } from "@/lib/db/inbound";
 import { machineHandle, rawBody, signedConnection } from "@/lib/server/connector-request";
 
-// POST /api/connectors/flint/revoke {connectionId}: the traveller removed Lodestar in Flint.
+// POST /api/connectors/flint/revoke {connectionId}: the traveller removed Skywake in Flint.
 export function POST(req: Request) {
   return machineHandle("disconnect", async () => {
     const body = (await rawBody(req, 2_000)) ?? "";

@@ -74,7 +74,7 @@ struct EnvelopeTests {
 @Suite("API errors")
 struct APIErrorTests {
     @Test func userMessages() {
-        #expect(APIError.offline.message == "Can't reach Lodestar. Check your connection.")
+        #expect(APIError.offline.message == "Can't reach Skywake. Check your connection.")
         #expect(APIError.http(status: 504).message == "Request failed (HTTP 504).")
         #expect(APIError.server(status: 400, message: "Use YYYY-MM-DD.").message == "Use YYYY-MM-DD.")
         #expect(APIError.offline.status == 0)
@@ -111,12 +111,12 @@ struct APIErrorTests {
 
 @Suite("Endpoint requests")
 struct EndpointTests {
-    let base = URL(string: "https://lodestar.xanom.co")!
+    let base = URL(string: "https://skywake.co")!
 
     @Test func postWithoutBodySendsEmptyObjectAndNoOrigin() throws {
         let request = try API.Account.logout.makeRequest(baseURL: base)
         #expect(request.httpMethod == "POST")
-        #expect(request.url?.absoluteString == "https://lodestar.xanom.co/api/account/logout")
+        #expect(request.url?.absoluteString == "https://skywake.co/api/account/logout")
         #expect(request.httpBody == Data("{}".utf8))
         #expect(request.value(forHTTPHeaderField: "Origin") == nil)
         #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
@@ -125,7 +125,7 @@ struct EndpointTests {
     @Test func getHasQueryAndNoBody() throws {
         let request = try API.Flights.airports(query: "san fr").makeRequest(baseURL: base)
         #expect(request.httpMethod == "GET")
-        #expect(request.url?.absoluteString == "https://lodestar.xanom.co/api/airports?q=san%20fr")
+        #expect(request.url?.absoluteString == "https://skywake.co/api/airports?q=san%20fr")
         #expect(request.httpBody == nil)
     }
 
@@ -144,9 +144,9 @@ struct EndpointTests {
 
     @Test func configResolvesRelativeLogoPaths() {
         let config = APIConfig(baseURL: base)
-        #expect(config.resolve("/api/logo/airline/UA")?.absoluteString == "https://lodestar.xanom.co/api/logo/airline/UA")
+        #expect(config.resolve("/api/logo/airline/UA")?.absoluteString == "https://skywake.co/api/logo/airline/UA")
         #expect(config.resolve("https://lh3.googleusercontent.com/x")?.host() == "lh3.googleusercontent.com")
-        #expect(config.shareURL(token: "abc").absoluteString == "https://lodestar.xanom.co/t/abc")
+        #expect(config.shareURL(token: "abc").absoluteString == "https://skywake.co/t/abc")
         #expect(API.Logos.sitePath(domain: "_", name: "Fly Cheap") == "/api/logo/site/_?name=Fly%20Cheap")
         #expect(API.Places.photoPath(name: "places/a/photos/b", width: 5000).hasSuffix("w=1200"))
     }

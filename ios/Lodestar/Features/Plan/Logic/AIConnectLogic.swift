@@ -14,7 +14,7 @@ enum AIConnectLogic {
     }
 
     static let refusedMessage = "Sign-in was cancelled or refused. Try again."
-    static let successPage = "Connected. You can return to Lodestar."
+    static let successPage = "Connected. You can return to Skywake."
 
     /// The redirect URI's origin and path for each provider's CLI OAuth client.
     static func redirect(_ provider: AIProvider) -> (origin: String, path: String)? {
@@ -47,7 +47,7 @@ enum AIConnectLogic {
 
     /// The minimal HTTP reply the listener sends back to the browser.
     static func httpResponse(body: String) -> String {
-        let html = "<!doctype html><meta charset=utf-8><title>Lodestar</title><p>\(body)</p>"
+        let html = "<!doctype html><meta charset=utf-8><title>Skywake</title><p>\(body)</p>"
         return "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(html.utf8.count)\r\nConnection: close\r\n\r\n\(html)"
     }
 
@@ -57,10 +57,10 @@ enum AIConnectLogic {
     }
 
     static func intro(signedIn: Bool) -> String {
-        let lead = "Lodestar's AI runs on your own ChatGPT or Grok subscription. "
+        let lead = "Skywake's AI runs on your own ChatGPT or Grok subscription. "
         return lead + (signedIn
-            ? "The sign-in token is encrypted and saved to your Lodestar account, so it works wherever you sign in. Disconnect to remove it."
-            : "The sign-in token is encrypted and kept only on this device. Sign in to Lodestar first to save it to your account.")
+            ? "The sign-in token is encrypted and saved to your Skywake account, so it works wherever you sign in. Disconnect to remove it."
+            : "The sign-in token is encrypted and kept only on this device. Sign in to Skywake first to save it to your account.")
     }
 
     static func howTo(_ provider: AIProvider) -> String {
@@ -68,7 +68,7 @@ enum AIConnectLogic {
         case .grok:
             "Sign in with your X / Grok account. Grok then shows a code. Copy it and paste it below."
         case .codex, .unknown:
-            "Sign in with your ChatGPT account. Lodestar picks the sign-in up when it finishes. If it doesn't, open it in Safari instead: you'll land on a page that doesn't load (a localhost address). That's expected: copy the full address from the address bar and paste it below."
+            "Sign in with your ChatGPT account. Skywake picks the sign-in up when it finishes. If it doesn't, open it in Safari instead: you'll land on a page that doesn't load (a localhost address). That's expected: copy the full address from the address bar and paste it below."
         }
     }
 

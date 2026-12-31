@@ -8,7 +8,7 @@ import { runTool, TOOLS } from "./tools";
 // Registers the Trips tools on an MCP server. The account comes from the
 // bearer token, verified by withMcpAuth before any tool runs.
 
-export const INSTRUCTIONS = `Lodestar Trips holds the traveller's trips: an itinerary by day with a map, what still needs booking, bookings, a budget, a checklist, a packing list and notes. Use list_trips and get_trip to read, and get_preferences for the traveller's food taste and home airports; the create/add/update tools to plan. Build complete plans: times on items, reserve + bookBy on anything that needs a reservation, estimates for costs, a checklist, a packing list (add_packing_items) and a short "How the trip works" note. Ask before deleting anything.`;
+export const INSTRUCTIONS = `Skywake Trips holds the traveller's trips: an itinerary by day with a map, what still needs booking, bookings, a budget, a checklist, a packing list and notes. Use list_trips and get_trip to read, and get_preferences for the traveller's food taste and home airports; the create/add/update tools to plan. Build complete plans: times on items, reserve + bookBy on anything that needs a reservation, estimates for costs, a checklist, a packing list (add_packing_items) and a short "How the trip works" note. Ask before deleting anything.`;
 
 const failure = (text: string) => ({ content: [{ type: "text" as const, text }], isError: true });
 
@@ -17,7 +17,7 @@ export function registerTripTools(server: McpServer): void {
     server.registerTool(def.name, { title: def.title, description: def.description, inputSchema: def.input, annotations: { title: def.title, openWorldHint: false, ...def.annotations } }, async (args: unknown, ctx) => {
       const userId = ctx.http?.authInfo?.extra?.userId;
       const grantId = ctx.http?.authInfo?.extra?.grantId;
-      if (typeof userId !== "string" || typeof grantId !== "string") return failure("Not signed in to Lodestar.");
+      if (typeof userId !== "string" || typeof grantId !== "string") return failure("Not signed in to Skywake.");
       if (!(await allow("mcp", grantId))) return failure("Too many requests. Wait a few minutes and try again.");
       const out = await runTool(def, { db: await getDb(), userId, today: new Date().toISOString().slice(0, 10) }, args);
       if (!out.ok) return failure(out.message);

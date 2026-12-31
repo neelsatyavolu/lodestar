@@ -1,4 +1,4 @@
-# Lodestar
+# Skywake
 
 > Flight and hotel search with live prices, and Trips: a trip planner with an itinerary, things to book, bookings, a budget, a checklist and notes. These notes are for AI agents working on a traveller's behalf.
 
@@ -17,7 +17,7 @@ The traveller has to be signed in. A trip link opened while signed out shows the
 - A trip: /?trip=<trip id>
 - A tab: add &tab=itinerary, book, bookings, budget, checklist or packing. Leave it out for Overview.
 - A stop's details: add &item=<item id>
-- The window title names the open stop, the trip and the tab, for example "Penca · Thanksgiving at Dove Mountain · Itinerary · Lodestar".
+- The window title names the open stop, the trip and the tab, for example "Penca · Thanksgiving at Dove Mountain · Itinerary · Skywake".
 
 On the page:
 

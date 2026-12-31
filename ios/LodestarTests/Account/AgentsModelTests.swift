@@ -13,11 +13,11 @@ struct AgentsModelTests {
 
     @Test func loadsAndSplitsAppsFromTokens() async {
         let (client, host) = TripsStubProtocol.client { _, _ in
-            TripsStubProtocol.ok(#"{"mcpUrl":"https://lodestar.xanom.co/api/mcp","grants":\#(Self.grants)}"#)
+            TripsStubProtocol.ok(#"{"mcpUrl":"https://skywake.co/api/mcp","grants":\#(Self.grants)}"#)
         }
         let model = AgentsModel(app: AppState(api: client))
         await model.load()
-        #expect(model.mcpURL == "https://lodestar.xanom.co/api/mcp")
+        #expect(model.mcpURL == "https://skywake.co/api/mcp")
         #expect(model.apps.map(\.id) == ["g1"])
         #expect(model.tokens.map(\.id) == ["g2"])
         #expect(TripsStubProtocol.log(host) == ["GET /api/agents"])
@@ -66,6 +66,6 @@ struct AgentsModelTests {
         let model = AgentsModel(app: AppState(api: client))
         model.name = "   "
         #expect(!model.canCreate)
-        #expect(AgentsModel.claudeCommand("https://x.test/api/mcp") == "claude mcp add --transport http lodestar https://x.test/api/mcp")
+        #expect(AgentsModel.claudeCommand("https://x.test/api/mcp") == "claude mcp add --transport http skywake https://x.test/api/mcp")
     }
 }

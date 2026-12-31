@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Check, Minus } from "lucide-react";
 import { Suspense } from "react";
@@ -7,13 +8,14 @@ import { Button } from "@/components/ui";
 import { getDb, type Db } from "@/lib/db/client";
 import { getUser } from "@/lib/db/users";
 import { checkAuthorize, PARAM_KEYS, single, type AuthorizeParams } from "@/lib/oauth/authorize";
+import { agentOrigin } from "@/lib/oauth/metadata";
 import { currentUserId } from "@/lib/server/auth";
 import { env } from "@/lib/server/env";
 
 // The consent screen an agent sends the traveller to when it connects to
-// Lodestar Trips over MCP. Signed out: a link to sign in that comes back here.
+// Skywake Trips over MCP. Signed out: a link to sign in that comes back here.
 
-export const metadata: Metadata = { title: "Connect an app — Lodestar", robots: { index: false } };
+export const metadata: Metadata = { title: "Connect an app — Skywake", robots: { index: false } };
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
@@ -21,7 +23,7 @@ const list = (v: string | string[] | undefined) => (v === undefined ? undefined 
 
 /** The request as of now: checked once per visit, outside rendering. */
 async function check(db: Db, params: AuthorizeParams & { repeated: boolean }) {
-  return checkAuthorize(db, params, env().APP_URL, Date.now());
+  return checkAuthorize(db, params, agentOrigin(env().APP_URL, (await headers()).get("host")), Date.now());
 }
 
 async function Consent({ searchParams }: { searchParams: Search }) {
@@ -47,9 +49,9 @@ async function Consent({ searchParams }: { searchParams: Search }) {
   if (!user)
     return (
       <PageFrame title={`Connect ${client.name}`}>
-        <p className="mt-4 text-[15px] leading-relaxed text-body">Sign in to Lodestar to let {client.name} work on your trips.</p>
+        <p className="mt-4 text-[15px] leading-relaxed text-body">Sign in to Skywake to let {client.name} work on your trips.</p>
         <a href={`/?signin=1&next=${encodeURIComponent(here)}`} className="press mt-7 inline-flex h-11 w-full items-center justify-center rounded-md bg-primary px-5 text-[15px] font-medium text-primary-on hover:bg-primary-hover">
-          Sign in to Lodestar
+          Sign in to Skywake
         </a>
       </PageFrame>
     );
@@ -57,7 +59,7 @@ async function Consent({ searchParams }: { searchParams: Search }) {
   return (
     <PageFrame title={`Connect ${client.name}`}>
       <p className="mt-4 text-[15px] leading-relaxed text-body">
-        <span className="text-ink">{client.name}</span> wants to plan with your Lodestar trips.
+        <span className="text-ink">{client.name}</span> wants to plan with your Skywake trips.
       </p>
       <ul className="mt-6 space-y-3.5 text-[14px] leading-relaxed text-body">
         <li className="flex gap-3">

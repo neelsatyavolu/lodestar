@@ -13,7 +13,7 @@ export async function osrmLegs(stops: LatLng[], fetcher: typeof fetch = fetch): 
   if (stops.length < 2) return [];
   const path = stops.map((p) => `${p.lng.toFixed(6)},${p.lat.toFixed(6)}`).join(";");
   try {
-    const res = await fetcher(`${OSRM}${path}?overview=false`, { headers: { "User-Agent": "Lodestar (lodestar.xanom.co)" }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const res = await fetcher(`${OSRM}${path}?overview=false`, { headers: { "User-Agent": "Skywake (skywake.co)" }, signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (!res.ok) return none;
     const body = (await res.json()) as { code?: string; routes?: { legs?: { duration?: number; distance?: number }[] }[] };
     const legs = body.code === "Ok" ? body.routes?.[0]?.legs : undefined;

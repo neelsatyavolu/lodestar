@@ -111,7 +111,7 @@ struct FareWatchMarkBookedSheet: View {
 
     var body: some View {
         SheetScaffold(title: "Mark as booked") {
-            Text("\(Text(booking.fare ?? "This fare").foregroundStyle(Color.ink)) with \(Text(booking.seller).foregroundStyle(Color.ink)). Lodestar will check this exact fare every day and email you if it drops below what you paid.")
+            Text("\(Text(booking.fare ?? "This fare").foregroundStyle(Color.ink)) with \(Text(booking.seller).foregroundStyle(Color.ink)). Skywake will check this exact fare every day and email you if it drops below what you paid.")
                 .textStyle(.body).foregroundStyle(Color.bodyText)
             LodestarField(label: "You paid ($)", text: $paid, hint: FareWatchText.creditVerdict(booking).text, keyboard: .decimalPad)
         } footer: {

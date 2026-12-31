@@ -6,7 +6,7 @@ import { creditVerdict, type Booking } from "./booked";
 
 // The one email a saved trip's daily check sends, whatever fired it.
 
-const FROM = "Lodestar <no-reply@n3el.dev>";
+const FROM = "Skywake <no-reply@n3el.dev>";
 
 export type TripAlert = { title: string; reasons: AlertReason[]; cheapest: number | null; previous: number; target: number | null; url: string; booking?: Booking | null };
 
@@ -55,7 +55,7 @@ export function tripLink(appUrl: string, id: string): string {
 export async function sendTripAlert(to: string, alert: TripAlert, apiKey: string | undefined, fetchImpl: typeof fetch = fetch): Promise<void> {
   const mail = tripAlertEmail(alert);
   if (!apiKey) {
-    console.info(`[lodestar] no RESEND_API_KEY, so this trip alert is printed instead of emailed: ${mail.subject} — ${alert.url}`);
+    console.info(`[skywake] no RESEND_API_KEY, so this trip alert is printed instead of emailed: ${mail.subject} — ${alert.url}`);
     return;
   }
   await sendEmail({ to, ...mail }, { apiKey, from: FROM }, fetchImpl);

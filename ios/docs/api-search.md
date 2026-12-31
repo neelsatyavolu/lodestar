@@ -1,4 +1,4 @@
-# Lodestar API contract: search, Stays and Plan (AI)
+# Skywake API contract: search, Stays and Plan (AI)
 
 The iOS client codes against this document. It was written from the route handlers, zod schemas and components on `main` at `c566e67`. When this file and the code disagree, the code wins. Report the mismatch; don't guess.
 
@@ -9,7 +9,7 @@ Covered: flight search, the date calendar, airport and airline lookup, logos, ha
 ## 0. Conventions that apply to every endpoint
 
 ### Base URL and transport
-- Default base URL is `https://lodestar.xanom.co`, and it is configurable. Every path below is relative to it.
+- Default base URL is `https://skywake.co`, and it is configurable. Every path below is relative to it.
 - JSON bodies use `Content-Type: application/json`. Send no `Origin` header. `lib/api.ts` `sameOrigin()` passes when `Origin` is absent, and the routes in this document don't check it anyway.
 - Cookies: use one `URLSession` whose configuration shares `HTTPCookieStorage.shared` (or one persistent store), so the account session cookie, the AI device cookie and the AI PKCE cookie all flow automatically. Some of these cookies are scoped to `path=/api/ai` and are `HttpOnly` and `Secure`. `HTTPCookieStorage` handles that as long as every request goes through the same session.
 - Request bodies are capped at **32,000 bytes** (`readJson`). A larger body is rejected (see Errors).
@@ -24,7 +24,7 @@ Every JSON route except the canvas stream and the logo images answers with:
 
 - On failure, show `error` as written. Every message is plain English and safe to display.
 - When the body isn't JSON or lacks `ok`, show "Request failed (HTTP <status>)." (the web client does the same).
-- When the request can't reach the server, the web shows "Can't reach Lodestar. Check your connection."
+- When the request can't reach the server, the web shows "Can't reach Skywake. Check your connection."
 - Swift: decode `ok` first, then `data` as `T` or `error` as `String`.
 
 ### Error status mapping (`fromError`)
@@ -237,7 +237,7 @@ SearchResult {
 7. **Itinerary card** (collapsed): per slice, logos (up to 2 airlines), "8:15am – 4:40pm" with "+1" when it lands a day later, "Out · " / "Back · " on round trips, the date and airline names, the duration, `FROM–TO` in mono, "Nonstop" or "N stops", and the via airports in mono. Right side: display price, "round trip"/"one way", and the seller line (see 2.3).
    - **Display price** = `lowestTrusted` when "trusted only" is on and the check is done and non-null; otherwise `price`.
 8. **Expanded card**: per slice "Outbound"/"Return"/"Flight" · date · duration · "N kg CO₂ (+X% vs typical)". Per leg: time, airport name and (code), duration · airline · `AA 1234` mono · "operated by X" when `operating.code != airline.code` · aircraft · "31 in legroom", Wi-Fi/Power. Layover rows read "2h 5m layover in <city or airport>" plus " · overnight", " · change airports" and " · tight connection" (< 60 min). A layover gets a yellow dot when it is < 60 min, overnight or a change of airport. Self-transfer note: "Self-transfer: separate tickets. You collect and re-check bags, and a missed connection is on you." "Book on Google Flights" (`booking_url`) is the main action; "Check sellers here" is optional.
-9. **Booking**: Lodestar never sells tickets. "Book" opens `booking_url` (or the seller check's `bookingUrl`) in Safari. That is Google Flights, where the user continues to the seller.
+9. **Booking**: Skywake never sells tickets. "Book" opens `booking_url` (or the seller check's `bookingUrl`) in Safari. That is Google Flights, where the user continues to the seller.
 
 ### 2.2 `POST /api/calendar`
 Lowest fare per departure day, same trip length. **Auth:** none. **Rate limit:** 30/min/IP (`calendar`). **Timeout:** 70 s; Google often takes 20 s or more. Error label: "date check".
@@ -359,7 +359,7 @@ Airline suggestions (the preferences picker). **Auth:** none. **Rate limit:** no
 ### 2.6 Logos (images, not JSON)
 Neither route uses the envelope, needs auth or has a rate limit. The response is always 200 with an image, never a broken one.
 - `GET /api/logo/airline/{code}`: `code` is 2–3 of `[A-Z0-9]`, case-insensitive. Source order: Google's airline logo, then Kiwi's, then a drawn monogram.
-- `GET /api/logo/site/{domain}?name=<seller name>`: a seller's favicon from Google's or DuckDuckGo's icon service (Lodestar never contacts the domain itself). Use `_` as the domain to always get a monogram for `name` (≤ 60 chars).
+- `GET /api/logo/site/{domain}?name=<seller name>`: a seller's favicon from Google's or DuckDuckGo's icon service (Skywake never contacts the domain itself). Use `_` as the domain to always get a monogram for `name` (≤ 60 chars).
 - Content types: `image/png | jpeg | gif | webp | x-icon | vnd.microsoft.icon` for real logos (`Cache-Control: public, max-age=604800, stale-while-revalidate=86400`), or **`image/svg+xml`** for the monogram fallback (`max-age=600`).
 - **Native caveat:** `UIImage` can't decode the SVG monogram. When `Content-Type` is `image/svg+xml` (or decoding fails), draw the monogram natively: a rounded square (radius 12 at 64 pt, scaled), fill `#fcfdff` with black text in Geist semibold. The initials rule matches `lib/logos.ts initials()`: strip a trailing `.com/.net/.org/.co/.io`. If what remains is 2–3 chars of `[A-Z0-9]`, use it. Otherwise use the first letter of each of the first two words (split on space, `-`, `_` or `.`), or the first two letters of a single word, uppercased, or `?`. ICO responses decode through ImageIO.
 - The web draws logos with a white background, `object-fit: contain`, 2 pt padding and an 8 pt radius. Sizes: 28 for one airline, 22 when there are two (overlapping), 20 per leg and 24 in the airline chips.
@@ -452,9 +452,9 @@ A shifted run whose check-in would fall before today is skipped, and one that fa
 
 ## 4. Plan (AI)
 
-The model runs on the **user's own** ChatGPT (provider id `codex`) or Grok (`grok`) subscription. Lodestar's server holds the tokens. The iOS app never sees or stores provider tokens: it holds only Lodestar cookies.
+The model runs on the **user's own** ChatGPT (provider id `codex`) or Grok (`grok`) subscription. Skywake's server holds the tokens. The iOS app never sees or stores provider tokens: it holds only Skywake cookies.
 
-**Who owns a connection.** When the user is signed in to Lodestar, the connection is saved to the account (`ai_connections`). It works on every device and survives sign-out. When signed out, it belongs to an anonymous device id (cookie `ls_device`, path `/api/ai`, 1 year), and the sealed tokens live in cookies `codex_s_0…5` / `grok_s_0…5` (path `/api/ai`, 30 days). When the user signs in later, the next AI request moves the device connection into the account. Account sign-out (`/api/account/logout`) clears only the device cookies; connections saved to the account stay.
+**Who owns a connection.** When the user is signed in to Skywake, the connection is saved to the account (`ai_connections`). It works on every device and survives sign-out. When signed out, it belongs to an anonymous device id (cookie `ls_device`, path `/api/ai`, 1 year), and the sealed tokens live in cookies `codex_s_0…5` / `grok_s_0…5` (path `/api/ai`, 30 days). When the user signs in later, the next AI request moves the device connection into the account. Account sign-out (`/api/account/logout`) clears only the device cookies; connections saved to the account stay.
 
 Provider display names: `codex` → "ChatGPT", `grok` → "Grok".
 
@@ -497,14 +497,14 @@ The model list is refreshed from a public catalog every 5 minutes, so don't hard
   - 502 "Sign-in failed. The code may have expired. Click Connect again." (token exchange failed)
 
 #### How a native app starts and finishes the sign-in
-The redirect URIs are **fixed loopback addresses** that belong to the Codex CLI and Grok CLI OAuth clients (`http://localhost:1455/auth/callback`, `http://127.0.0.1:56121/callback`). Lodestar doesn't own those clients, so it can't register a custom scheme or universal link with OpenAI or xAI. Changing the backend wouldn't help either. Because of that, `ASWebAuthenticationSession` **can't finish this flow by itself**. It completes only on a callback URL with a custom scheme (or, from iOS 17.4, an `https` callback on an associated domain the app owns), and the provider never redirects to either. None of this needs a backend change, because the PKCE secret lives in a Lodestar cookie in the app's own cookie store. The browser that does the OAuth only needs to hand the `code` (and `state`) back to the app.
+The redirect URIs are **fixed loopback addresses** that belong to the Codex CLI and Grok CLI OAuth clients (`http://localhost:1455/auth/callback`, `http://127.0.0.1:56121/callback`). Skywake doesn't own those clients, so it can't register a custom scheme or universal link with OpenAI or xAI. Changing the backend wouldn't help either. Because of that, `ASWebAuthenticationSession` **can't finish this flow by itself**. It completes only on a callback URL with a custom scheme (or, from iOS 17.4, an `https` callback on an associated domain the app owns), and the provider never redirects to either. None of this needs a backend change, because the PKCE secret lives in a Skywake cookie in the app's own cookie store. The browser that does the OAuth only needs to hand the `code` (and `state`) back to the app.
 
 The recommended flow, which mirrors what the Codex CLI does on desktop:
 1. `POST /api/ai/{provider}/start` and read `authorizeUrl`.
 2. Start a **loopback HTTP listener** in the app with `Network.framework`'s `NWListener`: TCP, `requiredInterfaceType = .loopback`, port **1455** for codex and **56121** for grok. `localhost` may resolve to `::1` as well as `127.0.0.1`, so accept on both. If the port is busy, skip to the fallback in step 5.
 3. Present `ASWebAuthenticationSession(url: authorizeUrl, callback: .customScheme("lodestar"))` with `prefersEphemeralWebBrowserSession = false`, so an existing ChatGPT or X login in Safari is reused. The custom scheme never fires; the session exists only to show a secure browser sheet.
 4. When the provider redirects, the sheet's browser sends `GET /auth/callback?code=…&state=…` (codex) or `GET /callback?code=…` (grok) to the listener. Then:
-   - Reply with a tiny `200 text/html` page ("Connected. You can return to Lodestar.") and close the connection.
+   - Reply with a tiny `200 text/html` page ("Connected. You can return to Skywake.") and close the connection.
    - Rebuild the full URL (`http://localhost:1455` + request target) and call `session.cancel()`. Ignore the resulting `ASWebAuthenticationSessionError.canceledLogin`.
    - Stop the listener and `POST /complete { callback: <that URL> }`.
    - If the query has `error=…` instead of `code`, show "Sign-in was cancelled or refused. Try again." and don't call `/complete`.
@@ -513,7 +513,7 @@ The recommended flow, which mirrors what the Codex CLI does on desktop:
 
 Verify on a device before relying on the listener path: confirm that the `ASWebAuthenticationSession` browser can reach the app's loopback listener while the sheet is up. The app stays in the foreground, and loopback isn't subject to the local-network permission prompt, but nobody has tested this here. Also check that the browser isn't held on an x.ai code page instead of redirecting. If either check fails, the paste fallback (step 5) still works with no other changes.
 
-Copy shown above the steps: "Lodestar's AI runs on your own ChatGPT or Grok subscription." Signed in, it continues "The sign-in token is encrypted and saved to your Lodestar account, so it works wherever you sign in. Disconnect to remove it." Signed out: "The sign-in token is encrypted and kept only in this browser's cookies. Sign in to Lodestar first to save it to your account." (On iOS, say "on this device".)
+Copy shown above the steps: "Skywake's AI runs on your own ChatGPT or Grok subscription." Signed in, it continues "The sign-in token is encrypted and saved to your Skywake account, so it works wherever you sign in. Disconnect to remove it." Signed out: "The sign-in token is encrypted and kept only in this browser's cookies. Sign in to Skywake first to save it to your account." (On iOS, say "on this device".)
 
 ### 4.3 `POST /api/ai/{provider}/logout`
 Disconnects the provider: from the account when signed in, and from the device cookies in any case. It also clears a pending PKCE. **Auth:** none. **Rate limit:** none. Body is ignored (`{}`).
@@ -522,14 +522,14 @@ Disconnects the provider: from the account when signed in, and from the device c
 ### 4.4 `POST /api/ai/canvas`: the Plan stream
 The model turns the request into up to 5 searches, the server runs them on live fares (2 at a time), and the model then picks and explains options. It can cite options only by ref, so every price shown is a real search result.
 
-**Auth:** needs a connected provider for the current owner (account or device), else **401** "Connect your ChatGPT account first." / "Connect your Grok account first.". A Lodestar account is not required. **Rate limit:** 8/min/IP (`canvas`). **Timeout:** 310 s.
+**Auth:** needs a connected provider for the current owner (account or device), else **401** "Connect your ChatGPT account first." / "Connect your Grok account first.". A Skywake account is not required. **Rate limit:** 8/min/IP (`canvas`). **Timeout:** 310 s.
 
 **Body:**
 | Field | Type | Rule |
 |---|---|---|
 | `provider` | `"codex" \| "grok"` | else 400 "Unknown provider." |
 | `model` | String? | ≤ 60 chars. A `Model.id` from status; omit it for "Default model". An unknown id falls back to the first catalog model. Planning always uses the catalog's fast tier, and the write-up uses this model. |
-| `prompt` | String | trimmed, 3–1200 chars, else 400 "Tell Lodestar where you want to go." |
+| `prompt` | String | trimmed, 3–1200 chars, else 400 "Tell Skywake where you want to go." |
 | `context` | `{String: Any}?` / null | The current flight search form, used as defaults. The web sends `{from, to, depart, return, cabin, stops, adults, bags, nearby, flexible, split}` (the `SearchQuery` subset; `return` is null for one-way) only when the form has both `from` and `to`, else `null`. |
 | `history` | `[{prompt: String ≤1200, reply: String ≤600}]` | ≤ 4, default `[]`. Earlier turns, oldest first: the last 4 turns that produced a canvas, with `reply = "\(headline) \(summary)"` trimmed and cut to 600. |
 | `defaults` | object? / null | Saved trip defaults: `{homeAirports: [IATA] ≤4, cabin: Cabin, stops: MaxStops, adults: 1–9, bags: 0–2}`; each field defaults when missing. The web sends the user's preferences (or app defaults: `[]`, ECONOMY, ANY, 1, 0). |

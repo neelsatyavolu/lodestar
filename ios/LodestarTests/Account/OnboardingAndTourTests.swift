@@ -36,7 +36,7 @@ struct OnboardingAndTourTests {
         for _ in 0..<7 { await model.advance(save: { _ in }, report: { $0.userMessage }) }
         await model.advance(save: { _ in throw APIError.offline }, report: { $0.userMessage })
         #expect(model.step == 7)
-        #expect(model.draft.error == "Can't reach Lodestar. Check your connection.")
+        #expect(model.draft.error == "Can't reach Skywake. Check your connection.")
         model.back()
         #expect(model.step == 6)
         #expect(model.draft.error == nil)

@@ -4,10 +4,10 @@ import Testing
 
 @Suite("Deep links")
 struct DeepLinkTests {
-    let base = URL(string: "https://lodestar.xanom.co")!
+    let base = URL(string: "https://skywake.co")!
 
     @Test func resetLinkOnTheWebHost() {
-        let url = URL(string: "https://lodestar.xanom.co/reset?token=abc_123")!
+        let url = URL(string: "https://skywake.co/reset?token=abc_123")!
         #expect(DeepLink.parse(url, webBase: base) == .resetPassword(link: "abc_123"))
     }
 
@@ -20,17 +20,17 @@ struct DeepLinkTests {
         let local = URL(string: "http://localhost:3000")!
         let web = DeepLink.parse(URL(string: "lodestar://t/tok_9")!, webBase: local)
         #expect(web == .sharedTrip(URL(string: "http://localhost:3000/t/tok_9")!))
-        let https = DeepLink.parse(URL(string: "https://lodestar.xanom.co/t/tok_9")!, webBase: base)
-        #expect(https == .sharedTrip(URL(string: "https://lodestar.xanom.co/t/tok_9")!))
+        let https = DeepLink.parse(URL(string: "https://skywake.co/t/tok_9")!, webBase: base)
+        #expect(https == .sharedTrip(URL(string: "https://skywake.co/t/tok_9")!))
     }
 
     @Test(arguments: [
         "https://evil.example/reset?token=abc",
-        "https://lodestar.xanom.co/reset",
-        "https://lodestar.xanom.co/reset?token=a%20b",
-        "https://lodestar.xanom.co/t/",
-        "https://lodestar.xanom.co/t/a/b",
-        "https://lodestar.xanom.co/trips",
+        "https://skywake.co/reset",
+        "https://skywake.co/reset?token=a%20b",
+        "https://skywake.co/t/",
+        "https://skywake.co/t/a/b",
+        "https://skywake.co/trips",
         "lodestar://unknown",
         "mailto:a@b.co",
     ])

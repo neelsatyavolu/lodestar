@@ -45,7 +45,7 @@ export async function checkAuthorize(q: Queryable, p: AuthorizeParams & { repeat
   } catch (err) {
     return { kind: "show", message: err instanceof ClientError ? err.message : "The app couldn't be checked. Try again." };
   }
-  if (!client) return { kind: "show", message: "Lodestar doesn't know this app. Add it again from the app you're connecting." };
+  if (!client) return { kind: "show", message: "Skywake doesn't know this app. Add it again from the app you're connecting." };
   if (!p.redirect_uri) return { kind: "show", message: "The app didn't say where to return (no redirect_uri)." };
   const redirectUri = matchRedirect(p.redirect_uri, client.redirectUris);
   if (!redirectUri) return { kind: "show", message: "The app asked to return to an address it didn't register." };

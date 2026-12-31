@@ -250,7 +250,7 @@ export function ItineraryCard({
                 </a>
                 {!check && it.tfs && <Button onClick={onCheck}>Check sellers here</Button>}
               </div>
-              <p className="text-[13px] leading-relaxed text-mute">Opens this exact itinerary with every seller and fare. Lodestar never sells tickets.</p>
+              <p className="text-[13px] leading-relaxed text-mute">Opens this exact itinerary with every seller and fare. Skywake never sells tickets.</p>
             </div>
             {check?.state === "loading" && (
               <div className="space-y-2">

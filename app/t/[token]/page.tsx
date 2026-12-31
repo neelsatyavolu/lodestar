@@ -12,17 +12,17 @@ import { sharedTrip, tripSummary } from "./trip";
 
 const BASE: Metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" };
 
-// The link preview (iMessage, Slack) names the trip, not Lodestar in general.
+// The link preview (iMessage, Slack) names the trip, not Skywake in general.
 export async function generateMetadata({ params }: PageProps<"/t/[token]">): Promise<Metadata> {
   const trip = await sharedTrip((await params).token);
-  if (!trip) return { ...BASE, title: "Shared trip — Lodestar" };
-  const title = `${trip.title} — Lodestar`;
-  const description = tripSummary(trip) || "A trip planned on Lodestar";
+  if (!trip) return { ...BASE, title: "Shared trip — Skywake" };
+  const title = `${trip.title} — Skywake`;
+  const description = tripSummary(trip) || "A trip planned on Skywake";
   return {
     ...BASE,
     title,
     description,
-    openGraph: { title: trip.title, description, siteName: "Lodestar", type: "website" },
+    openGraph: { title: trip.title, description, siteName: "Skywake", type: "website" },
     twitter: { card: "summary_large_image", title: trip.title, description },
   };
 }

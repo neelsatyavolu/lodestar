@@ -3,7 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { Figtree } from "next/font/google";
 import "./globals.css";
 
-const TITLE = "Lodestar — lower fares, less searching";
+const TITLE = "Skywake — lower fares, less searching";
 const DESCRIPTION = "Live flight prices, travel hacks that actually save money, and an AI that compares the options for you.";
 
 const figtree = Figtree({ subsets: ["latin", "latin-ext"], variable: "--font-figtree", display: "swap" });
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
   title: TITLE,
   description: DESCRIPTION,
-  openGraph: { title: TITLE, description: DESCRIPTION, siteName: "Lodestar", type: "website" },
+  openGraph: { title: TITLE, description: DESCRIPTION, siteName: "Skywake", type: "website" },
   twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
 };
 

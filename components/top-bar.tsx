@@ -139,9 +139,9 @@ export function TopBar({ mode, onMode, user, onConnectAi, onPreferences, onAgent
   return (
     <header className="sticky top-0 z-40 bg-canvas">
       <div className="relative mx-auto flex h-(--bar) max-w-[1160px] items-center gap-2 px-4 transition-[max-width] duration-(--spring-ms) ease-spring sm:px-6 lg:[body:has([data-wide])_&]:max-w-full lg:[body:has([data-wide])_&]:px-8">
-        <Link href="/" className="flex shrink-0 items-center gap-2 rounded-md pointer-coarse:min-h-11" aria-label="Lodestar home">
+        <Link href="/" className="flex shrink-0 items-center gap-2 rounded-md pointer-coarse:min-h-11" aria-label="Skywake home">
           <Mark />
-          <span className="text-[19px] font-semibold tracking-[-0.03em] sm:max-lg:sr-only">Lodestar</span>
+          <span className="text-[19px] font-semibold tracking-[-0.03em] sm:max-lg:sr-only">Skywake</span>
         </Link>
         <Nav mode={mode} onMode={onMode} />
         <div className="ml-auto flex shrink-0 items-center gap-1.5">

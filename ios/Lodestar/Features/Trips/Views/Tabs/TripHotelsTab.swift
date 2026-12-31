@@ -19,7 +19,7 @@ struct TripHotelsTab: View {
             }
             if stays.isEmpty {
                 EmptyStateView(title: "No hotels yet",
-                               message: "Forward a booking confirmation to your Lodestar address, or add a stay by hand. For ideas with live prices, use Find hotels on the Itinerary tab.",
+                               message: "Forward a booking confirmation to your Skywake address, or add a stay by hand. For ideas with live prices, use Find hotels on the Itinerary tab.",
                                actionTitle: model.journey.canEdit ? "Add stay" : nil) { present(.addItem(.stay, day)) }
             }
             ForEach(stays) { stay in

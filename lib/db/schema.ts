@@ -230,7 +230,7 @@ const STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS journey_members_user ON journey_members (user_id)`,
   // Xanom sign-in (lib/xanom). An account made through Xanom has no password; xanom_sub is the
   // Xanom account it is linked to, xanom_email that account's address. email_verified_at is set
-  // once Lodestar knows the address is the owner's (a finished reset, or Xanom vouching for it).
+  // once Skywake knows the address is the owner's (a finished reset, or Xanom vouching for it).
   `ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS xanom_sub text`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS xanom_email text`,

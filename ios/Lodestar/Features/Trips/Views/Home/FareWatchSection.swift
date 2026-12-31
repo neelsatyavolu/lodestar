@@ -10,7 +10,7 @@ struct FareWatchSection: View {
         } else if !model.trips.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.md) {
                 SectionHeader(title: "Watching fares",
-                              detail: "Shortlists saved from Plan. Lodestar checks their fares daily and emails you when an alert fires.")
+                              detail: "Shortlists saved from Plan. Skywake checks their fares daily and emails you when an alert fires.")
                 // A failed refresh keeps the watches already on screen.
                 if let error = model.loadError { InlineError(message: error) }
                 ForEach(model.trips) { trip in

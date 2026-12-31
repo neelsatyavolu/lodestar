@@ -595,7 +595,7 @@ export function App() {
       {/* A trip fills the window beside its map; the note belongs under the searches. */}
       {mode !== "trips" && (
         <footer className="mx-auto w-full max-w-[1160px] px-4 pb-10 text-[13px] leading-relaxed text-mute max-sm:pb-28 sm:px-6">
-          <p className="max-w-2xl">Prices are in US dollars with taxes, as each seller showed them when you searched. Lodestar doesn&apos;t sell tickets or rooms: you book with the airline, hotel or agency.</p>
+          <p className="max-w-2xl">Prices are in US dollars with taxes, as each seller showed them when you searched. Skywake doesn&apos;t sell tickets or rooms: you book with the airline, hotel or agency.</p>
         </footer>
       )}
 

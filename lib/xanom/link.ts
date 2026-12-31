@@ -8,13 +8,13 @@ import type { XanomIdentity } from "./oidc";
 import type { Intent } from "./state";
 
 export type LinkRefusal =
-  /** The Xanom account is already linked to a different Lodestar account. */
+  /** The Xanom account is already linked to a different Skywake account. */
   | "already_linked"
-  /** This Lodestar account is linked to a different Xanom account. */
+  /** This Skywake account is linked to a different Xanom account. */
   | "other_xanom"
   /** Convert needs the Xanom email to be the account's own. */
   | "email_mismatch"
-  /** A Lodestar account has this email but is linked to another Xanom account. */
+  /** A Skywake account has this email but is linked to another Xanom account. */
   | "email_taken"
   /** The account that asked to link is gone or no longer signed in. */
   | "signed_out";

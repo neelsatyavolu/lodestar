@@ -19,7 +19,7 @@ struct FlightStatus: Codable, Hashable, Sendable {
     let airline: String?
     /// Minutes late at departure (negative when early).
     let delay: Int?
-    /// When Lodestar last asked.
+    /// When Skywake last asked.
     let checkedAt: EpochMillis
 }
 

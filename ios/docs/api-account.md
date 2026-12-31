@@ -1,4 +1,4 @@
-# Lodestar API contract: account, session, preferences, onboarding, design tokens
+# Skywake API contract: account, session, preferences, onboarding, design tokens
 
 Source of truth: `lib/api.ts`, `lib/client.ts`, `lib/account/*`, `lib/server/auth.ts`, `lib/server/limits.ts`, `lib/preferences.ts`, `lib/types.ts`, `app/api/account/**`, `app/api/preferences/route.ts`, `components/{app,account-dialog,reset-form,preferences-dialog,tastes,onboarding,tour,ui,dialog,theme-toggle}.tsx`, `app/globals.css`, `~/DESIGN.md`. Everything below was read from that code (as of commit `c566e67`).
 
@@ -7,7 +7,7 @@ Source of truth: `lib/api.ts`, `lib/client.ts`, `lib/account/*`, `lib/server/aut
 ## 1. Transport rules (all endpoints)
 
 ### Base URL
-Default `https://lodestar.xanom.co`. All paths below are relative to it.
+Default `https://skywake.co`. All paths below are relative to it.
 
 ### Envelope
 Every JSON response body is one of:
@@ -20,7 +20,7 @@ Every JSON response body is one of:
 - `error` strings are written for end users. Show them as-is.
 - Failure responses carry `cache-control: no-store`.
 - Unwrap rule (mirror `lib/client.ts`): if the HTTP status is not 2xx **or** `ok != true`, throw `ApiError(message: body.error ?? "Request failed (HTTP \(status)).", status)`. If the body is not JSON, same fallback message.
-- Network failure (no response): show `"Can't reach Lodestar. Check your connection."` (status 0). Cancellation must stay a cancellation, not an error banner.
+- Network failure (no response): show `"Can't reach Skywake. Check your connection."` (status 0). Cancellation must stay a cancellation, not an error banner.
 
 Swift shape:
 ```swift
@@ -202,7 +202,7 @@ Input normalization (zod, `lib/account/input.ts`):
   | 403 / 413 / 400-JSON | section 1 |
   | 500 | `"The reset request failed. Try again."` |
 - Rate limits: `forgot` = 5 per 15 min per IP (returns 429); `forgotEmail` = 3 per 60 min per address (silently returns the success message, no email); `forgotSentDaily` = 40 per 24 h globally (silently returns the success message, no email).
-- The email: subject `"Reset your Lodestar password"`, from `Lodestar <no-reply@n3el.dev>`, button links to **`{APP_URL}/reset?token=<token>`** (a web URL). Token is 43 chars base64url (`[A-Za-z0-9_-]`), single use, expires in 1 hour, and requesting a new one invalidates the previous one.
+- The email: subject `"Reset your Skywake password"`, from `Skywake <no-reply@n3el.dev>`, button links to **`{APP_URL}/reset?token=<token>`** (a web URL). Token is 43 chars base64url (`[A-Za-z0-9_-]`), single use, expires in 1 hour, and requesting a new one invalidates the previous one.
 
 ### 3.8 `POST /api/account/reset` — set a new password from the emailed token
 
@@ -219,7 +219,7 @@ Input normalization (zod, `lib/account/input.ts`):
   | 403 / 413 / 400-JSON | section 1 |
   | 500 | `"The password reset failed. Try again."` |
 - Rate limit: `reset` = 10 per 15 min per IP.
-- **Native gap:** the emailed link is `https://lodestar.xanom.co/reset?token=...`. There is no `apple-app-site-association` file in the web app, so the link opens Safari, not the app, and resets the password in Safari's cookie jar (the app remains signed out but can then log in with the new password). Options: (a) accept that flow (it works with no backend change: the user resets on the web, then signs in in the app); (b) add a "Paste reset link" field in the app that extracts `token` from the URL query; (c) later, add Universal Links (needs `/.well-known/apple-app-site-association` served by the web app, which is a backend change not made here).
+- **Native gap:** the emailed link is `https://skywake.co/reset?token=...`. There is no `apple-app-site-association` file in the web app, so the link opens Safari, not the app, and resets the password in Safari's cookie jar (the app remains signed out but can then log in with the new password). Options: (a) accept that flow (it works with no backend change: the user resets on the web, then signs in in the app); (b) add a "Paste reset link" field in the app that extracts `token` from the URL query; (c) later, add Universal Links (needs `/.well-known/apple-app-site-association` served by the web app, which is a backend change not made here).
 
 ---
 
@@ -337,13 +337,13 @@ One sheet with three modes:
 - After login/register success: set account, adopt returned preferences (fills search form), refresh AI status. If the user had opened a signed-in-only link (a trip link, `connect=flint`), go there. Else, if this was a **register**, start onboarding (section 6).
 - Header: signed out shows a quiet "Sign in" button; signed in shows a pill with the email's local part (before `@`) that opens Travel preferences. The **Trips** tab only exists when signed in (`Search`, `Stays`, `Plan`, `Trips`; signed out: `Search`, `Stays`, `Plan`).
 
-Reset screen (web `/reset`): hero "Choose a new password" (Geist Serif, 44pt); field "New password" with hint "At least 8 characters."; button "Set new password" ("Saving…" while busy; disabled with no token). Missing token shows "This link is missing its code. Open the link from the email again." Success shows: "Your password is changed and you're signed in. Every other session was signed out." with a "Back to Lodestar" link.
+Reset screen (web `/reset`): hero "Choose a new password" (Geist Serif, 44pt); field "New password" with hint "At least 8 characters."; button "Set new password" ("Saving…" while busy; disabled with no token). Missing token shows "This link is missing its code. Open the link from the email again." Success shows: "Your password is changed and you're signed in. Every other session was signed out." with a "Back to Skywake" link.
 
 ---
 
 ## 6. Onboarding (`components/onboarding.tsx`) — after **register only**
 
-A sheet titled "Set up Lodestar". It is seeded with the current preferences (which already include anything set before sign-up). 9 pages total: 8 question pages + 1 AI page. A progress bar of 9 equal segments (4pt tall, full-radius, 4pt gaps) fills in accent up to and including the current page; the rest are `line-2`. Each page enters with the "rise" animation (8pt up + fade, 250 ms).
+A sheet titled "Set up Skywake". It is seeded with the current preferences (which already include anything set before sign-up). 9 pages total: 8 question pages + 1 AI page. A progress bar of 9 equal segments (4pt tall, full-radius, 4pt gaps) fills in accent up to and including the current page; the rest are `line-2`. Each page enters with the "rise" animation (8pt up + fade, 250 ms).
 
 | # | Title | Hint | Controls |
 |---|---|---|---|
@@ -535,7 +535,7 @@ Rules: serif only at 40pt and above (hero and section openers). Body weight stay
 
 ## Xanom sign-in (`lib/xanom/*`, `app/api/xanom/*`)
 
-The web backend runs the OIDC flow with accounts.xanom.co as Lodestar's confidential client. The app never sees a Xanom token.
+The web backend runs the OIDC flow with accounts.xanom.co as Skywake's confidential client. The app never sees a Xanom token.
 
 - **Sign in.** Make a random verifier (32 bytes, base64url) and its challenge (base64url SHA-256). Open `GET /api/xanom/start?platform=ios&intent=signin&ios_challenge=<challenge>` in `ASWebAuthenticationSession` (callback scheme `lodestar`, `prefersEphemeralWebBrowserSession = false`). It ends on `lodestar://xanom?ticket=<t>` or `lodestar://xanom?error=<code>`.
 - **Link / convert** (signed in). `POST /api/xanom/ios-start {intent: "link"|"convert", challenge}` returns `{url}`; open that instead. The sheet's browser doesn't have the app's cookie, so the link names the account for five minutes.

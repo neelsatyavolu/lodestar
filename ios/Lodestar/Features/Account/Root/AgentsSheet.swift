@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// "Agents": connect Claude, ChatGPT, Codex or any MCP client to Lodestar Trips (web `AgentAccess`).
+/// "Agents": connect Claude, ChatGPT, Codex or any MCP client to Skywake Trips (web `AgentAccess`).
 /// Apps sign in with OAuth and show up here to disconnect; CLIs use a personal token, shown once.
 struct AgentsSheet: View {
     @State private var model: AgentsModel
@@ -103,7 +103,7 @@ private struct AgentsSetupSteps: View {
                 note("Then run /mcp and sign in when it asks.")
             }
             step("Claude or ChatGPT (web and desktop)") {
-                note("Add a custom connector with the server address above. You'll be sent to Lodestar to sign in and allow it.")
+                note("Add a custom connector with the server address above. You'll be sent to Skywake to sign in and allow it.")
             }
             step("Codex, scripts and other clients") {
                 note("Use OAuth if the client supports it. Otherwise make a personal token below and send it as Authorization: Bearer lsp_…")

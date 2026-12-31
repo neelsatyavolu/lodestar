@@ -50,7 +50,7 @@ struct ResetRequest: Codable, Hashable, Sendable {
     let token: String
     let password: String
 
-    /// Pulls `token` out of a pasted reset link (`https://lodestar.xanom.co/reset?token=...`).
+    /// Pulls `token` out of a pasted reset link (`https://skywake.co/reset?token=...`).
     static func token(fromLink text: String) -> String? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if let components = URLComponents(string: trimmed),

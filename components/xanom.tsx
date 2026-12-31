@@ -46,7 +46,7 @@ export function XanomAccountRow({ xanomEmail }: { xanomEmail: string | null }) {
   }
   return (
     <div className="space-y-2">
-      <p className="text-[14px] leading-relaxed text-body">One Xanom account signs you in to Lodestar and the other Xanom apps. Your email and password keep working.</p>
+      <p className="text-[14px] leading-relaxed text-body">One Xanom account signs you in to Skywake and the other Xanom apps. Your email and password keep working.</p>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Button type="button" size="sm" onClick={() => xanomStart("convert", "/")}>
           Convert to Xanom account

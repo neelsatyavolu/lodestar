@@ -28,7 +28,7 @@ const deps = (fares: (number | null)[], over: Partial<CheckDeps> = {}): CheckDep
     db,
     today: "2026-11-02",
     now: () => 1_000,
-    appUrl: "https://lodestar.xanom.co",
+    appUrl: "https://skywake.co",
     cheapest: async () => fares[i++ % fares.length],
     bookedPrice: async () => {
       throw new Error("not booked");
@@ -52,7 +52,7 @@ beforeEach(async () => {
 describe("daily trip check", () => {
   it("takes the cheapest fare across the trip's searches and emails a drop once", async () => {
     expect(await checkTrips(deps([1900, 1650]))).toEqual({ checked: 1, emailed: 1, skipped: 0 });
-    expect(sent[0]).toMatchObject({ to: "ada@example.com", alert: { cheapest: 1650, previous: 1822, reasons: ["drop"], url: `https://lodestar.xanom.co/?trip=${tripId}` } });
+    expect(sent[0]).toMatchObject({ to: "ada@example.com", alert: { cheapest: 1650, previous: 1822, reasons: ["drop"], url: `https://skywake.co/?trip=${tripId}` } });
     const [t] = await listTrips(db, userId);
     expect(t.lastPrice).toBe(1650);
 

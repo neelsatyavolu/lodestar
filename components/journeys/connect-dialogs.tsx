@@ -59,7 +59,7 @@ export function EmailDialog({ open, onClose }: { open: boolean; onClose: () => v
   return (
     <Dialog open={open} onClose={onClose} title="Add trips by email">
       <div className="space-y-5 px-6 pb-6 pt-2 text-[15px] leading-relaxed text-body">
-        <p>Forward any flight, hotel, restaurant or tour confirmation to your private address. Lodestar files it in the right trip, or starts one. A table you already planned, say dinner at Penca on the 21st, becomes that booking instead of a second stop.</p>
+        <p>Forward any flight, hotel, restaurant or tour confirmation to your private address. Skywake files it in the right trip, or starts one. A table you already planned, say dinner at Penca on the 21st, becomes that booking instead of a second stop.</p>
         {!data && !error && <Spinner />}
         {data?.address && (
           <div className="flex flex-wrap items-center gap-2 rounded-lg bg-deep p-3 pl-4">
@@ -223,7 +223,7 @@ export function WanderlogDialog({ open, onClose, onImported }: { open: boolean; 
       <div className="space-y-5 px-6 pb-6 pt-2 text-[15px] leading-relaxed text-body">
         {!trips ? (
           <>
-            <p>Wanderlog doesn&apos;t let other apps sign in for you, so Lodestar borrows your signed-in session once to read your trips. It isn&apos;t saved.</p>
+            <p>Wanderlog doesn&apos;t let other apps sign in for you, so Skywake borrows your signed-in session once to read your trips. It isn&apos;t saved.</p>
             <ol className="list-decimal space-y-1.5 pl-5 text-[14px]">
               <li>Open wanderlog.com in this browser and sign in.</li>
               <li>Open developer tools (⌥⌘I on a Mac), then Application › Cookies › wanderlog.com.</li>

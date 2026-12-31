@@ -5,11 +5,11 @@ export const XANOM_ERRORS = {
   expired: "That Xanom sign-in took too long or was started elsewhere. Try again.",
   failed: "Xanom sign-in didn't work. Try again in a moment.",
   unavailable: "Xanom sign-in isn't available right now. Use your email and password.",
-  already_linked: "That Xanom account is already linked to a different Lodestar account.",
-  other_xanom: "This Lodestar account is already linked to a different Xanom account.",
-  email_mismatch: "To convert, sign in to Xanom with the same email as this Lodestar account. To use a different email, choose Link an existing Xanom account.",
-  email_taken: "A Lodestar account with that email is linked to a different Xanom account. Sign in with its password.",
-  signed_out: "Sign in to Lodestar first, then try again.",
+  already_linked: "That Xanom account is already linked to a different Skywake account.",
+  other_xanom: "This Skywake account is already linked to a different Xanom account.",
+  email_mismatch: "To convert, sign in to Xanom with the same email as this Skywake account. To use a different email, choose Link an existing Xanom account.",
+  email_taken: "A Skywake account with that email is linked to a different Xanom account. Sign in with its password.",
+  signed_out: "Sign in to Skywake first, then try again.",
   too_many: "Too many attempts. Try again in a few minutes.",
 } as const;
 

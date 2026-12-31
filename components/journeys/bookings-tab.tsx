@@ -61,7 +61,7 @@ export function BookingsTab({ trip, onOpenItem, onAdd }: { trip: TripDetail; onO
         </Button>
       </TabHead>
       {groups.length === 0 && (
-        <EmptyState icon={<Ticket size={18} />} title="No bookings yet" body="Forward confirmation emails to your Lodestar address, connect Flint, or add one by hand. Things you mark booked on To book show up here too.">
+        <EmptyState icon={<Ticket size={18} />} title="No bookings yet" body="Forward confirmation emails to your Skywake address, connect Flint, or add one by hand. Things you mark booked on To book show up here too.">
           <Button size="sm" variant="primary" onClick={onAdd}>
             <Plus size={14} /> Add booking
           </Button>

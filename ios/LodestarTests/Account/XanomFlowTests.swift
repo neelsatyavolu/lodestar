@@ -18,7 +18,7 @@ struct XanomFlowTests {
     }
 
     @Test func signInURLGoesToTheBackendStart() throws {
-        let url = XanomFlow.signInURL(base: URL(string: "https://lodestar.xanom.co")!, challenge: "abc")
+        let url = XanomFlow.signInURL(base: URL(string: "https://skywake.co")!, challenge: "abc")
         let parts = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
         #expect(parts.path == "/api/xanom/start")
         #expect(parts.queryItems == [

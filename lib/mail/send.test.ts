@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { MailError, sendEmail } from "./send";
 
 const mail = { to: "ada@example.com", subject: "Hello", html: "<p>Hello</p>", text: "Hello" };
-const config = { apiKey: "re_secret_key", from: "Lodestar <no-reply@n3el.dev>" };
+const config = { apiKey: "re_secret_key", from: "Skywake <no-reply@n3el.dev>" };
 
 const answering = (status: number) => vi.fn<typeof fetch>(async () => new Response("{}", { status }));
 

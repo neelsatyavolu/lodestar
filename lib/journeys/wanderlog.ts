@@ -63,7 +63,7 @@ export async function getWanderlogTrip(cookie: string, key: string, fetcher: typ
   return env.tripPlan;
 }
 
-// ---------- Mapping a Wanderlog trip to Lodestar ----------
+// ---------- Mapping a Wanderlog trip to Skywake ----------
 
 type Obj = Record<string, unknown>;
 const o = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
@@ -182,7 +182,7 @@ function placeBlock(b: Obj, day: string, city: string | null): DraftItem | null 
 /** "Trip to Tokyo" → "Tokyo". */
 export const destinationFromTitle = (title: string): string | null => title.replace(/^(trip|vacation|holiday|weekend)\s+(to|in)\s+/i, "").trim() || null;
 
-/** A Wanderlog trip as a Lodestar trip and items. Notes and checklists are left out. */
+/** A Wanderlog trip as a Skywake trip and items. Notes and checklists are left out. */
 export function mapWanderlogTrip(raw: unknown): { title: string; destination: string | null; startDate: string | null; endDate: string | null; items: DraftItem[] } {
   const plan = o(raw);
   const title = (s(plan.title) ?? "Wanderlog trip").slice(0, 160);

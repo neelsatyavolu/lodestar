@@ -21,7 +21,7 @@ struct TripFlightsTab: View {
             }
             if list.isEmpty {
                 EmptyStateView(title: "No flights yet",
-                               message: "Forward an airline confirmation to your Lodestar address, or add a flight by hand. Each one gets live status on travel day.",
+                               message: "Forward an airline confirmation to your Skywake address, or add a flight by hand. Each one gets live status on travel day.",
                                actionTitle: model.journey.canEdit ? "Add flight" : nil) { present(.addItem(.flight, day)) }
             }
             ForEach(list) { flight in

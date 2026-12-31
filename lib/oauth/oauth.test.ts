@@ -6,7 +6,7 @@ import { migrate } from "../db/schema";
 import { checkAuthorize } from "./authorize";
 import { guardedLookup, metadataUrl } from "./clients";
 import { isBlockedAddress } from "./ip";
-import { authServerMetadata, validResource } from "./metadata";
+import { agentOrigin, authServerMetadata, LEGACY_ORIGIN, validResource } from "./metadata";
 import { matchRedirect, validRedirect } from "./redirect";
 import { hashToken, kindOf, newToken, verifyPkce } from "./tokens";
 
@@ -83,6 +83,13 @@ describe("metadata", () => {
   it("advertises PKCE-only public clients, both registration styles and this origin as issuer", () => {
     const m = authServerMetadata(`${ORIGIN}/`);
     expect(m).toMatchObject({ issuer: ORIGIN, token_endpoint: `${ORIGIN}/api/oauth/token`, code_challenge_methods_supported: ["S256"], token_endpoint_auth_methods_supported: ["none"], client_id_metadata_document_supported: true });
+  });
+
+  it("keeps naming the old address to agents that connected through it", () => {
+    expect(agentOrigin(ORIGIN, "lodestar.xanom.co")).toBe(LEGACY_ORIGIN);
+    expect(agentOrigin(ORIGIN, "skywake.co")).toBe(ORIGIN);
+    expect(agentOrigin(ORIGIN, "evil.example")).toBe(ORIGIN);
+    expect(agentOrigin(ORIGIN, null)).toBe(ORIGIN);
   });
 
   it("accepts a resource indicator naming the MCP endpoint or the origin", () => {

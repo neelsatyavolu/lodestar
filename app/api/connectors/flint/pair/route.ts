@@ -17,7 +17,7 @@ export function POST(req: Request) {
     const input = PairSchema.parse(JSON.parse(text));
     const db = await getDb();
     const userId = await takePairCode(db, hashCode(pairPepper(), input.code), Date.now());
-    if (!userId) return fail("That code is wrong or expired. Get a new one in Lodestar.", 400);
+    if (!userId) return fail("That code is wrong or expired. Get a new one in Skywake.", 400);
     const created = await insertLink(db, userId, { id: input.connectionId, sealedSecret: sealConnectorSecret(input.connectionId, input.secret), deviceName: input.deviceName, now: Date.now() });
     return created ? ok({ connected: true }) : fail("That connection already exists.", 409);
   });

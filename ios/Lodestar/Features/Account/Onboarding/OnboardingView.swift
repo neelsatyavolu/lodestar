@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// "Set up Lodestar" (web `Onboarding`), presented by RootView while
+/// "Set up Skywake" (web `Onboarding`), presented by RootView while
 /// `AppState.isOnboardingPresented` is true, right after a successful register. Closing it at any
 /// point is "done" and starts the tour; the answers are saved when leaving the last question.
 struct OnboardingView: View {
@@ -15,7 +15,7 @@ struct OnboardingView: View {
     var body: some View {
         Group {
             if let model {
-                SheetScaffold(title: "Set up Lodestar") {
+                SheetScaffold(title: "Set up Skywake") {
                     OnboardingPageContent(model: model, aiConnected: app.aiStatus.anyConnected)
                 } footer: {
                     OnboardingFooter(model: model, aiConnected: app.aiStatus.anyConnected,

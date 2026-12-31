@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The star you steer by, centred in its rect (the web's `STAR_PATH`).
+/// The mark's star, centred in its rect (the web's `STAR_PATH`).
 struct StarShape: Shape {
     func path(in rect: CGRect) -> Path {
         let unit = min(rect.width, rect.height) / 22
@@ -16,7 +16,7 @@ struct StarShape: Shape {
     }
 }
 
-/// Lodestar's mark: a place, the line out of it, and the star.
+/// Skywake's mark: a place, the line out of it, and the star.
 struct Mark: View {
     var size: CGFloat = 28
 

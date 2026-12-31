@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-/// The one way the app talks to Lodestar. All calls share one URLSession and one cookie
+/// The one way the app talks to Skywake. All calls share one URLSession and one cookie
 /// store, so the `ls_session` cookie, the AI device cookie and the AI PKCE cookie all flow.
 ///
 /// Every method throws either `APIError` (show `message`) or `CancellationError` (show nothing).

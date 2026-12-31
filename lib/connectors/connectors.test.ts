@@ -9,9 +9,9 @@ const ts = String(now / 1000);
 
 describe("Flint connector", () => {
   it("publishes a manifest whose endpoints live on the app's own host", () => {
-    const m = manifest("https://lodestar.xanom.co/");
+    const m = manifest("https://skywake.co/");
     expect(m.flintConnector).toBe(1);
-    for (const url of [m.pairPage, m.pairEndpoint, m.deliverEndpoint, m.revokeEndpoint]) expect(new URL(url).host).toBe("lodestar.xanom.co");
+    for (const url of [m.pairPage, m.pairEndpoint, m.deliverEndpoint, m.revokeEndpoint]) expect(new URL(url).host).toBe("skywake.co");
     expect(m.match.any.every((c) => c.field === "from" && c.op === "ends_with" && c.value.startsWith("@") && c.value.length > 4)).toBe(true);
     expect(m.match.schemaTypes).toContain("FlightReservation");
     expect(m.fields).not.toContain("attachments");

@@ -29,9 +29,9 @@ const byTime = (a: Item, b: Item) => (a.startTime ?? "").localeCompare(b.startTi
 /** The way home from a page outside the app. */
 function Logo() {
   return (
-    <Link href="/" className="inline-flex items-center gap-2" aria-label="Lodestar home">
+    <Link href="/" className="inline-flex items-center gap-2" aria-label="Skywake home">
       <Mark />
-      <span className="text-[19px] font-semibold tracking-[-0.03em]">Lodestar</span>
+      <span className="text-[19px] font-semibold tracking-[-0.03em]">Skywake</span>
     </Link>
   );
 }
@@ -82,7 +82,7 @@ function TaskList({ tasks }: { tasks: SharedTrip["tasks"] }) {
   );
 }
 
-/** `embedded`: inside the app (under its header) for someone the trip was shared with view-only; `label` replaces the "shared from Lodestar" line. */
+/** `embedded`: inside the app (under its header) for someone the trip was shared with view-only; `label` replaces the "shared from Skywake" line. */
 export function SharedTripView({ trip, today, embedded = false, label, top, art }: { trip: SharedTrip; today: string; embedded?: boolean; label?: string; top?: React.ReactNode; art?: React.ReactNode }) {
   const runs = nights(trip);
   const open = toBook(trip.items);
@@ -107,7 +107,7 @@ export function SharedTripView({ trip, today, embedded = false, label, top, art 
         {art && <div className={`relative h-[150px] overflow-hidden rounded-2xl sm:h-[240px] ${embedded ? "" : "mt-5"}`}>{art}</div>}
         <h1 className="mt-6 font-display text-[clamp(34px,6vw,52px)] text-ink">{trip.title}</h1>
         <p className="mt-2 text-[16px] text-body">{[trip.destination, span(trip.startDate, trip.endDate), trip.travelers ? `${trip.travelers} ${trip.travelers === 1 ? "traveller" : "travellers"}` : null].filter(Boolean).join(" · ")}</p>
-        <p className="mt-1 text-[14px] text-mute">{label ?? "Shared from Lodestar, read only"}</p>
+        <p className="mt-1 text-[14px] text-mute">{label ?? "Shared from Skywake, read only"}</p>
       </header>
 
       <nav aria-label="Sections" className={`sticky ${embedded ? "top-(--bar)" : "top-0"} z-10 -mx-4 mt-5 flex gap-1 overflow-x-auto bg-canvas [scrollbar-width:none] px-4 py-2 sm:-mx-3 sm:px-0`}>
@@ -239,7 +239,7 @@ export function SharedTripView({ trip, today, embedded = false, label, top, art 
       <footer className="mt-14 text-[14px] text-mute">
         Planned with{" "}
         <Link href="/" className="text-ink hover:underline">
-          Lodestar
+          Skywake
         </Link>
         .
       </footer>

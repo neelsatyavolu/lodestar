@@ -125,7 +125,7 @@ export function Onboarding({
     <Dialog
       open={open}
       onClose={onDone}
-      title="Set up Lodestar"
+      title="Set up Skywake"
       bare
       width={520}
       footer={

@@ -2,7 +2,7 @@ import { createHash, createHmac, randomInt, timingSafeEqual } from "node:crypto"
 import { z } from "zod";
 import { RESERVATION_TYPES } from "../journeys/jsonld";
 
-// Lodestar's side of the Flint connector protocol v1: the manifest Flint reads,
+// Skywake's side of the Flint connector protocol v1: the manifest Flint reads,
 // one-time pairing codes, and checking that a delivery was signed with the
 // secret Flint handed over at pairing. See
 // docs/superpowers/specs/2026-11-02-trips-organizer-design.md.
@@ -25,7 +25,7 @@ export function manifest(appUrl: string) {
   return {
     flintConnector: 1,
     id: "co.xanom.lodestar",
-    name: "Lodestar",
+    name: "Skywake",
     description: "Turns your flight, hotel and reservation confirmations into trips.",
     homepage: base,
     pairPage: `${base}/?connect=flint`,

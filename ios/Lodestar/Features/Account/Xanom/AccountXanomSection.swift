@@ -12,7 +12,7 @@ struct AccountXanomSection: View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             SectionHeader(title: "Xanom account",
                           detail: profile.xanomEmail == nil
-                              ? "One Xanom account signs you in to Lodestar and the other Xanom apps. Your email and password keep working."
+                              ? "One Xanom account signs you in to Skywake and the other Xanom apps. Your email and password keep working."
                               : nil)
             VStack(alignment: .leading, spacing: 0) {
                 if let email = profile.xanomEmail {

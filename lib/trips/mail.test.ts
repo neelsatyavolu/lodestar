@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { tripAlertEmail, tripLink } from "./mail";
 
-const base = { title: "SFO → MAA · Dec 7 – Dec 20", cheapest: 1650, previous: 1822, target: 1700, url: "https://lodestar.xanom.co/?trip=abc" };
+const base = { title: "SFO → MAA · Dec 7 – Dec 20", cheapest: 1650, previous: 1822, target: 1700, url: "https://skywake.co/?trip=abc" };
 
 describe("trip alert email", () => {
   it("explains a drop that also met the target", () => {
@@ -19,7 +19,7 @@ describe("trip alert email", () => {
   });
 
   it("links to the trip on the configured site", () => {
-    expect(tripLink("https://lodestar.xanom.co", "abc")).toBe("https://lodestar.xanom.co/?trip=abc");
+    expect(tripLink("https://skywake.co", "abc")).toBe("https://skywake.co/?trip=abc");
   });
 
   it("says how far a booked fare fell below what was paid and whether credit comes back", () => {

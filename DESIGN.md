@@ -1,11 +1,11 @@
-# Lodestar design system: "Bearing"
+# Skywake design system: "Bearing"
 
-The one source for how Lodestar looks and moves, on web and iOS. Values live in `app/globals.css` and
+The one source for how Skywake looks and moves, on web and iOS. Values live in `app/globals.css` and
 `ios/Lodestar/Design/Theme`; this file says how to use them.
 
 ## The idea
 
-A lodestar is the star you steer by. The interface is a quiet, cool plane, and one bright thing on it tells you
+A skywake is the trail a plane leaves behind it. The interface is a quiet, cool plane, and one bright thing on it tells you
 where to go. Two motifs carry the identity, and nothing else is decoration:
 
 - **The bearing line.** A thin line from one place to another, with the star on it. It is the logo's gesture, the

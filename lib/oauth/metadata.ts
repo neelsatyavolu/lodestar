@@ -10,6 +10,12 @@ const trim = (origin: string) => origin.replace(/\/+$/, "");
 export const issuer = (origin: string) => trim(origin);
 export const resourceUrl = (origin: string) => `${trim(origin)}${MCP_PATH}`;
 
+/** The address before the rename to Skywake. It still serves the API, so agents connected through it keep working. */
+export const LEGACY_ORIGIN = "https://lodestar.xanom.co";
+
+/** The origin an agent is talking to: tokens and metadata must name the address it connected with. */
+export const agentOrigin = (appUrl: string, host: string | null): string => (host === new URL(LEGACY_ORIGIN).host ? LEGACY_ORIGIN : appUrl);
+
 /** RFC 8414 authorization server metadata. */
 export function authServerMetadata(origin: string) {
   const base = trim(origin);

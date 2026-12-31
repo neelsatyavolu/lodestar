@@ -11,7 +11,7 @@ struct TripsForwardingSheet: View {
 
     var body: some View {
         SheetScaffold(title: "Add trips by email") {
-            Text("Forward any flight, hotel, restaurant or tour confirmation to your private address. Lodestar files it in the right trip, or starts one. A table you already planned, say dinner at Penca on the 21st, becomes that booking instead of a second stop.")
+            Text("Forward any flight, hotel, restaurant or tour confirmation to your private address. Skywake files it in the right trip, or starts one. A table you already planned, say dinner at Penca on the 21st, becomes that booking instead of a second stop.")
                 .textStyle(.body).foregroundStyle(Color.bodyText)
             switch model.state {
             case .idle, .loading: LoadingStateView()
@@ -109,7 +109,7 @@ struct TripsWanderlogSheet: View {
             if let trips = model.trips {
                 picker(trips)
             } else {
-                Text("Wanderlog doesn't let other apps sign in for you, so Lodestar borrows your signed-in session once to read your trips. It isn't saved.")
+                Text("Wanderlog doesn't let other apps sign in for you, so Skywake borrows your signed-in session once to read your trips. It isn't saved.")
                     .textStyle(.body).foregroundStyle(Color.bodyText)
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text("1. Open wanderlog.com in a desktop browser and sign in.")

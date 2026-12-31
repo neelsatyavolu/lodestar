@@ -127,7 +127,7 @@ export function HotelsTab({ trip, onOpenItem, onAdd }: Props) {
         </Button>
       </TabHead>
       {stays.length === 0 && (
-        <EmptyState icon={<BedDouble size={18} />} title="No hotels yet" body="Forward a booking confirmation to your Lodestar address, or add a stay by hand. For ideas with live prices, use Find hotels on the Itinerary tab.">
+        <EmptyState icon={<BedDouble size={18} />} title="No hotels yet" body="Forward a booking confirmation to your Skywake address, or add a stay by hand. For ideas with live prices, use Find hotels on the Itinerary tab.">
           <Button size="sm" variant="primary" onClick={onAdd}>
             <Plus size={14} /> Add stay
           </Button>

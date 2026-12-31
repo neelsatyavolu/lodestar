@@ -4,7 +4,7 @@ import Foundation
 /// the `apiBaseURL` user default overrides it, which also makes the launch argument
 /// `-apiBaseURL http://localhost:3000` work for a local dev server.
 struct APIConfig: Sendable, Equatable {
-    static let defaultBaseURL = URL(string: "https://lodestar.xanom.co")!
+    static let defaultBaseURL = URL(string: "https://skywake.co")!
     static let overrideKey = "apiBaseURL"
 
     let baseURL: URL

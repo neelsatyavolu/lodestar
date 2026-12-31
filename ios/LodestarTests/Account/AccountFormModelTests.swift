@@ -126,7 +126,7 @@ struct AccountFormModelTests {
     @Test func resetTakesTheTokenFromAPastedLink() async {
         let spy = AccountActionsSpy()
         let token = "abcDEF_123-xyzabcDEF_123-xyzabcDEF_123-xyz"
-        let model = AccountFormModel(mode: .reset, resetLink: " https://lodestar.xanom.co/reset?token=\(token)\n")
+        let model = AccountFormModel(mode: .reset, resetLink: " https://skywake.co/reset?token=\(token)\n")
         model.password = "newpassword"
         #expect(model.resetToken == token)
         #expect(await model.submit(spy.actions) == .resetDone)
@@ -137,11 +137,11 @@ struct AccountFormModelTests {
 
     @Test func resetWithoutATokenSaysTheLinkIsMissingItsCode() async {
         let spy = AccountActionsSpy()
-        let model = AccountFormModel(mode: .reset, resetLink: "https://lodestar.xanom.co/reset")
+        let model = AccountFormModel(mode: .reset, resetLink: "https://skywake.co/reset")
         model.password = "newpassword"
         #expect(await model.submit(spy.actions) == nil)
         #expect(model.error == "This link is missing its code. Open the link from the email again.")
-        model.resetLink = "https://lodestar.xanom.co/reset?token=abc"
+        model.resetLink = "https://skywake.co/reset?token=abc"
         model.password = "short"
         #expect(model.validationMessage == "Choose a password of at least 8 characters.")
     }

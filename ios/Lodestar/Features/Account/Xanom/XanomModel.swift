@@ -6,7 +6,7 @@ typealias XanomOpener = @MainActor (URL) async throws -> URL
 
 extension AppState {
     /// Continue with Xanom (sign in), or link / convert the signed-in account.
-    /// Returns true when a new Lodestar account was made.
+    /// Returns true when a new Skywake account was made.
     @discardableResult
     func continueWithXanom(_ intent: XanomFlow.Intent, open: XanomOpener) async throws -> Bool {
         let secret = XanomFlow.Secret.make()

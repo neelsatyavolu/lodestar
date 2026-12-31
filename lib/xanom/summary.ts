@@ -3,7 +3,7 @@ import type { Queryable } from "../db/client";
 import { userIdForXanomSub } from "../db/xanom";
 import type { XanomConfig } from "./oidc";
 
-// GET /api/xanom/summary (spec §4): the card accounts.xanom.co shows for Lodestar.
+// GET /api/xanom/summary (spec §4): the card accounts.xanom.co shows for Skywake.
 // Counts and trip titles only: no prices, bookings or confirmation numbers.
 
 export type Summary =
@@ -16,7 +16,7 @@ export type Summary =
       url: string;
     };
 
-/** The Xanom sub a summary request is for, or null when its token isn't a valid summary token for Lodestar. */
+/** The Xanom sub a summary request is for, or null when its token isn't a valid summary token for Skywake. */
 export async function summarySub(config: XanomConfig, authorization: string | null, jwks: JWTVerifyGetKey, now: number): Promise<string | null> {
   const token = authorization?.match(/^Bearer\s+([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/)?.[1];
   if (!token) return null;

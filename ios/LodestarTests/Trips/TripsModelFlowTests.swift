@@ -76,7 +76,7 @@ struct TripsModelFlowTests {
         let token = String(repeating: "a", count: 32)
         let (client, _) = TripsStubProtocol.client { _, body in
             let on = body.flatMap { String(data: $0, encoding: .utf8) }?.contains("true") == true
-            return TripsStubProtocol.ok(on ? #"{"url":"https://lodestar.xanom.co/t/\#(token)"}"# : #"{"url":null}"#)
+            return TripsStubProtocol.ok(on ? #"{"url":"https://skywake.co/t/\#(token)"}"# : #"{"url":null}"#)
         }
         let changes = Counter()
         let model = TripDetailModel(app: AppState(api: client), journey: journeyRow())

@@ -160,7 +160,7 @@ async function photon(q: string, near: LatLng | null, fetcher: typeof fetch): Pr
     if (attempt) await new Promise((r) => setTimeout(r, RETRY_MS));
     let res: Response;
     try {
-      res = await fetcher(`${PHOTON}?${key}`, { headers: { "User-Agent": "Lodestar (lodestar.xanom.co)" }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+      res = await fetcher(`${PHOTON}?${key}`, { headers: { "User-Agent": "Skywake (skywake.co)" }, signal: AbortSignal.timeout(TIMEOUT_MS) });
     } catch {
       continue;
     }

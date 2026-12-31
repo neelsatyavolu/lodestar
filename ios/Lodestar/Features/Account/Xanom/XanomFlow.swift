@@ -3,7 +3,7 @@ import Foundation
 import Security
 
 /// The pure parts of "Continue with Xanom" (accounts.xanom.co). The web backend runs the OIDC
-/// flow as Lodestar's confidential client; the app opens its start link in a browser sheet,
+/// flow as Skywake's confidential client; the app opens its start link in a browser sheet,
 /// gets `lodestar://xanom?ticket=…` back, and redeems the ticket with the secret only it knows.
 enum XanomFlow {
     enum Intent: String, Sendable { case signIn = "signin", link, convert }
@@ -71,11 +71,11 @@ enum XanomFlow {
         case "denied": "Xanom sign-in was cancelled."
         case "expired": "That Xanom sign-in took too long or was started elsewhere. Try again."
         case "unavailable": "Xanom sign-in isn't available right now. Use your email and password."
-        case "already_linked": "That Xanom account is already linked to a different Lodestar account."
-        case "other_xanom": "This Lodestar account is already linked to a different Xanom account."
-        case "email_mismatch": "To convert, sign in to Xanom with the same email as this Lodestar account. To use a different email, choose Link an existing Xanom account."
-        case "email_taken": "A Lodestar account with that email is linked to a different Xanom account. Sign in with its password."
-        case "signed_out": "Sign in to Lodestar first, then try again."
+        case "already_linked": "That Xanom account is already linked to a different Skywake account."
+        case "other_xanom": "This Skywake account is already linked to a different Xanom account."
+        case "email_mismatch": "To convert, sign in to Xanom with the same email as this Skywake account. To use a different email, choose Link an existing Xanom account."
+        case "email_taken": "A Skywake account with that email is linked to a different Xanom account. Sign in with its password."
+        case "signed_out": "Sign in to Skywake first, then try again."
         case "too_many": "Too many attempts. Try again in a few minutes."
         default: "Xanom sign-in didn't work. Try again in a moment."
         }

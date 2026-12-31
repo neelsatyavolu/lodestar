@@ -6,7 +6,7 @@ import { Dialog, inputClass } from "./dialog";
 import { Button, IconButton, Spinner } from "./ui";
 import { askConfirm } from "./confirm";
 
-// Agents: connect Claude, ChatGPT, Codex or any MCP client to Lodestar Trips.
+// Agents: connect Claude, ChatGPT, Codex or any MCP client to Skywake Trips.
 // Apps sign in with OAuth and show up here to disconnect; CLIs that can't do
 // OAuth use a personal token, shown once.
 
@@ -102,7 +102,7 @@ export function AgentAccess({ open, onClose }: { open: boolean; onClose: () => v
 
         <section className="space-y-5">
           <Step name="Server address">{url ? <CopyText text={url} label="server address" /> : <Spinner />}</Step>
-          <Step name="Claude Code">{url && <CopyText text={`claude mcp add --transport http lodestar ${url}`} label="Claude Code command" />}<p>Then run /mcp and sign in when it asks.</p></Step>
+          <Step name="Claude Code">{url && <CopyText text={`claude mcp add --transport http skywake ${url}`} label="Claude Code command" />}<p>Then run /mcp and sign in when it asks.</p></Step>
           <Step name="Claude or ChatGPT (web and desktop)">
             <p>Add a custom connector with the server address above. You&apos;ll be sent here to sign in and allow it.</p>
           </Step>

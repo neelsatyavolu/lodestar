@@ -9,7 +9,7 @@ import { sharedTrip, tripDates } from "./trip";
 // look as the site-wide preview (app/opengraph-image.tsx). Looked up on every
 // request so a link whose sharing was turned off stops naming the trip.
 
-export const alt = "A trip shared from Lodestar";
+export const alt = "A trip shared from Skywake";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -35,14 +35,14 @@ export default async function Image({ params }: { params: Promise<{ token: strin
       <div style={{ position: "relative", width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "#0E1013", padding: "72px 80px", fontFamily: "Figtree" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 16, color: INK, fontSize: 36 }}>
           <PreviewMark size={44} ink={INK} accent={ACCENT} />
-          <span style={{ fontWeight: 600, letterSpacing: "-0.03em" }}>Lodestar</span>
+          <span style={{ fontWeight: 600, letterSpacing: "-0.03em" }}>Skywake</span>
         </div>
         <div style={{ display: "flex", flexDirection: "column", marginTop: 64, fontWeight: 600, fontSize: titleSize, lineHeight: 1.04, letterSpacing: "-0.035em" }}>
           <span style={{ color: INK, display: "block", lineClamp: 2 }}>{title}</span>
           {where && !title.toLowerCase().includes(where.toLowerCase()) ?<span style={{ color: MUTE }}>{where}</span> : null}
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 20, marginTop: "auto", fontSize: 30, color: MUTE }}>
-          {[when, travelers].filter(Boolean).join("  ·  ") || "Planned on Lodestar"}
+          {[when, travelers].filter(Boolean).join("  ·  ") || "Planned on Skywake"}
         </div>
         <PreviewArc ink={INK} accent={ACCENT} ground="#0E1013" />
       </div>

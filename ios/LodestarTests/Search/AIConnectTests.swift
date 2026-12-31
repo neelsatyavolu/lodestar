@@ -26,10 +26,10 @@ struct AIConnectTests {
     @Test func httpReplyAndCopy() {
         let reply = AIConnectLogic.httpResponse(body: AIConnectLogic.successPage)
         #expect(reply.hasPrefix("HTTP/1.1 200 OK\r\n"))
-        #expect(reply.contains("Connected. You can return to Lodestar."))
+        #expect(reply.contains("Connected. You can return to Skywake."))
         #expect(AIConnectLogic.nativeMessage("This sign-in expired. Click Connect again.") == "This sign-in expired. Tap Connect again.")
         #expect(AIConnectLogic.intro(signedIn: false).contains("on this device"))
-        #expect(AIConnectLogic.intro(signedIn: true).contains("saved to your Lodestar account"))
+        #expect(AIConnectLogic.intro(signedIn: true).contains("saved to your Skywake account"))
         #expect(AIConnectLogic.pastePlaceholder(.grok) == "Code from Grok")
         #expect(AIConnectLogic.pasteLabel(.codex) == "Paste the address here")
     }

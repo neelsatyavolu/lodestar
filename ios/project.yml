@@ -41,7 +41,7 @@ targets:
     info:
       path: Lodestar/Info.plist
       properties:
-        CFBundleDisplayName: Lodestar
+        CFBundleDisplayName: Skywake
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: true
@@ -66,7 +66,7 @@ targets:
           NSAllowsLocalNetworking: true
         # Default API base URL. Override at runtime with the `apiBaseURL` user default
         # (for example the launch argument `-apiBaseURL http://localhost:3000`).
-        LodestarBaseURL: https://lodestar.xanom.co
+        LodestarBaseURL: https://skywake.co
 
   LodestarTests:
     type: bundle.unit-test

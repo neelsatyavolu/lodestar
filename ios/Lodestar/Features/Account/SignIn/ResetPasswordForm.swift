@@ -15,7 +15,7 @@ struct ResetPasswordForm: View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
             Text("Your password is changed and you're signed in. Every other session was signed out.")
                 .textStyle(.body).foregroundStyle(Color.bodyText)
-            Button("Back to Lodestar", action: onDone).buttonStyle(.lodestar(.link))
+            Button("Back to Skywake", action: onDone).buttonStyle(.lodestar(.link))
         }
     }
 
@@ -34,7 +34,7 @@ struct ResetPasswordForm: View {
 
     private var linkField: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            LodestarField(label: "Reset link", text: $model.resetLink, placeholder: "https://lodestar.xanom.co/reset?token=…",
+            LodestarField(label: "Reset link", text: $model.resetLink, placeholder: "https://skywake.co/reset?token=…",
                           hint: hint, error: linkProblem, mono: true, contentType: .URL, keyboard: .URL,
                           autocapitalization: .never, submitLabel: .next)
             PasteButton(payloadType: String.self) { strings in

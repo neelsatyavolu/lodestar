@@ -69,7 +69,7 @@ struct JourneyModelTests {
         #expect(created.id == "abc")
         let generate = try decodeEnvelope(#"{"journey":\#(TripFixtures.detail),"added":7}"#, as: GenerateResponse.self)
         #expect(generate.added == 7)
-        let share = try decodeEnvelope(#"{"url":"https://lodestar.xanom.co/t/AbCdEfGhIjKlMnOpQrStUvWxYz012345"}"#, as: ShareResponse.self)
+        let share = try decodeEnvelope(#"{"url":"https://skywake.co/t/AbCdEfGhIjKlMnOpQrStUvWxYz012345"}"#, as: ShareResponse.self)
         #expect(share.token == "AbCdEfGhIjKlMnOpQrStUvWxYz012345")
         #expect(try decodeEnvelope(#"{"url":null}"#, as: ShareResponse.self).token == nil)
         let legs = try decodeEnvelope(#"{"legs":[{"from":"a","to":"b","leg":{"seconds":2160,"meters":38141}},{"from":"b","to":"c","leg":null}]}"#, as: LegsResponse.self)
@@ -191,7 +191,7 @@ struct SavedTripModelTests {
         let code = try decodeEnvelope(#"{"code":"ABCD-EFGH","expiresAt":1762500600000}"#, as: FlintPairingCode.self)
         #expect(code.code == "ABCD-EFGH")
         let agents = try decodeEnvelope(#"""
-        {"mcpUrl":"https://lodestar.xanom.co/api/mcp","grants":[{"id":"g1","kind":"personal","clientId":null,"name":"Codex on my laptop","createdAt":1762400000000,"lastUsedAt":null}]}
+        {"mcpUrl":"https://skywake.co/api/mcp","grants":[{"id":"g1","kind":"personal","clientId":null,"name":"Codex on my laptop","createdAt":1762400000000,"lastUsedAt":null}]}
         """#, as: AgentsState.self)
         #expect(agents.grants[0].kind == .personal)
         let token = try decodeEnvelope(#"{"grant":{"id":"g2","kind":"oauth","clientId":"c","name":"Claude","createdAt":1,"lastUsedAt":2},"token":"lsp_abc"}"#,

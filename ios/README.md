@@ -1,6 +1,6 @@
-# Lodestar for iOS
+# Skywake for iOS
 
-The native SwiftUI app for Lodestar. It has the same features as the web app: flight search, Stays, Plan, Trips, the account screens, preferences and onboarding. It calls the web app's JSON API (`/api/*`) and signs in with the same session cookie. It needs iOS 26 or later, Xcode 27 and XcodeGen, and uses no third-party packages.
+The native SwiftUI app for Skywake. It has the same features as the web app: flight search, Stays, Plan, Trips, the account screens, preferences and onboarding. It calls the web app's JSON API (`/api/*`) and signs in with the same session cookie. It needs iOS 26 or later, Xcode 27 and XcodeGen, and uses no third-party packages.
 
 How the app is built is described in `docs/ARCHITECTURE.md`. The endpoint contracts are in `docs/api-*.md`.
 
@@ -66,7 +66,7 @@ The tests use Swift Testing and are in `LodestarTests/`, one folder per feature.
 
 ## Point at a local server
 
-The default server is `https://lodestar.xanom.co`, set by `LodestarBaseURL` in `Info.plist`. To use the dev server (`npm run dev` in the repo root), launch with an override:
+The default server is `https://skywake.co`, set by `LodestarBaseURL` in `Info.plist`. To use the dev server (`npm run dev` in the repo root), launch with an override:
 
 ```bash
 xcrun simctl launch booted co.xanom.lodestar -apiBaseURL http://localhost:3000
@@ -84,11 +84,11 @@ The app handles these links (`App/DeepLink.swift`):
 | --- | --- |
 | `lodestar://reset?token=…` | The "choose a new password" form, with the token filled in |
 | `lodestar://t/{token}` | A shared trip page, in Safari View |
-| `https://lodestar.xanom.co/reset?token=…` and `/t/{token}` | The same, once universal links are set up |
+| `https://skywake.co/reset?token=…` and `/t/{token}` | The same, once universal links are set up |
 
 The emailed reset link is an `https` URL, so it opens the app only after universal links are set up. That needs two changes:
 
 1. The web app serves `/.well-known/apple-app-site-association`, listing `/reset` and `/t/*` for the app ID.
-2. The app gets the `com.apple.developer.associated-domains` entitlement with `applinks:lodestar.xanom.co`. This requires a development team.
+2. The app gets the `com.apple.developer.associated-domains` entitlement with `applinks:skywake.co`. This requires a development team.
 
 Until then, users paste the link into Account > "Have a reset link?".

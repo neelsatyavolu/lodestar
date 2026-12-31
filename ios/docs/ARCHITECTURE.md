@@ -1,6 +1,6 @@
-# Lodestar iOS: architecture
+# Skywake iOS: architecture
 
-Native SwiftUI client for the Lodestar web app. iOS 26+, Swift 6 strict concurrency, `@Observable`,
+Native SwiftUI client for the Skywake web app. iOS 26+, Swift 6 strict concurrency, `@Observable`,
 async/await `URLSession`, no third-party packages. Read this file and your area's contract
 (`api-search.md`, `api-trips.md`, `api-account.md`). The contracts own endpoint behaviour and copy;
 this file owns how the app is put together.
@@ -19,7 +19,7 @@ Sources are folder globs, so new files need no project edits; re-run `xcodegen g
 adding files. Tests use Swift Testing (`import Testing`, `@Test`, `#expect`) in `LodestarTests/`.
 Use your own `-derivedDataPath` so parallel builds don't collide.
 
-Base URL: `https://lodestar.xanom.co` (Info.plist `LodestarBaseURL`). Point at a dev server with the
+Base URL: `https://skywake.co` (Info.plist `LodestarBaseURL`). Point at a dev server with the
 launch argument `-apiBaseURL http://localhost:3000` (ATS allows local networking).
 
 ## Folder layout
@@ -83,7 +83,7 @@ for try await event in app.api.stream(API.AI.canvas(request)) { ... }    // NDJS
   `API.SavedTrips`, `API.Places`, `API.Connectors`, `API.Agents`. Each sets the route's timeout
   (`Timeouts.live` 70 s, `.ai` 310 s, `.wanderlog` 130 s).
 - `send` returns the unwrapped `data`. It throws `APIError` (show `.message`, it's already
-  user-facing: the server's sentence, "Request failed (HTTP n).", or "Can't reach Lodestar. Check
+  user-facing: the server's sentence, "Request failed (HTTP n).", or "Can't reach Skywake. Check
   your connection.") or `CancellationError` (show nothing). Check `error.isCancellation`.
 - Route every caught error through `app.handle(error)`. It returns the message to show (nil for
   cancellation) and drops to signed-out when the 401 is a sign-in 401. `APIError.needsAIConnection`
