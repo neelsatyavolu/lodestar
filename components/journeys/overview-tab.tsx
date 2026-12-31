@@ -75,8 +75,8 @@ export function OverviewTab({ trip, gen, selectedId, onOpenItem, onTab, onAdd, o
               <li key={r.label}>
                 <button type="button" onClick={() => onAdd(r.preset)} aria-label={`Add ${r.label.toLowerCase()}${n ? `, ${n} booked` : ""}`} className="press group flex h-[72px] w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg text-charcoal hover:bg-elevated hover:text-ink">
                   <span className="relative size-5">
-                    <r.icon size={20} strokeWidth={1.75} className="absolute inset-0 transition-[opacity,scale] duration-(--spring-ms) ease-spring group-hover:scale-50 group-hover:opacity-0" aria-hidden />
-                    <Plus size={20} className="absolute inset-0 scale-50 opacity-0 transition-[opacity,scale] duration-(--spring-ms) ease-spring group-hover:scale-100 group-hover:opacity-100" aria-hidden />
+                    <r.icon size={20} strokeWidth={1.75} className="absolute inset-0 transition-opacity duration-150 group-hover:opacity-0" aria-hidden />
+                    <Plus size={20} className="absolute inset-0 opacity-0 transition-opacity duration-150 group-hover:opacity-100" aria-hidden />
                   </span>
                   <span className="text-[13px]">{r.label}</span>
                 </button>

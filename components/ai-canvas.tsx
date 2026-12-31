@@ -11,7 +11,7 @@ import { PROVIDER_NAME, type Provider } from "./connect-ai";
 import { ItineraryCard, type SellerCheck } from "./itinerary-card";
 import type { Fare } from "./sellers-panel";
 import { BearingProgress } from "./bearing";
-import { useCascade } from "./motion";
+import { scrollBehavior, useCascade } from "./motion";
 import { Button, Chip, Pill, Segmented, Select } from "./ui";
 
 type SearchState = { state: "waiting" | "running" | "done" | "error"; count?: number; cheapest?: number | null; error?: string };
@@ -99,7 +99,7 @@ export function AiCanvas({
     const fresh: Board = { prompt: text, status: "Starting", plan: null, searches: [], canvas: null, options: {}, hacks: [], error: null, running: true };
     setTurns([...history, fresh]);
     setPrompt("");
-    requestAnimationFrame(() => document.getElementById(`turn-${index}`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    requestAnimationFrame(() => document.getElementById(`turn-${index}`)?.scrollIntoView({ behavior: scrollBehavior(), block: "start" }));
     // Only the newest run may touch its turn; an aborted earlier run stays quiet.
     const update = (fn: (b: Board) => Board) => {
       if (abort.current === ctrl) setTurns((ts) => ts.map((b, i) => (i === index ? fn(b) : b)));
@@ -268,7 +268,7 @@ export function AiCanvas({
               <li key={ex}>
                 <button type="button" onClick={() => (use ? run(ex, []) : setPrompt(ex))} className="group flex w-full cursor-pointer items-center gap-4 rounded-lg px-4 py-3 text-left text-[15px] leading-relaxed text-body hover:bg-card hover:text-ink">
                   <span className="min-w-0 flex-1">{ex}</span>
-                  <ArrowUpLeft size={16} className="shrink-0 text-stone transition-[translate,color] duration-(--spring-ms) ease-spring group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent" aria-hidden />
+                  <ArrowUpLeft size={16} className="shrink-0 text-stone transition-colors duration-150 group-hover:text-accent" aria-hidden />
                 </button>
               </li>
             ))}

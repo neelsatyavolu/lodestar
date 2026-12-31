@@ -3,6 +3,7 @@ import { useState } from "react";
 import { api, post } from "@/lib/client";
 import type { Note } from "@/lib/journeys/types";
 import { inputClass } from "../dialog";
+import { useShuffle } from "../motion";
 import { Button, IconButton } from "../ui";
 import { AiButton, AiStatus, EmptyState, type Generator } from "./ai-draft";
 import { errorText } from "./shared";
@@ -62,6 +63,7 @@ type Props = {
 };
 
 export function NotesSection({ journeyId, notes, gen, onNotes, editing, setEditing }: Props) {
+  const list = useShuffle<HTMLDivElement>(notes.map((n) => n.id).join());
   const [error, setError] = useState<string | null>(null);
 
   const create = async (title: string, body: string) => {
@@ -86,7 +88,7 @@ export function NotesSection({ journeyId, notes, gen, onNotes, editing, setEditi
   };
 
   return (
-    <div className="space-y-3">
+    <div ref={list} className="space-y-3">
       <AiStatus gen={gen} parts={["notes"]} />
       {error && <p className="text-[13px] text-danger">{error}</p>}
       {notes.length === 0 && editing !== "new" && (
@@ -101,7 +103,7 @@ export function NotesSection({ journeyId, notes, gen, onNotes, editing, setEditi
         editing === n.id ? (
           <NoteEditor key={n.id} note={n} onSave={(t, b) => update(n.id, t, b)} onCancel={() => setEditing(null)} />
         ) : (
-          <article key={n.id} className="group rounded-xl bg-card px-5 py-4">
+          <article key={n.id} data-key={n.id} className="group rounded-xl bg-card px-5 py-4">
             <div className="flex items-start justify-between gap-3">
               <h4 className="text-[16px] font-semibold tracking-[-0.01em] text-ink">{n.title}</h4>
               <div className="-mt-1.5 flex shrink-0">

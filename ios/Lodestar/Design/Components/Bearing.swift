@@ -35,7 +35,7 @@ struct BearingLine: View {
         .frame(height: 72)
         .accessibilityHidden(true)
         .onAppear(perform: draw)
-        .onChange(of: from + "|" + to) { draw() }
+        .onChange(of: from + "|" + to) { if isSet { draw() } }
         .onChange(of: isBusy, initial: true) { _, busy in setTravel(busy) }
     }
 

@@ -81,7 +81,7 @@ struct CodePickerField: View {
         }
         .padding(.leading, Spacing.md)
         .background(Color.elevated, in: Capsule())
-        .transition(.scale(scale: 0.8).combined(with: .opacity))
+        .transition(.scale(scale: 0.95).combined(with: .opacity))
     }
 
     private var suggestionList: some View {

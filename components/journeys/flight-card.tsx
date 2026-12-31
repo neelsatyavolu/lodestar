@@ -12,7 +12,6 @@ import { time12 } from "./shared";
 // them, the star on it where the plane is, and what's happening now under it.
 
 const TONE_BAR: Record<Tone, string> = { ok: "bg-ok/10 text-ok", warn: "bg-warn/10 text-warn", danger: "bg-danger/10 text-danger", idle: "bg-deep text-body" };
-const LIVE_PHASES = new Set(["checkin", "boarding", "departed", "delayed"]);
 
 export const clock = (t: string | null) => (t ? time12(t) : "—");
 
@@ -49,7 +48,7 @@ function Track({ progress, label }: { progress: number; label: string | null }) 
         <path d={ARC} pathLength={100} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeDasharray={`${pct} 200`} opacity={pct > 0 ? 1 : 0} />
         <circle cx="8" cy="58" r="4" fill="var(--ink)" />
         <circle cx="232" cy="58" r="4" fill={pct >= 100 ? "var(--ink)" : "var(--stone)"} />
-        <g className="transition-[offset-distance] duration-700 ease-spring" style={{ offsetPath: `path("${ARC}")`, offsetDistance: `${pct || 50}%`, offsetRotate: "0deg" }}>
+        <g className="transition-[offset-distance] duration-(--spring-ms) ease-spring" style={{ offsetPath: `path("${ARC}")`, offsetDistance: `${pct || 50}%`, offsetRotate: "0deg" }}>
           <circle r="13" fill="var(--card)" />
           <path d={STAR_PATH} transform="scale(1.05)" fill="var(--accent)" />
         </g>
@@ -100,7 +99,7 @@ export function StatusBadge({ v }: { v: FlightView }) {
   const dot = { ok: "bg-ok", warn: "bg-warn", danger: "bg-danger", idle: "bg-stone" }[v.tone];
   return (
     <span className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] font-medium ${TONE_TEXT[v.tone]}`}>
-      <span className={`size-2 rounded-full ${dot} ${LIVE_PHASES.has(v.phase) ? "motion-safe:animate-pulse" : ""}`} aria-hidden />
+      <span className={`size-2 rounded-full ${dot}`} aria-hidden />
       {v.status}
     </span>
   );

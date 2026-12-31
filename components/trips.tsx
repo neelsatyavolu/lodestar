@@ -11,7 +11,7 @@ import { BoardView, type Board } from "./ai-canvas";
 import { Dialog } from "./dialog";
 import type { SellerCheck } from "./itinerary-card";
 import type { Fare } from "./sellers-panel";
-import { Reveal } from "./motion";
+import { Reveal, scrollBehavior, useShuffle } from "./motion";
 import { Button, IconButton, Toggle } from "./ui";
 import { askConfirm } from "./confirm";
 
@@ -39,6 +39,8 @@ export function Trips({ focus, onPlan, embedded = false, ...shared }: Shared & {
   const replace = (t: TripSummary) => setTrips((ts) => ts?.map((x) => (x.id === t.id ? t : x)) ?? ts);
   const remove = (id: string) => setTrips((ts) => ts?.filter((x) => x.id !== id) ?? ts);
 
+  const list = useShuffle<HTMLDivElement>(trips?.map((t) => t.id).join() ?? "");
+
   // Inside the trip organizer, shortlists are one section that only shows once there is one.
   if (embedded && !error && !trips?.length) return null;
 
@@ -46,11 +48,11 @@ export function Trips({ focus, onPlan, embedded = false, ...shared }: Shared & {
     <section>
       <h2 className="text-[20px] font-semibold tracking-[-0.015em] text-ink">Watching fares</h2>
       <p className="mt-1 text-[14px] text-mute">Shortlists saved from Plan. Skywake checks their fares daily and emails you when an alert fires.</p>
-      <div className="mt-4 space-y-3">
+      <div ref={list} className="mt-4 space-y-3">
         {error && <p className="text-[13px] text-danger">{error}</p>}
         {!trips && !error && <div className="skeleton h-40 rounded-xl" />}
         {trips?.length === 0 && (
-          <div className="rounded-xl bg-card p-6 text-[14px] text-body">
+          <div className="appear rounded-xl bg-card p-6 text-[14px] text-body">
             No saved trips yet. Ask Plan for a trip, then press <span className="text-ink">Save trip and get alerts</span> on the shortlist.{" "}
             <button type="button" onClick={onPlan} className="cursor-pointer text-accent hover:underline">
               Open Plan
@@ -72,7 +74,7 @@ function TripCard({ trip, focused, onChange, onDelete, ...shared }: Shared & { t
   const departed = trip.firstDepart <= new Date().toISOString().slice(0, 10);
 
   useEffect(() => {
-    if (focused) document.getElementById(`trip-${trip.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (focused) document.getElementById(`trip-${trip.id}`)?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
   }, [focused, trip.id]);
 
   useEffect(() => {
@@ -144,7 +146,7 @@ function TripCard({ trip, focused, onChange, onDelete, ...shared }: Shared & { t
   const change = trip.lastPrice !== null ? trip.lastPrice - basePrice : null;
 
   return (
-    <article id={`trip-${trip.id}`} className={`scroll-mt-24 rounded-xl bg-card p-5 outline-2 -outline-offset-2 ${focused ? "outline-accent" : "outline-transparent"}`}>
+    <article id={`trip-${trip.id}`} data-key={trip.id} className={`scroll-mt-24 rounded-xl bg-card p-5 outline-2 -outline-offset-2 ${focused ? "outline-accent" : "outline-transparent"}`}>
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
           <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">{trip.title}</h3>

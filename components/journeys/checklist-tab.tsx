@@ -4,6 +4,7 @@ import { api, post } from "@/lib/client";
 import { isPacking, PACK } from "@/lib/journeys/plan";
 import type { Task, TripDetail } from "@/lib/journeys/types";
 import { inputClass } from "../dialog";
+import { useShuffle } from "../motion";
 import { Button, IconButton } from "../ui";
 import { Tick } from "./tick";
 import { AiButton, AiStatus, EmptyState, TabHead, type Generator } from "./ai-draft";
@@ -105,12 +106,13 @@ function Progress({ done, total }: { done: number; total: number }) {
 }
 
 function TaskRows({ tasks, onToggle, onRemove }: { tasks: Task[]; onToggle: (t: Task) => void; onRemove: (t: Task) => void }) {
+  const rows = useShuffle<HTMLUListElement>(tasks.map((t) => t.id).join());
   return (
-    <ul className="mt-2 divide-y divide-hairline rounded-xl bg-card">
+    <ul ref={rows} className="mt-2 divide-y divide-hairline rounded-xl bg-card">
       {tasks.map((t) => {
         const due = !t.done ? deadline(t.due ?? undefined) : null;
         return (
-          <li key={t.id} className="group flex items-center gap-3 px-5">
+          <li key={t.id} data-key={t.id} className="group flex items-center gap-3 px-5">
             <label className="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-3 py-3">
               <Tick checked={t.done} onChange={() => onToggle(t)} />
               <span className={`min-w-0 flex-1 text-[15px] transition-colors duration-150 ${t.done ? "text-mute line-through" : "text-ink"}`}>{t.title}</span>

@@ -142,7 +142,7 @@ export function StayCard({
           {hotel.image && !imageFailed && (
             // Google's thumbnails; next/image would need their host allow-listed for no gain at this size.
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={hotel.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} className="size-full object-cover transition-[scale] duration-500 ease-spring group-hover:scale-[1.04]" />
+            <img src={hotel.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} className="size-full object-cover" />
           )}
         </span>
         <span className="min-w-0 flex-1 space-y-1.5">

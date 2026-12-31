@@ -60,12 +60,15 @@ same numbers, with 44pt targets and a 20pt gutter. Web controls are 36px (44 on 
 ## Motion
 
 Things move; they don't blink in. One spring for anything that travels or changes size (420ms, 1.5% overshoot), a plain
-150ms ease for color. Leaving is quicker than arriving.
+150ms ease for color and opacity on hover; nothing moves on hover. Leaving is quicker than arriving. What enters starts
+at most 16px away and no smaller than 0.95, and is opaque a third of the way in.
 
 - A selection is one highlight that glides to the next choice (nav, tabs, segments).
 - Disclosures unfold, and what is below them slides rather than jumps.
 - Menus grow from the control that opened them. Dialogs rise into place; on a phone they are sheets.
-- Lists arrive as a short cascade, capped at 12 items, once. Re-sorting slides rows to their new places.
+- Lists arrive as a short cascade, capped at 12 items (6 on iOS), once. Re-sorting slides rows to their new places. A
+  deleted row slides out and the gap closes behind it.
+- Nothing loops except loading.
 - Numbers roll in the direction they changed.
 - While a search runs, the star travels the bearing line. A skeleton keeps the exact size of what replaces it.
 

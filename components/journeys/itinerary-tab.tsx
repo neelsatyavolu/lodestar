@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { nowStop } from "@/lib/journeys/plan";
 import type { Item, TripDetail } from "@/lib/journeys/types";
 import { BearingProgress } from "../bearing";
+import { scrollBehavior } from "../motion";
 import { Button, Spinner } from "../ui";
 import { AiButton, AiStatus, EmptyState, TabHead, type Generator } from "./ai-draft";
 import { DaySection } from "./day-section";
@@ -109,7 +110,7 @@ function useJumpToNow(trip: TripDetail, days: string[], selectedId: string | nul
     const id = nowStop(trip.items, date, clock);
     // A stop folded into a flight's card has no element of its own: fall back to the day.
     const target = (id && document.getElementById(`item-${id}`)) || document.getElementById(`day-${date}`);
-    const frame = requestAnimationFrame(() => target?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    const frame = requestAnimationFrame(() => target?.scrollIntoView({ behavior: scrollBehavior(), block: "start" }));
     return () => cancelAnimationFrame(frame);
     // Once per opening: later edits to the trip shouldn't yank the page around.
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -8,7 +8,7 @@ import { isPacking, toBook } from "@/lib/journeys/plan";
 import type { Item, TripDetail } from "@/lib/journeys/types";
 import type { Provider } from "../connect-ai";
 import { Dialog } from "../dialog";
-import { Slide } from "../motion";
+import { scrollBehavior, Slide } from "../motion";
 import { Button } from "../ui";
 import { useGenerate } from "./ai-draft";
 import { BookingsTab } from "./bookings-tab";
@@ -195,12 +195,12 @@ export function JourneyDetail({ journey, provider, onConnectAi, onBack, onChange
   };
   const fromMap = (id: string) => {
     open(id);
-    if (tab === "itinerary") document.getElementById(`day-${trip.items.find((i) => i.id === id)?.startDate}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (tab === "itinerary") document.getElementById(`day-${trip.items.find((i) => i.id === id)?.startDate}`)?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
   };
   const reloadOrError = () => reload().catch((err) => setError(errorText(err, "Couldn't reload the trip.")));
   const goTab = (t: Tab) => {
     setTab(t);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: scrollBehavior() });
   };
 
   // Step through the selected stop's day, as Wanderlog's "1 of 3".

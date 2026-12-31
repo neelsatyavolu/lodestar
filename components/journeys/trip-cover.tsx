@@ -86,7 +86,7 @@ export function CoverArt({ journey, photo, width }: { journey: JourneyWithItems;
         setLoaded(src);
       }}
       onError={() => setFailed(src)}
-      className={`absolute inset-0 size-full object-cover transition-opacity duration-300 ${loaded === src ? "opacity-100" : "opacity-0"}`}
+      className={`absolute inset-0 size-full object-cover transition-opacity duration-150 ${loaded === src ? "opacity-100" : "opacity-0"}`}
     />
   );
 }

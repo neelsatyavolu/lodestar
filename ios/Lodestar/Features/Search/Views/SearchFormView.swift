@@ -64,7 +64,7 @@ struct SearchFormView: View {
             DateField(label: "Depart", date: form.depart, minimum: .today()) { form = form.settingDepart($0) }
             if form.roundTrip {
                 DateField(label: "Return", date: form.returnDate ?? form.depart, minimum: form.depart) { form = form.settingReturn($0) }
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
+                    .transition(.offset(x: 16).combined(with: .opacity))
             }
         }
         .clipped()

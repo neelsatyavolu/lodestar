@@ -33,7 +33,7 @@ struct AirportFieldView: View {
 
     private var inputRow: some View {
         FlowLayout(spacing: Spacing.sm, lineSpacing: Spacing.xs) {
-            ForEach(codes, id: \.self) { code in chip(code).transition(.scale(scale: 0.8).combined(with: .opacity)) }
+            ForEach(codes, id: \.self) { code in chip(code).transition(.scale(scale: 0.95).combined(with: .opacity)) }
             if codes.count < SearchForm.maxCodesPerField {
                 TextField(label, text: $text, prompt: Text(codes.isEmpty ? placeholder : "Add another").foregroundStyle(Color.mute))
                     .font(TextStyle.bodyLG.font)

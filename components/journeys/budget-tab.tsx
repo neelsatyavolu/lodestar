@@ -4,7 +4,7 @@ import { api, post } from "@/lib/client";
 import { budget, CATEGORY_OF } from "@/lib/journeys/plan";
 import { COST_CATEGORIES, type Cost, type CostCategory, type TripDetail } from "@/lib/journeys/types";
 import { inputClass } from "../dialog";
-import { Tick } from "../motion";
+import { Tick, useShuffle } from "../motion";
 import { Button, IconButton, Select } from "../ui";
 import { Tick as Checkbox } from "./tick";
 import { AiButton, AiStatus, EmptyState, TabHead, type Generator } from "./ai-draft";
@@ -74,6 +74,7 @@ export function BudgetTab({ trip, gen, onOpenItem, onCosts }: { trip: TripDetail
       setError(errorText(err, "Couldn't update it."));
     }
   };
+  const costs = useShuffle<HTMLUListElement>(trip.costs.map((c) => c.id).join());
   const remove = async (c: Cost) => {
     try {
       await api(`/api/journeys/costs/${c.id}`, { method: "DELETE" });
@@ -137,9 +138,9 @@ export function BudgetTab({ trip, gen, onOpenItem, onCosts }: { trip: TripDetail
           <p className="mt-0.5 text-[14px] text-mute">Things that aren&apos;t a booking. Tick paid once they are.</p>
         </div>
         {trip.costs.length > 0 && (
-          <ul className="divide-y divide-hairline rounded-xl bg-card">
+          <ul ref={costs} className="divide-y divide-hairline rounded-xl bg-card">
             {trip.costs.map((c) => (
-              <li key={c.id} className="group flex items-center gap-3 px-5 py-3">
+              <li key={c.id} data-key={c.id} className="group flex items-center gap-3 px-5 py-3">
                 <label className="inline-grid shrink-0 cursor-pointer place-items-center pointer-coarse:-mx-2.5 pointer-coarse:size-11">
                   <Checkbox checked={c.paid} onChange={() => patch(c, { paid: !c.paid })} label={`${c.label} paid`} />
                 </label>

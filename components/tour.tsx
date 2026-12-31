@@ -85,13 +85,13 @@ export function Tour({ steps, onDone }: { steps: TourStep[]; onDone: () => void 
       {found ? (
         <div
           aria-hidden
-          className="pointer-events-none fixed rounded-xl outline-2 outline-accent transition-[top,left,width,height] duration-(--spring-ms) ease-spring"
-          style={{ top: rect.top - PAD, left: rect.left - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2, boxShadow: "0 0 0 9999px var(--scrim)" }}
+          className="pointer-events-none fixed left-0 top-0 rounded-xl outline-2 outline-accent transition-[translate,width,height] duration-(--spring-ms) ease-spring"
+          style={{ translate: `${rect.left - PAD}px ${rect.top - PAD}px`, width: rect.width + PAD * 2, height: rect.height + PAD * 2, boxShadow: "0 0 0 9999px var(--scrim)" }}
         />
       ) : (
         <div aria-hidden className="pointer-events-none fixed inset-0 bg-scrim" />
       )}
-      <div className="fixed rounded-xl bg-card p-5 shadow-float transition-[top,left] duration-(--spring-ms) ease-spring" style={{ top, left, width: cardWidth }}>
+      <div className="fixed left-0 top-0 rounded-xl bg-card p-5 shadow-float transition-[translate] duration-(--spring-ms) ease-spring" style={{ translate: `${left}px ${top}px`, width: cardWidth }}>
         <p className="text-[13px] text-mute tnum">
           {index + 1} of {shown.length}
         </p>

@@ -203,7 +203,7 @@ export function ItineraryCard({
   const [open, setOpen] = useState(false);
   const price = displayPrice(it, check, trustedOnly);
   return (
-    <article id={`it-${it.id}`} className={`scroll-mt-24 rounded-xl bg-card outline-2 -outline-offset-2 transition-[outline-color] duration-500 ${highlight ? "outline-accent" : "outline-transparent"}`}>
+    <article id={`it-${it.id}`} className={`scroll-mt-24 rounded-xl bg-card outline-2 -outline-offset-2 transition-[outline-color] duration-150 ${highlight ? "outline-accent" : "outline-transparent"}`}>
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="group flex w-full cursor-pointer items-center gap-x-6 gap-y-4 rounded-xl p-4 text-left hover:bg-hover max-sm:flex-wrap sm:px-5">
         <div className="min-w-0 flex-1 space-y-4 max-sm:basis-full">
           {badges.length > 0 && (

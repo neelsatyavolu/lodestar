@@ -73,7 +73,7 @@ struct PlanTurnView<Save: View>: View {
         switch state {
         case .done:
             Image(systemName: "checkmark.circle.fill").font(.system(size: 17)).foregroundStyle(Color.ink)
-                .transition(.scale(scale: 0.4).combined(with: .opacity))
+                .transition(.scale(scale: 0.95).combined(with: .opacity))
         case .error: Image(systemName: "exclamationmark.circle").font(.system(size: 17)).foregroundStyle(Color.danger)
         case .running: Spinner(color: .ink, size: 16)
         default: Circle().strokeBorder(Color.hairlineHover, lineWidth: 1.5).padding(1)

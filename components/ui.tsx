@@ -67,7 +67,7 @@ export function Toggle({ checked, onChange, label, hint }: { checked: boolean; o
       className={`group inline-flex h-8 cursor-pointer items-center gap-2 rounded-full text-[13px] pointer-coarse:h-11 ${checked ? "text-ink" : "text-mute hover:text-ink"}`}
     >
       <span className={`relative h-[18px] w-[30px] shrink-0 rounded-full transition-colors duration-150 ${checked ? "bg-accent" : "bg-hairline-hover"}`}>
-        <span className={`absolute left-0.5 top-0.5 size-3.5 rounded-full bg-white transition-[translate,width] duration-(--spring-ms) ease-spring group-active:w-4 ${checked ? "translate-x-3 group-active:translate-x-2.5" : ""}`} />
+        <span className={`absolute left-0.5 top-0.5 size-3.5 rounded-full bg-white transition-[translate] duration-(--spring-ms) ease-spring ${checked ? "translate-x-3" : ""}`} />
       </span>
       {label}
     </button>

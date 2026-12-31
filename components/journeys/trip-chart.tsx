@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { byItinerary } from "@/lib/journeys/locate";
 import type { Item } from "@/lib/journeys/types";
 import { STAR_PATH } from "../mark";
-import { SPRING, canAnimate } from "../motion";
+import { SPRING, SPRING_MS, canAnimate } from "../motion";
 import { isPinned } from "./pins";
 
 // The trip as a chart: its real stops, where they are, joined in the order you
@@ -48,7 +48,7 @@ export function TripChart({ items, className = "" }: { items: Item[]; className?
   useEffect(() => {
     if (!canAnimate()) return;
     line.current?.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 1100, easing: "cubic-bezier(0.3, 0, 0.1, 1)" });
-    star.current?.animate([{ opacity: 0, scale: 0.2 }, { opacity: 1, scale: 1 }], { duration: 520, delay: 700, easing: SPRING, fill: "backwards" });
+    star.current?.animate([{ opacity: 0, scale: 0.95 }, { opacity: 1, scale: 1 }], { duration: SPRING_MS, delay: 700, easing: SPRING, fill: "backwards" });
   }, [d]);
 
   const end = plotted ? points.at(-1)! : { x: 320, y: 96.5 };

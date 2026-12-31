@@ -60,12 +60,4 @@ enum TripsFlightText {
         let h = Double(abs(minutes)) / 60
         return h == h.rounded() ? String(Int(h)) : String(format: "%g", h)
     }
-
-    /// Live phases pulse their status dot.
-    static func pulses(_ v: TripsFlightView) -> Bool {
-        switch v.phase {
-        case .live(.checkin), .live(.boarding), .live(.departed), .live(.delayed): true
-        default: false
-        }
-    }
 }

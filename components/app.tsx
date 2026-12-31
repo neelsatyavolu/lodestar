@@ -19,7 +19,7 @@ import { ConnectAI, PROVIDER_NAME, type Provider } from "./connect-ai";
 import { Bearing, BearingProgress } from "./bearing";
 import { PreferencesDialog } from "./preferences-dialog";
 import { MODES, TopBar, type Mode } from "./top-bar";
-import { Slide } from "./motion";
+import { scrollBehavior, Slide } from "./motion";
 import { Hero } from "./hero";
 import { Onboarding } from "./onboarding";
 import { Tour, type TourStep } from "./tour";
@@ -384,7 +384,7 @@ export function App() {
 
   const focus = (id: string) => {
     setHighlight(id);
-    requestAnimationFrame(() => document.getElementById(`it-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }));
+    requestAnimationFrame(() => document.getElementById(`it-${id}`)?.scrollIntoView({ behavior: scrollBehavior(), block: "center" }));
   };
 
   const onHack = (h: Hack) => {
@@ -404,7 +404,7 @@ export function App() {
       search(next);
     } else if (h.kind === "split") {
       setSplitOpen(true);
-      requestAnimationFrame(() => document.getElementById("split")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+      requestAnimationFrame(() => document.getElementById("split")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" }));
     } else if (h.itineraryIds[0]) focus(h.itineraryIds[0]);
   };
 

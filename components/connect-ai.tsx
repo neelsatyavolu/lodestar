@@ -112,7 +112,7 @@ export function ConnectAI({ open, onClose, onConnected, signedIn, initial = "cod
 /** One numbered step of a hand-off to another app. */
 export function Step({ n, dim = false, children }: { n: number; dim?: boolean; children: ReactNode }) {
   return (
-    <li className={`flex gap-3.5 transition-opacity duration-300 ${dim ? "opacity-50" : ""}`}>
+    <li className={`flex gap-3.5 transition-opacity duration-150 ${dim ? "opacity-50" : ""}`}>
       <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-elevated text-[13px] font-semibold text-ink tnum">{n}</span>
       <div className="min-w-0 flex-1 space-y-3 pt-0.5">{children}</div>
     </li>

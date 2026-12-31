@@ -60,7 +60,7 @@ export function Bearing({ from, to, hints = ["From", "To"], busy, marks = 0, fan
       {fan && FAN.map((d) => <path key={d} d={d} {...dotted} />)}
       {fan && [[318, 74], [382, 128]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="5" fill="var(--stone)" />)}
       <path d={ARC} {...dotted} />
-      <path ref={line} d={ARC} pathLength={1} strokeDasharray="1" fill="none" stroke="var(--ink)" strokeWidth="2.5" strokeLinecap="round" opacity={set ? 1 : 0} className="transition-opacity duration-300" />
+      <path ref={line} d={ARC} pathLength={1} strokeDasharray="1" fill="none" stroke="var(--ink)" strokeWidth="2.5" strokeLinecap="round" opacity={set ? 1 : 0} className="transition-opacity duration-150" />
       {Array.from({ length: marks }, (_, i) => (
         <circle key={i} r="4" fill="var(--canvas)" stroke="var(--ink)" strokeWidth="2.5" style={{ offsetPath: `path("${ARC}")`, offsetDistance: `${((i + 1) / (marks + 1)) * 100}%` }} />
       ))}

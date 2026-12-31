@@ -77,7 +77,7 @@ struct RemoteImage: View {
         .task(id: source) {
             image = nil
             guard let source else { return }
-            if case .image(let loaded) = await loader.load(source) { withAnimation(Motion.ease(0.3)) { image = loaded } }
+            if case .image(let loaded) = await loader.load(source) { withAnimation(Motion.fast) { image = loaded } }
         }
         .accessibilityHidden(true)
     }

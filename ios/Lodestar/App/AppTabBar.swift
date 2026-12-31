@@ -82,7 +82,7 @@ struct TabPage<Content: View>: View {
             // There almost at once; the movement does the talking.
             .opacity(isOn ? 1 : 0)
             .animation(isOn && !reduceMotion ? Motion.ease(0.12) : nil, value: isOn)
-            .offset(x: isOn || reduceMotion ? 0 : (tab.position > selected.position ? 28 : -28))
+            .offset(x: isOn || reduceMotion ? 0 : (tab.position > selected.position ? 16 : -16))
             .animation(isOn && !reduceMotion ? Motion.spring : nil, value: isOn)
             .allowsHitTesting(isOn)
             .accessibilityHidden(!isOn)

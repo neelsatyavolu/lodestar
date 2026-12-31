@@ -63,7 +63,7 @@ export function Collapsible({ title, sub, aside, menu, menuLabel = "More actions
           <span className="min-w-0">
             <span className="flex items-center gap-2 text-[20px] font-semibold leading-8 tracking-[-0.02em] text-ink sm:text-[22px]">
               <span className="min-w-0">{title}</span>
-              <ChevronDown size={18} className={`shrink-0 text-stone transition-[rotate,color] duration-(--spring-ms) ease-spring group-hover:text-ink ${open ? "" : "-rotate-90"}`} aria-hidden />
+              <ChevronDown size={18} className={`shrink-0 text-stone turn group-hover:text-ink ${open ? "" : "-rotate-90"}`} aria-hidden />
             </span>
             {sub && <span className="mt-0.5 block text-[14px] leading-relaxed text-mute [text-wrap:pretty]">{sub}</span>}
           </span>

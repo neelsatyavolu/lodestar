@@ -105,7 +105,7 @@ function HackRow({ hack: h, onAction }: { hack: Hack; onAction: () => void }) {
         {h.saving > 0 && <span className="text-[15px] font-semibold text-ink tnum">{money(h.saving)} less</span>}
         <span className="inline-flex items-center gap-1 text-[13px] text-accent">
           {ACTION[h.kind]}
-          <ArrowRight size={13} className="transition-transform duration-(--spring-ms) ease-spring group-hover:translate-x-0.5" aria-hidden />
+          <ArrowRight size={13} aria-hidden />
         </span>
       </span>
     </button>
@@ -136,7 +136,7 @@ export function DateStrip({ days, selected, onPick, loading = false }: { days: D
               <span className="flex h-12 w-full max-w-16 items-end">
                 <span
                   className={`bar w-full rounded-[5px] ${isMin ? "bg-accent" : isSel ? "bg-ink" : "bg-hairline-hover group-hover:bg-mute"}`}
-                  style={{ height: `${max === min ? 60 : 25 + ((d.price - min) / (max - min)) * 75}%`, animationDelay: `${i * 28}ms` }}
+                  style={{ height: `${max === min ? 60 : 25 + ((d.price - min) / (max - min)) * 75}%`, animationDelay: `${Math.min(i, 12) * 10}ms` }}
                 />
               </span>
               <span className={`whitespace-nowrap text-[13px] ${isSel ? "font-medium text-ink" : "text-mute"}`}>{day(d.depart).replace(",", "")}</span>

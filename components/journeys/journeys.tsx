@@ -284,7 +284,7 @@ export function Journeys({ account, provider, onConnectAi, pairFlint, onPairShow
           <div>
             <button type="button" onClick={() => setShowPast(!showPast)} aria-expanded={showPast} className="group flex cursor-pointer items-center gap-2 text-[20px] font-semibold tracking-[-0.02em] text-ink">
               Past trips <span className="font-normal text-mute tnum">{past.length}</span>
-              <ChevronDown size={18} className={`text-stone transition-[rotate,color] duration-(--spring-ms) ease-spring group-hover:text-ink ${showPast ? "rotate-180" : ""}`} aria-hidden />
+              <ChevronDown size={18} className={`text-stone turn group-hover:text-ink ${showPast ? "rotate-180" : ""}`} aria-hidden />
             </button>
             <Reveal open={showPast}>
               <ul className="-mx-3 pt-3">
@@ -366,7 +366,7 @@ function JourneyCard({ journey, wide, onOpen }: { journey: PlanTrip; wide: boole
     <li ref={ref} className={wide ? "sm:col-span-2" : ""}>
       <button type="button" onClick={onOpen} className={`group flex size-full cursor-pointer flex-col overflow-hidden rounded-2xl bg-card text-left hover:bg-hover ${wide ? "sm:grid sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]" : ""}`}>
         <span className={`relative block w-full overflow-hidden bg-tint ${wide ? "h-44 sm:h-full sm:min-h-[260px]" : "h-44"}`}>
-          <span className="absolute inset-0 transition-[scale] duration-700 ease-spring group-hover:scale-[1.03]">
+          <span className="absolute inset-0">
             <CoverArt journey={journey} photo={photo} width={wide ? 1200 : 800} />
           </span>
         </span>

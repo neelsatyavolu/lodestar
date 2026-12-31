@@ -37,7 +37,7 @@ private struct StyledButton: View {
     var body: some View {
         let pressed = configuration.isPressed
         HStack(spacing: Spacing.sm) {
-            if isLoading { Spinner(color: foreground(pressed: pressed)).transition(.scale.combined(with: .opacity)) }
+            if isLoading { Spinner(color: foreground(pressed: pressed)).transition(.scale(scale: 0.95).combined(with: .opacity)) }
             configuration.label.labelStyle(ButtonLabelStyle())
         }
         .textStyle(small ? .buttonSmall : .button)

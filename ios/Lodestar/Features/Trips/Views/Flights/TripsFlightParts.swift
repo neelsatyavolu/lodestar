@@ -12,17 +12,13 @@ extension TripsFlightView.Tone {
     }
 }
 
-/// A flight's status: a dot in its tone (pulsing while live) and the word.
+/// A flight's status: a dot in its tone and the word.
 struct TripsFlightStatusBadge: View {
     let view: TripsFlightView
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: Spacing.xs + 2) {
             Circle().fill(view.tone == .idle ? Color.stone : view.tone.color).frame(width: Sizes.statusDot, height: Sizes.statusDot)
-                .phaseAnimator(TripsFlightText.pulses(view) && !reduceMotion ? [1, 0.35] : [1]) { dot, opacity in
-                    dot.opacity(opacity)
-                } animation: { _ in Motion.ease(1) }
             Text(view.status).textStyle(.label).foregroundStyle(view.tone == .idle ? Color.bodyText : view.tone.color)
         }
         .fixedSize()
@@ -97,7 +93,7 @@ struct TripsFlightTrack: View {
                     }
                     .modifier(AlongArc(position: progress > 0 ? progress : 0.5, arc: arc, fadesAtEnds: false))
                 }
-                .motion(Motion.ease(0.7), value: progress)
+                .motion(value: progress)
             }
             .frame(height: 56)
             if let label {

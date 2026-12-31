@@ -3,7 +3,7 @@
 // were, with the open stop's details showing.
 
 import { useEffect } from "react";
-import { canAnimate, useGlide } from "../motion";
+import { scrollBehavior, useGlide } from "../motion";
 
 export const TABS = [
   { id: "overview", label: "Overview" },
@@ -46,7 +46,7 @@ export function TabBar({ tab, onChange, counts }: { tab: Tab; onChange: (t: Tab)
   useEffect(() => {
     const el = row.current?.querySelector<HTMLElement>("[data-on]");
     const box = row.current?.parentElement;
-    if (el && box) box.scrollTo({ left: el.offsetLeft - box.clientWidth / 2 + el.offsetWidth / 2, behavior: canAnimate() ? "smooth" : "auto" });
+    if (el && box) box.scrollTo({ left: el.offsetLeft - box.clientWidth / 2 + el.offsetWidth / 2, behavior: scrollBehavior() });
   }, [tab, row]);
   return (
     <nav aria-label="Trip sections" className="sticky top-(--bar) z-20 -mx-4 overflow-x-auto bg-canvas px-4 py-2 [scrollbar-width:none] sm:-mx-3 sm:px-0 [&::-webkit-scrollbar]:hidden">

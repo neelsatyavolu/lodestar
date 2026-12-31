@@ -68,7 +68,7 @@ export function SplitHandle({ onWidth }: { onWidth: (w: number) => void }) {
       onKeyDown={key}
       className="group absolute inset-y-0 -left-2 z-20 w-4 cursor-col-resize touch-none outline-none"
     >
-      <span className="absolute left-1/2 top-1/2 h-10 w-1 -translate-1/2 rounded-full bg-hairline-hover opacity-60 transition-[height,opacity,background-color] duration-(--spring-ms) ease-spring group-hover:h-20 group-hover:opacity-100 group-focus-visible:h-20 group-focus-visible:bg-accent group-focus-visible:opacity-100" aria-hidden />
+      <span className="absolute left-1/2 top-1/2 h-10 w-1 -translate-1/2 rounded-full bg-hairline-hover opacity-60 transition-[opacity,background-color] duration-150 group-hover:opacity-100 group-focus-visible:bg-accent group-focus-visible:opacity-100" aria-hidden />
     </div>
   );
 }

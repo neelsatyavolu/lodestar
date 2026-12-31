@@ -105,7 +105,7 @@ export function AiStatus({ gen, parts }: { gen: Generator; parts: PlanPart[] }) 
 /** A tab with nothing in it yet: what goes here, and two ways to fill it. */
 export function EmptyState({ icon, title, body, children }: { icon: ReactNode; title: string; body: string; children?: ReactNode }) {
   return (
-    <div className="flex flex-col gap-4 rounded-2xl bg-card p-6 sm:flex-row sm:gap-5 sm:p-7">
+    <div className="appear flex flex-col gap-4 rounded-2xl bg-card p-6 sm:flex-row sm:gap-5 sm:p-7">
       <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-tint text-accent">{icon}</div>
       <div className="min-w-0">
         <h3 className="text-[17px] font-semibold tracking-[-0.015em] text-ink">{title}</h3>

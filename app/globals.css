@@ -100,6 +100,8 @@ html {
   /* The trip page's map spans 100vw, which includes a classic scrollbar's width. clip (not hidden) keeps sticky working. */
   overflow-x: clip;
   scrollbar-color: var(--line-3) transparent;
+  /* A classic scrollbar coming or going (a short page, an open dialog) never shifts the page. */
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -188,15 +190,17 @@ a {
   opacity: 0;
   visibility: hidden;
   transition:
-    grid-template-rows var(--spring-ms) var(--spring),
-    opacity 200ms var(--ease),
-    visibility 0s var(--spring-ms);
+    grid-template-rows 200ms var(--ease),
+    opacity 130ms var(--leave),
+    visibility 0s 200ms;
 }
 .reveal[data-open] {
   grid-template-rows: 1fr;
   opacity: 1;
   visibility: visible;
-  transition-delay: 0s;
+  transition:
+    grid-template-rows var(--spring-ms) var(--spring),
+    opacity 140ms var(--ease);
 }
 .reveal > * {
   min-height: 0;
@@ -207,21 +211,19 @@ a {
   overflow: visible;
 }
 
-/* Menus, pickers and suggestion lists grow from the control that opened them. */
-@keyframes pop {
-  from {
-    opacity: 0;
-    scale: 0.95;
-    translate: 0 -6px;
-  }
-  45% {
-    opacity: 1;
-  }
-}
+/* Menus, pickers and suggestion lists grow from the control that opened them. Transitions, so closing one halfway open carries on from there. */
 .pop {
   transform-origin: var(--from, top left);
-  animation: pop var(--spring-ms) var(--spring) backwards;
   box-shadow: var(--float);
+  transition:
+    opacity 140ms var(--ease),
+    scale var(--spring-ms) var(--spring);
+}
+@starting-style {
+  .pop {
+    opacity: 0;
+    scale: 0.95;
+  }
 }
 .pop[data-leaving] {
   opacity: 0;
@@ -236,7 +238,7 @@ a {
 @keyframes chip {
   from {
     opacity: 0;
-    scale: 0.7;
+    scale: 0.95;
   }
 }
 .pop-chip {
@@ -246,14 +248,31 @@ a {
 @keyframes rise {
   from {
     opacity: 0;
-    translate: 0 12px;
+    translate: 0 10px;
   }
-  50% {
+  35% {
     opacity: 1;
   }
 }
 .rise {
   animation: rise var(--spring-ms) var(--spring) backwards;
+}
+
+/* Takes the place of something that left. */
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+.appear {
+  animation: appear 150ms var(--ease) backwards;
+}
+
+/* A disclosure's chevron: it turns on the spring while its color only eases. */
+.turn {
+  transition:
+    rotate var(--spring-ms) var(--spring),
+    color 150ms var(--ease);
 }
 
 /* A chart bar growing from its base. */
@@ -291,7 +310,7 @@ a {
 dialog.sheet {
   opacity: 0;
   scale: 0.97;
-  translate: 0 14px;
+  translate: 0 10px;
   box-shadow: var(--float);
   transition:
     opacity 160ms var(--leave),
@@ -326,7 +345,7 @@ dialog.sheet[open]::backdrop {
   dialog.sheet[open] {
     opacity: 0;
     scale: 0.97;
-    translate: 0 14px;
+    translate: 0 10px;
   }
   dialog.sheet[open]::backdrop {
     opacity: 0;
@@ -352,13 +371,12 @@ dialog.sheet[open]::backdrop {
 }
 html:has(dialog.sheet[open]) {
   overflow: hidden;
-  scrollbar-gutter: stable;
 }
 
 /* Loading placeholder: the size of what replaces it, with light passing over. */
 @keyframes breathe {
   50% {
-    opacity: 0.5;
+    opacity: 0.55;
   }
 }
 .skeleton {

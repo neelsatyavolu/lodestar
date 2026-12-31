@@ -6,18 +6,18 @@ import UIKit
 enum Motion {
     static let spring: Animation = .spring(duration: 0.42, bounce: 0.12)
     static let fast: Animation = ease(0.15)
-    static let stagger: Double = 0.04
-    /// Lists cascade over their first items only.
-    static let maxCascade = 12
+    static let stagger: Double = 0.01
+    /// Only a list's first screenful makes an entrance; rows further down would play it while someone scrolls.
+    static let maxCascade = 6
 
     /// cubic-bezier(0.2, 0, 0, 1)
     static func ease(_ duration: Double) -> Animation {
         .timingCurve(0.2, 0, 0, 1, duration: duration)
     }
 
-    /// The delay of a list's item in its entrance.
-    static func cascade(_ index: Int) -> Double {
-        Double(min(index, maxCascade)) * stagger
+    /// The delay of a list's item in its entrance, or nil for one that is simply there.
+    static func cascade(_ index: Int) -> Double? {
+        index < maxCascade ? Double(index) * stagger : nil
     }
 
     @MainActor static var isReduced: Bool { UIAccessibility.isReduceMotionEnabled }
@@ -40,17 +40,20 @@ private struct MotionModifier<Value: Equatable>: ViewModifier {
 }
 
 private struct RiseModifier: ViewModifier {
-    let delay: Double
+    let delay: Double?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
 
     func body(content: Content) -> some View {
+        let isPlaced = shown || reduceMotion || delay == nil
         content
-            .opacity(shown || reduceMotion ? 1 : 0)
-            .offset(y: shown || reduceMotion ? 0 : 14)
+            // There in the first third; the movement does the talking.
+            .opacity(isPlaced ? 1 : 0)
+            .animation(reduceMotion ? nil : Motion.fast.delay(delay ?? 0), value: shown)
+            .offset(y: isPlaced ? 0 : 10)
             .onAppear {
                 guard !shown else { return }
-                withAnimation(reduceMotion ? nil : Motion.spring.delay(delay)) { shown = true }
+                withAnimation(reduceMotion ? nil : Motion.spring.delay(delay ?? 0)) { shown = true }
             }
     }
 }
@@ -62,7 +65,7 @@ extension View {
     }
 
     /// Rises into place once. Cascade a list with `Motion.cascade(index)`.
-    func rise(delay: Double = 0) -> some View {
+    func rise(delay: Double? = 0) -> some View {
         modifier(RiseModifier(delay: delay))
     }
 
@@ -81,7 +84,7 @@ extension AnyTransition {
     /// One page taking another's place: it slides in from the side you're heading to, and the old one goes
     /// at once so their text never overlaps.
     static func arrive(isForward: Bool) -> AnyTransition {
-        .asymmetric(insertion: .offset(x: isForward ? 28 : -28).combined(with: .opacity.animation(Motion.ease(0.12))), removal: .identity)
+        .asymmetric(insertion: .offset(x: isForward ? 16 : -16).combined(with: .opacity.animation(Motion.ease(0.12))), removal: .identity)
     }
 }
 
