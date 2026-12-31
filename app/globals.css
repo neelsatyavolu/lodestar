@@ -277,6 +277,16 @@ a {
   }
 }
 
+/* The bearing line's star running out to where it waits, as the page opens. CSS, so it starts with the first paint. */
+@keyframes set-out {
+  from {
+    offset-distance: 0%;
+  }
+}
+.set-out {
+  animation: set-out 1100ms var(--spring) backwards;
+}
+
 /* Dialogs rise in and sink away; on a phone they are sheets from the bottom edge. */
 dialog.sheet {
   opacity: 0;

@@ -11,7 +11,7 @@ async function PerRequestApp() {
 
 export default function Home() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-black" />}>
+    <Suspense fallback={<div className="min-h-screen bg-canvas" />}>
       <PerRequestApp />
     </Suspense>
   );

@@ -582,6 +582,7 @@ export function App() {
         )}
         {account && mode === "trips" && (
           <Journeys
+            account={account.email}
             provider={provider}
             onConnectAi={() => setConnectOpen(true)}
             pairFlint={pairFlint}

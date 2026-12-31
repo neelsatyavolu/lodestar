@@ -15,11 +15,24 @@ import { TripChart } from "./trip-chart";
 
 const COVER_KEY = (d: string) => `lodestar:cover:${d.toLowerCase()}`;
 
-/** The destination's photo from Google Places, looked up once a session; null without one. */
-export function useCover(destination: string | null): string | null {
-  const [photo, setPhoto] = useState<{ for: string; name: string | null } | null>(null);
+type Cover = { for: string; name: string | null };
+
+function savedCover(destination: string | null): Cover | null {
+  if (!destination) return null;
+  try {
+    const name = sessionStorage.getItem(COVER_KEY(destination));
+    return name === null ? null : { for: destination, name: name || null };
+  } catch {
+    return null;
+  }
+}
+
+/** The destination's photo from Google Places, looked up once a session when `enabled`: null without one, undefined until that is known. */
+export function useCover(destination: string | null, enabled = true): string | null | undefined {
+  const [photo, setPhoto] = useState<Cover | null>(() => savedCover(destination));
+  const known = photo?.for === destination;
   useEffect(() => {
-    if (!destination || destination.length < 2) return;
+    if (known || !enabled || !destination || destination.length < 2) return;
     let alive = true;
     const done = (name: string | null) => {
       try {
@@ -29,14 +42,9 @@ export function useCover(destination: string | null): string | null {
       }
       if (alive) setPhoto({ for: destination, name });
     };
-    let cached: string | null = null;
-    try {
-      cached = sessionStorage.getItem(COVER_KEY(destination));
-    } catch {
-      cached = null;
-    }
-    if (cached !== null) {
-      Promise.resolve().then(() => alive && setPhoto({ for: destination, name: cached || null }));
+    const saved = savedCover(destination);
+    if (saved) {
+      Promise.resolve().then(() => alive && setPhoto(saved));
     } else {
       api<{ suggestions: Suggestion[]; provider: string }>(`/api/places/search?q=${encodeURIComponent(destination)}`)
         .then(async (r) => {
@@ -50,21 +58,36 @@ export function useCover(destination: string | null): string | null {
     return () => {
       alive = false;
     };
-  }, [destination]);
-  return photo?.for === destination ? photo.name : null;
+  }, [destination, enabled, known]);
+  if (!destination || destination.length < 2) return null;
+  return known ? photo.name : undefined;
 }
 
-/** A trip's picture: the destination's photo, or the chart of its stops until (or unless) there is one. */
-export function CoverArt({ journey, photo, width }: { journey: JourneyWithItems; photo: string | null; width: number }) {
-  const [loaded, setLoaded] = useState(false);
+/** Photos already shown this visit: they come straight back, without fading in again. */
+const shownPhotos = new Set<string>();
+
+/** A trip's picture: the destination's photo, or the chart of its stops when there is none. Blank until that is known, so one never flashes before the other. */
+export function CoverArt({ journey, photo, width }: { journey: JourneyWithItems; photo: string | null | undefined; width: number }) {
+  const src = photo ? photoUrl(photo, width) : null;
+  const [seenBefore] = useState(() => src !== null && shownPhotos.has(src));
+  const [loaded, setLoaded] = useState<string | null>(seenBefore ? src : null);
+  const [failed, setFailed] = useState<string | null>(null);
+  if (photo === undefined) return null;
+  if (!src || failed === src) return <TripChart items={journey.items} className="absolute inset-0 size-full" />;
   return (
-    <>
-      <TripChart items={journey.items} className="absolute inset-0 size-full" />
-      {photo && (
-        // eslint-disable-next-line @next/next/no-img-element -- a redirect to Google's image host; next/image can't proxy it.
-        <img src={photoUrl(photo, width)} alt="" onLoad={() => setLoaded(true)} onError={() => setLoaded(false)} className={`absolute inset-0 size-full object-cover transition-[opacity,scale] duration-700 ease-spring ${loaded ? "opacity-100" : "scale-[1.03] opacity-0"}`} />
-      )}
-    </>
+    // eslint-disable-next-line @next/next/no-img-element -- a redirect to Google's image host; next/image can't proxy it.
+    <img
+      src={src}
+      alt=""
+      loading={seenBefore ? "eager" : "lazy"}
+      decoding={seenBefore ? "sync" : "async"}
+      onLoad={() => {
+        shownPhotos.add(src);
+        setLoaded(src);
+      }}
+      onError={() => setFailed(src)}
+      className={`absolute inset-0 size-full object-cover transition-opacity duration-300 ${loaded === src ? "opacity-100" : "opacity-0"}`}
+    />
   );
 }
 

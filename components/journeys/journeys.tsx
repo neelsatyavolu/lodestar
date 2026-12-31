@@ -7,7 +7,7 @@ import type { Provider } from "../connect-ai";
 import { Bearing } from "../bearing";
 import { Floating } from "../floating";
 import { Hero } from "../hero";
-import { Reveal, useCascade } from "../motion";
+import { Reveal } from "../motion";
 import { Button, IconButton, Select, Spinner, useDismiss } from "../ui";
 import type { MenuItem } from "./collapsible";
 import { EmailDialog, FlintDialog, WanderlogDialog } from "./connect-dialogs";
@@ -26,8 +26,11 @@ import { TripChart } from "./trip-chart";
 
 type DialogName = "new" | "email" | "flint" | "wanderlog" | null;
 
-export function Journeys({ provider, onConnectAi, pairFlint, onPairShown, watching }: { provider: Provider | null; onConnectAi: () => void; pairFlint: boolean; onPairShown: () => void; watching: ReactNode }) {
-  const [data, setData] = useState<Overview | null>(null);
+/** The last trips loaded, so coming back to the tab shows them at once while they refresh. */
+let remembered: { account: string; data: Overview } | null = null;
+
+export function Journeys({ account, provider, onConnectAi, pairFlint, onPairShown, watching }: { account: string; provider: Provider | null; onConnectAi: () => void; pairFlint: boolean; onPairShown: () => void; watching: ReactNode }) {
+  const [data, setData] = useState<Overview | null>(() => (remembered?.account === account ? remembered.data : null));
   const [error, setError] = useState<string | null>(null);
   // A reload with ?trip=<id> in the address lands back on that trip.
   const [openId, setOpenId] = useState<string | null>(() => readLocation().trip);
@@ -55,6 +58,10 @@ export function Journeys({ provider, onConnectAi, pairFlint, onPairShown, watchi
       .then(setData)
       .catch((err) => setError(errorText(err, "Couldn't load your trips.")));
   }, []);
+
+  useEffect(() => {
+    if (data) remembered = { account, data };
+  }, [account, data]);
 
   const show = useCallback((d: DialogName) => {
     setDialogKey((k) => k + 1);
@@ -101,7 +108,6 @@ export function Journeys({ provider, onConnectAi, pairFlint, onPairShown, watchi
 
   const updateJourney = useCallback((id: string, update: (j: PlanTrip) => PlanTrip) => setData((d) => (d ? { ...d, journeys: d.journeys.map((x) => (x.id === id ? update(x) : x)) } : d)), []);
   const [showPast, setShowPast] = useState(false);
-  const cards = useCascade<HTMLUListElement>(`${data !== null}-${openId}`);
   const opened = data?.journeys.find((j) => j.id === openId) ?? null;
 
   if (opened)
@@ -243,7 +249,7 @@ export function Journeys({ provider, onConnectAi, pairFlint, onPairShown, watchi
         )}
 
         {upcoming.length > 0 && (
-          <ul ref={cards} className="grid gap-4 sm:grid-cols-2" aria-label="Upcoming trips">
+          <ul className="grid gap-4 sm:grid-cols-2" aria-label="Upcoming trips">
             {upcoming.map((j, i) => (
               // An odd one out leads the list at full width, so no row is left half empty.
               <JourneyCard key={j.id} journey={j} wide={i === 0 && upcoming.length % 2 === 1} onOpen={() => setOpenId(j.id)} />
@@ -351,7 +357,7 @@ function AddFrom({ items }: { items: MenuItem[] }) {
 
 function JourneyCard({ journey, wide, onOpen }: { journey: PlanTrip; wide: boolean; onOpen: () => void }) {
   const [ref, seen] = useInView<HTMLLIElement>();
-  const photo = useCover(seen ? journey.destination : null);
+  const photo = useCover(journey.destination, seen);
   const when = countdown(journey);
   const next = journey.items.find((i) => (i.status === "booked" || i.status === "planned") && i.startDate >= new Date().toLocaleDateString("en-CA"));
   const open = toBook(journey.items);

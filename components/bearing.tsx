@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { canAnimate, SPRING } from "./motion";
 import { STAR_PATH } from "./mark";
 
@@ -28,10 +28,17 @@ export function Bearing({ from, to, hints = ["From", "To"], busy, marks = 0, fan
   const star = useRef<SVGGElement>(null);
   const line = useRef<SVGPathElement>(null);
   const set = Boolean(from && to);
+  // Once: a tab that is hidden and shown again would otherwise replay it.
+  const [opened, setOpened] = useState(false);
+  const route = useRef(`${from}-${to}`);
 
-  // A new route draws itself, and the star runs out along it to its place.
+  // A new route draws itself, and the star runs out along it to its place. Not on mount, when the
+  // server's copy is already on screen, nor for half a route (the saved home airport filling in).
   useEffect(() => {
-    if (!canAnimate()) return;
+    const next = `${from}-${to}`;
+    if (route.current === next) return;
+    route.current = next;
+    if (!from || !to || !canAnimate()) return;
     line.current?.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 900, easing: "cubic-bezier(0.3, 0, 0.1, 1)" });
     star.current?.animate([{ offsetDistance: "0%" }, { offsetDistance: `${REST}%` }], { duration: 1100, easing: SPRING });
   }, [from, to]);
@@ -61,7 +68,7 @@ export function Bearing({ from, to, hints = ["From", "To"], busy, marks = 0, fan
       <circle cx="454" cy="168" r="6" fill={to ? "var(--ink)" : "var(--stone)"} />
       {end(20, "start", from, hints[0])}
       {end(460, "end", to, hints[1])}
-      <g ref={star} style={{ offsetPath: `path("${ARC}")`, offsetDistance: `${REST}%`, offsetRotate: "0deg" }}>
+      <g ref={star} className={opened ? undefined : "set-out"} onAnimationEnd={() => setOpened(true)} style={{ offsetPath: `path("${ARC}")`, offsetDistance: `${REST}%`, offsetRotate: "0deg" }}>
         <circle r="24" fill="var(--canvas)" />
         <path d={STAR_PATH} transform="scale(1.9)" fill="var(--accent)" />
       </g>
