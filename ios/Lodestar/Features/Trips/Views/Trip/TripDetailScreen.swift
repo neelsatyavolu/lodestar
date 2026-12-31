@@ -123,9 +123,11 @@ struct TripDetailScreen: View {
                 TripsDraftProgress(runner: model.drafter) { part in Task { await model.draft(part) } }
             }
             TripsMessages(error: model.error ?? model.loadError, notice: model.notice)
-            tabContent
-                .id(model.tab)
-                .transition(.arrive(isForward: model.isForward))
+            ZStack(alignment: .top) {
+                tabContent
+                    .id(model.tab)
+                    .transition(.dissolve)
+            }
         }
         .padding(.horizontal, Spacing.gutter)
         .padding(.top, Spacing.md)

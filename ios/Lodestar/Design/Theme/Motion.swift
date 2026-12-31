@@ -81,6 +81,14 @@ extension AnyTransition {
         .asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .opacity)
     }
 
+    /// One tab taking another's place: the old one melts away, the new one eases in, and nothing moves.
+    /// Put it in a `ZStack(alignment: .top)`, so both can be there for a moment.
+    @MainActor static var dissolve: AnyTransition {
+        guard !Motion.isReduced else { return .identity }
+        return .asymmetric(insertion: .opacity.animation(.easeInOut(duration: 0.34).delay(0.09)),
+                           removal: .opacity.animation(.easeInOut(duration: 0.16)))
+    }
+
     /// One page taking another's place: it slides in from the side you're heading to, and the old one goes
     /// at once so their text never overlaps.
     static func arrive(isForward: Bool) -> AnyTransition {

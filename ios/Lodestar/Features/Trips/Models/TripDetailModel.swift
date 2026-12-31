@@ -34,14 +34,7 @@ final class TripDetailModel {
     private(set) var hasFullTrip = false
     private(set) var loadError: String?
     private(set) var isDeleted = false
-    var tab: TripsTab = .overview {
-        didSet {
-            let order = TripsTab.allCases
-            isForward = (order.firstIndex(of: tab) ?? 0) > (order.firstIndex(of: oldValue) ?? 0)
-        }
-    }
-    /// Which way the last tab change went, so the page slides that way.
-    private(set) var isForward = true
+    var tab: TripsTab = .overview
     var activeDay: LocalDate?
     var error: String?
     var notice: String?

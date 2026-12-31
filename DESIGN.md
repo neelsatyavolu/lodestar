@@ -64,6 +64,7 @@ Things move; they don't blink in. One spring for anything that travels or change
 at most 16px away and no smaller than 0.95, and is opaque a third of the way in.
 
 - A selection is one highlight that glides to the next choice (nav, tabs, segments).
+- On iOS, a trip's tabs dissolve in place: the old one fades in 160ms, the new one eases in over 340ms, and nothing moves.
 - Disclosures unfold, and what is below them slides rather than jumps.
 - Menus grow from the control that opened them. Dialogs rise into place; on a phone they are sheets.
 - Lists arrive as a short cascade, capped at 12 items (6 on iOS), once. Re-sorting slides rows to their new places. A
